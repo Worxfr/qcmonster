@@ -123,3 +123,21 @@ describe('workflows: rien de secret dans le resume de run (depot public)', () =>
     expect(readdirSync(dir)).not.toContain('invite.yml');
   });
 });
+
+describe('interrupteurs du partage (#34) et de la modification de cours (#90): ouverts en dev, fermes en prod', () => {
+  const wf = readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
+  const [, devJob, prodJob] = wf.split(/^ {2}(?=deploy-dev:|deploy-prod:)/m);
+  it('le job deploy-dev ouvre les deux interrupteurs serveur et les deux du site', () => {
+    expect(devJob).toMatch(/cdk deploy --all -c env=dev [^\n]*-c sharePublicEnabled=true\b[^\n]*-c revise=true\b/);
+    expect(devJob).toContain("VITE_SHARE_ENABLED: 'true'");
+    expect(devJob).toContain("VITE_REVISE_ENABLED: 'true'");
+  });
+  it('le job deploy-prod n\'en passe aucun (fermes par defaut)', () => {
+    expect(prodJob).toContain('cdk deploy --all -c env=prod');
+    expect(prodJob).not.toMatch(/sharePublicEnabled|revise|SHARE_ENABLED|REVISE_ENABLED/);
+  });
+  it('aucun autre workflow ni script ne les ouvre', () => {
+    const dir = join(ROOT, '.github/workflows');
+    for (const name of readdirSync(dir).filter((n) => /\.ya?ml$/.test(n) && n !== 'deploy.yml')) expect(readFileSync(join(dir, name), 'utf8'), name).not.toMatch(/sharePublicEnabled=true|revise=true|VITE_(SHARE|REVISE)_ENABLED: 'true'/);
+  });
+});
