@@ -85,7 +85,7 @@ export function ShareCreate({ docId }: { docId: string }) {
     <>
       <p><a className="link" href={`#/doc/${encodeURIComponent(docId)}`}>‹ Retour à la fiche</a></p>
       <Card title="Partager des questions">
-        <p>Choisis de {LIMITS.min} à {LIMITS.max} questions que tu as déjà réussies. Tu obtiens un lien : la personne qui l’ouvre s’entraîne sans compte, sans point.</p>
+        <p>Choisis de {LIMITS.min} à {LIMITS.max} questions que tu as jouées (ou toute la fiche une fois tes 50 points obtenus). Tu obtiens un lien : la personne qui l’ouvre s’entraîne sans compte, sans point.</p>
         {ok.length < LIMITS.min ? (
           <p className="notice">Il te faut au moins {LIMITS.min} questions réussies sur cette fiche pour la partager. Tu en as {ok.length}. Entraîne-toi encore un peu !</p>
         ) : (

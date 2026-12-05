@@ -22,9 +22,9 @@ export interface TreeDb {
   /**
    * S1 (relecture #111 m2): pose `sharing: false` sur l'element eleve `FAMILY#<fid>/STUDENT#<sid>` (sans effet s'il n'existe pas). Appele AVANT la suppression des liens d'un eleve:
    * une creation de lien qui part pendant la suppression echoue sur la verification de l'eleve (`sharing=true`), donc aucune copie orpheline. Ecrit par BatchWriteItem (PutRequest),
-   * seul droit d'ecriture des roles de suppression. Facultatif pour les faux ports de test; tous les ports reels l'implementent (test).
+   * seul droit d'ecriture des roles de suppression. Obligatoire (relecture #111 r4): un nouveau port ne peut pas l'oublier en silence.
    */
-  closeSharing?(key: Key): Promise<void>;
+  closeSharing(key: Key): Promise<void>;
 }
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -146,7 +146,7 @@ export async function deleteStudentTree(db: TreeDb, familyId: string, sid: strin
   assertIds(familyId, sid);
   const fam = await db.list(`FAMILY#${familyId}`);
   if (!fam.some((k) => k.SK === `STUDENT#${sid}`)) return 0;
-  if (opts.deleteShares) await db.closeSharing?.({ PK: `FAMILY#${familyId}`, SK: `STUDENT#${sid}` }); // plus aucune creation possible, PUIS les liens
+  if (opts.deleteShares) await db.closeSharing({ PK: `FAMILY#${familyId}`, SK: `STUDENT#${sid}` }); // plus aucune creation possible, PUIS les liens
   let n = opts.deleteShares ? await deleteSharesOf(db, familyId, sid) : 0; // les copies publiques AVANT tout le reste
   const docIds = new Set<string>();
   for (const k of await db.list(`STUDENT#${sid}`)) {

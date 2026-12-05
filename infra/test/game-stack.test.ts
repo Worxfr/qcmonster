@@ -50,6 +50,16 @@ describe.each(['dev', 'prod'] as Env[])('GameStack (%s)', (env) => {
     expect(fns.filter((f) => String(f.Properties.FunctionName).startsWith(`qcm-${env}-shares-`))).toHaveLength(8);
   });
 
+  it('S1 ouverture: SHARE_PUBLIC_ENABLED vaut true sur les huit fonctions seulement avec -c sharePublicEnabled=true; toute autre valeur reste fermee', () => {
+    const vars = (ctx?: Record<string, string>) => {
+      const x = Template.fromStack(buildApp(env, 'test@example.invalid', ctx).node.findChild(stackName(env, 'game')) as never);
+      return (Object.values(x.findResources('AWS::Lambda::Function')) as { Properties: { FunctionName: string; Environment: { Variables: Record<string, unknown> } } }[])
+        .filter((f) => f.Properties.FunctionName.startsWith(`qcm-${env}-shares-`)).map((f) => f.Properties.Environment.Variables.SHARE_PUBLIC_ENABLED);
+    };
+    expect(vars({ sharePublicEnabled: 'true' })).toEqual(Array(8).fill('true'));
+    for (const v of ['false', 'TRUE', '1', '']) expect(vars({ sharePublicEnabled: v }), v).toEqual(Array(8).fill('false'));
+  });
+
   it('S1-A, obligation 4: chaque variable d\'environnement que le code du partage lit est posee sur CHAQUE fonction du partage (sinon 500 en prod que les tests simules ne voient pas)', () => {
     const dirs = ['../../api/src/handlers/', '../../api/src/shares/'].map((d) => new URL(d, import.meta.url));
     const files = dirs.flatMap((d) => readdirSync(d).filter((f) => /^(shares-.*|[a-z-]+)\.ts$/.test(f) && !/\.test\.ts$/.test(f) && (d.pathname.endsWith('/shares/') || f.startsWith('shares-'))).map((f) => new URL(f, d)));
