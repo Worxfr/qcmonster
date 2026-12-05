@@ -2,7 +2,7 @@
 
 Cette page explique, simplement, ce que QCMonster fait de tes données. Elle est écrite pour les élèves et pour leurs parents.
 
-**Version : 2026-11-28**
+**Version : 2026-12-05**
 
 *Version de travail, à faire relire par une personne compétente avant toute ouverture au-delà de la famille.*
 
@@ -73,7 +73,7 @@ Chez Amazon Web Services (AWS), dans l'Union européenne. Tes données sont **st
 
 Toi, ou ton parent, tu peux demander :
 
-- à **voir** tes données : le parent peut télécharger dans l'application un fichier avec son e-mail, les comptes élèves (profil de jeu, jours de jeu, réponses), les fiches (affirmations, sources, questions et réponses) et les signalements. Ce fichier ne contient **pas le texte des cours** (ni le texte brut lu sur les photos) ni les extraits de sites web partagés : il indique seulement la structure de chaque cours et les fiches qui en viennent. **L'élève lit le texte complet de ses cours dans l'application** (écran « Cours complet »), ainsi que ses schémas gardés : c'est sa façon d'exercer son droit d'accès ;
+- à **voir** tes données : le parent peut télécharger dans l'application un fichier avec son e-mail, les comptes élèves (profil de jeu, jours de jeu, réponses), les fiches (affirmations, sources, questions et réponses), la liste des liens de partage (titre, nombre de questions, dates, sans le lien ni les questions) et les signalements. Ce fichier ne contient **pas le texte des cours** (ni le texte brut lu sur les photos) ni les extraits de sites web partagés : il indique seulement la structure de chaque cours et les fiches qui en viennent. **L'élève lit le texte complet de ses cours dans l'application** (écran « Cours complet »), ainsi que ses schémas gardés : c'est sa façon d'exercer son droit d'accès ;
 - à les **corriger** : le parent peut changer le niveau d'un élève, son pseudo affiché et son identifiant de connexion dans l'application. Pour changer la réponse « moins de 15 ans », il faut **supprimer le compte de l'élève et le recréer** (les fiches et les cours sont alors perdus) ;
 - à les **supprimer** (le parent peut supprimer le compte de l'élève ; l'effacement de la base est immédiat et comprend ses fiches, ses cours complets, ses résultats et ses signalements ; ses photos encore stockées sont effacées dans la même opération (au plus tard 2 jours si la suppression échoue, par la règle d'expiration du stockage) ; **l'élève peut aussi supprimer lui-même un cours**, en gardant ou en supprimant ses fiches, au choix, sans passer par le parent ; la copie de travail du texte, gardée 7 jours, est supprimée en même temps) ;
 - Avec la fonction « partager un QCM » : le partage est **fermé par défaut** : seul le parent peut l'ouvrir pour un élève. Le parent peut **couper le partage** d'un élève ou **révoquer un lien** à tout moment, et la copie est alors effacée. Un lien déjà ouvert dans le navigateur de quelqu'un reste lisible jusqu'à la fermeture de son onglet ;
