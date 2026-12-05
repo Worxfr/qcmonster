@@ -66,7 +66,8 @@ export function PolicyAgain({ onDone }: { onDone: () => void }) {
         <li>Une banque de questions variées et un entraînement sur plusieurs fiches.</li>
         <li>L'ajout d'une phrase oubliée à la relecture.</li>
         <li>Une archive complète que l'élève télécharge lui-même.</li>
-        <li>Bientôt : la modification d'un cours déjà confirmé. Le texte la décrit déjà.</li>
+        <li>La modification d'un cours déjà confirmé.</li>
+        <li>Le partage de questions par un lien, que tu actives élève par élève (désactivé tant que tu ne l'as pas fait).</li>
       </ul>
       <p className="calm">📄 Lire la <PolicyLink /> (elle s'ouvre dans un nouvel onglet).</p>
       <ErrorBox message={error} />

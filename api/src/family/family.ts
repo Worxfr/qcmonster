@@ -11,6 +11,7 @@ import { badRequest, conflict, forbidden, notFound, type Auth, type ParentCtx } 
 import type { Deps } from '../lib/deps.js';
 import type { FamilyDeps } from './ports.js';
 import { purgeStudent } from './students.js';
+import { exportShares } from './share-export.js';
 
 /** Identifiant de famille derive du `sub` du parent: deux appels simultanes visent le MEME element, donc un seul gagne (pas de famille orpheline). */
 export const familyIdFor = (sub: string): string => `f${sha256(`qcm-family:${sub}`).slice(0, 30)}`;
@@ -94,6 +95,7 @@ export async function exportFamily(deps: Deps, ctx: ParentCtx, opts: ExportOptio
       ...(c ? { consentement: c } : {}),
       folders,
       cours,
+      shares: exportShares(part),
       profile,
       testsCount: part.filter((i) => i.SK.startsWith('TEST#')).length, // le detail est dans l'archive (POST /family/export/archive)
       activeDays: part.filter((i) => i.SK.startsWith('DAY#') && Number(i.xp ?? 0) > 0).map((i) => i.SK.slice('DAY#'.length)).sort(),

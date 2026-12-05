@@ -1896,7 +1896,7 @@ export interface components {
             };
             /** @description Jours (Paris) ou l'eleve a joue */
             activeDays: string[];
-            /** @description Liens de partage de l'eleve (v1.12): titre, nombre de questions, dates, etat, lectures. Sans jeton, sans copie, sans question. */
+            /** @description Liens de partage de l'eleve (v1.12): titre, nombre de questions, dates. Sans jeton, sans copie, sans question. */
             shares?: components["schemas"]["ShareExport"][];
             /** @description Nombre de passages de test conserves (v1.4). Le detail est dans l'archive `POST /family/export/archive`. */
             testsCount?: number;
@@ -2163,7 +2163,7 @@ export interface components {
             /** @description Le partage est coupe (`sharing` faux) mais des liens restent: rejouer `DELETE /students/{sid}/shares` */
             purgePending: boolean;
         };
-        /** @description Un lien dans l'export. Ni jeton, ni copie, ni question. */
+        /** @description Un lien dans l'export. Ni jeton, ni copie, ni question. `state` et `reads` ne sont pas remplis par les exports (ils vivent dans la copie du lien, que les roles d'export ne lisent pas); le parent les voit dans la liste des liens. */
         ShareExport: {
             title: string;
             count: number;
@@ -2171,8 +2171,8 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             expiresAt: string;
-            state: components["schemas"]["ShareState"];
-            reads: number;
+            state?: components["schemas"]["ShareState"];
+            reads?: number;
         };
         ShareOpenRequest: {
             /** @description Jeton du lien (forme emise: 22 caracteres base64url, voir `ShareToken`). Toute autre chaine recoit le meme `404 lien_indisponible`, sans acces a la table. */
@@ -4396,7 +4396,7 @@ export interface operations {
                  *       "schoolLevel": "seconde",
                  *       "under15": false,
                  *       "parentalAuthority": true,
-                 *       "policyVersion": "2026-11-28"
+                 *       "policyVersion": "2026-12-05"
                  *     }
                  */
                 "application/json": components["schemas"]["StudentCreateRequest"];
@@ -4860,7 +4860,7 @@ export interface operations {
                 /**
                  * @example {
                  *       "consent": true,
-                 *       "policyVersion": "2026-11-28"
+                 *       "policyVersion": "2026-12-05"
                  *     }
                  */
                 "application/json": components["schemas"]["FamilyCreateRequest"];
@@ -4891,7 +4891,7 @@ export interface operations {
                 /**
                  * @example {
                  *       "consent": true,
-                 *       "policyVersion": "2026-11-28"
+                 *       "policyVersion": "2026-12-05"
                  *     }
                  */
                 "application/json": components["schemas"]["FamilyCreateRequest"];
