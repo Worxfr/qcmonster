@@ -57,8 +57,8 @@ export function ShareParent({ student: s }: { student: Student }) {
       </label>
       <p className="muted">
         {on
-          ? 'Un lien donne accès à 5 à 20 questions que l’élève a déjà réussies, sans compte et sans point. Tu vois ci-dessous le titre, les dates, les lectures et les signalements, jamais les questions.'
-          : 'Fermé par défaut. Si tu l’actives, ton enfant peut créer des liens vers des questions qu’il a déjà réussies. Tu peux les supprimer à tout moment.'}
+          ? 'Un lien donne accès à 5 à 20 questions que l’élève a jouées (ou toute la fiche une fois ses 50 points obtenus), sans compte et sans point. Tu vois ci-dessous le titre, les dates, les lectures et les signalements, jamais les questions.'
+          : 'Fermé par défaut. Si tu l’actives, ton enfant peut créer des liens vers des questions qu’il a jouées (ou toute la fiche une fois ses 50 points obtenus). Tu peux les supprimer à tout moment.'}
       </p>
       <ErrorBox message={error} />
       {on && l.loading && !l.data && <Loading />}
