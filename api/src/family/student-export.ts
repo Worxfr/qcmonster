@@ -11,6 +11,7 @@ import type { Sink } from '../lib/multipart.js';
 import type { Item } from '../lib/store.js';
 import { ZipWriter } from '../lib/zip.js';
 import { coursMeta } from '../cours/meta.js';
+import { exportShares } from './share-export.js';
 
 export const MAX_FIGURE_BYTES = 150 * 1024 * 1024;
 /** 3 demandes par heure et par eleve (429 `quota_epuise`). */
@@ -152,7 +153,7 @@ export async function buildStudentExport(deps: StudentExportDeps, i: { sid: stri
     const truncated = cut;
 
     const zw = new ZipWriter(now);
-    await sink.write(zw.add('export.json', Buffer.from(JSON.stringify({ exportedAt: now.toISOString(), student: profile, folders, cours, docs, truncated, omittedCourses }, null, 1), 'utf8')));
+    await sink.write(zw.add('export.json', Buffer.from(JSON.stringify({ exportedAt: now.toISOString(), student: profile, folders, cours, shares: exportShares(part), docs, truncated, omittedCourses }, null, 1), 'utf8')));
     await sink.write(zw.add(`tests/${sid}.jsonl`, Buffer.from(tests.map((t) => JSON.stringify(strip(t))).join('\n') + (tests.length ? '\n' : ''), 'utf8')));
     let figures = 0;
     for (const f of figureFiles) {
