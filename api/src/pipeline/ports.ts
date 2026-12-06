@@ -213,7 +213,9 @@ export function dynamoDb(client: DynamoDBDocumentClient, table: string, sleep: (
       } catch (e) {
         // Seul un refus de CONDITION est un `false` (verrou pris, element existant). Une autre cause (ValidationError: type d'attribut incompatible, ThrottlingError...) remonte: ce n'est pas un verrou.
         const err = e as { name?: string; CancellationReasons?: { Code?: string }[] };
-        if (err.name === 'TransactionCanceledException' && (err.CancellationReasons ?? []).some((r) => r.Code === 'ConditionalCheckFailed') && (err.CancellationReasons ?? []).every((r) => r.Code === 'ConditionalCheckFailed' || r.Code === 'None')) return false;
+        const codes = (err.CancellationReasons ?? []).map((r) => r.Code);
+        // TransactionConflict (transaction concurrente sur le meme element) reste un echec ordinaire, comme avant: les appelants repondent 409. Les autres codes remontent.
+        if (err.name === 'TransactionCanceledException' && codes.some((c) => c !== 'None') && codes.every((c) => c === 'None' || c === 'ConditionalCheckFailed' || c === 'TransactionConflict')) return false;
         throw e;
       }
     },
@@ -291,15 +293,18 @@ export function memoryDb(shared?: Map<string, unknown>): Db & { items: Map<strin
       await sleepNone();
       ops.updates++;
       const cur = items.get(idOf(key));
-      if (!passes(cur, spec.cond)) return undefined;
       const bad = typeErrors(cur, spec);
       if (bad) throw Object.assign(new Error(bad), { name: 'ValidationException' });
+      if (!passes(cur, spec.cond)) return undefined;
       const it = apply(cur, key, spec);
       items.set(idOf(key), it);
       return plainOut(it);
     },
     async transact(ops) {
       await sleepNone();
+      // Comme la base: un type incompatible annule la transaction avec une raison ValidationError (et non ConditionalCheckFailed).
+      const reasons = ops.map((o) => ('key' in o ? typeErrors(items.get(idOf(o.key)), o.spec) : undefined));
+      if (reasons.some(Boolean)) throw Object.assign(new Error('Transaction cancelled'), { name: 'TransactionCanceledException', CancellationReasons: reasons.map((r) => ({ Code: r ? 'ValidationError' : 'None', ...(r ? { Message: r } : {}) })) });
       for (const o of ops) {
         if ('check' in o) {
           if (!passes(items.get(idOf(o.check)), o.cond)) return false;
@@ -308,9 +313,6 @@ export function memoryDb(shared?: Map<string, unknown>): Db & { items: Map<strin
           if (o.ifFreeAt !== undefined ? cur && !(String(cur.expiresAt ?? '') <= o.ifFreeAt) : o.ifNotExists && cur) return false;
         } else if (!passes(items.get(idOf(o.key)), o.spec.cond)) return false;
       }
-      // Comme la base: un type incompatible annule la transaction avec une raison ValidationError (et non ConditionalCheckFailed).
-      const reasons = ops.map((o) => ('key' in o ? typeErrors(items.get(idOf(o.key)), o.spec) : undefined));
-      if (reasons.some(Boolean)) throw Object.assign(new Error('Transaction cancelled'), { name: 'TransactionCanceledException', CancellationReasons: reasons.map((r) => ({ Code: r ? 'ValidationError' : 'None', ...(r ? { Message: r } : {}) })) });
       for (const o of ops) {
         if ('check' in o) continue;
         if ('put' in o) items.set(idOf(o.put), structuredClone(o.put));

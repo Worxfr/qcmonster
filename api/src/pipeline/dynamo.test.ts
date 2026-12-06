@@ -36,6 +36,12 @@ describe('adaptateur DynamoDB', () => {
     const ops = [{ key: { PK: 'a', SK: 'b' }, spec: { set: { x: 1 } } }];
     const cancel = (CancellationReasons?: { Code: string }[]) => fake(undefined, { name: 'TransactionCanceledException', ...(CancellationReasons ? { CancellationReasons } : {}) } as { name: string }).db.transact(ops);
     expect(await cancel([{ Code: 'None' }, { Code: 'ConditionalCheckFailed' }])).toBe(false);
+    expect(await cancel([{ Code: 'None' }, { Code: 'TransactionConflict' }])).toBe(false); // concurrence legitime: 409 chez les appelants
+    expect(await cancel([{ Code: 'ConditionalCheckFailed' }, { Code: 'TransactionConflict' }])).toBe(false);
+    await expect(cancel([{ Code: 'None' }, { Code: 'None' }])).rejects.toThrow(); // aucune raison d'echec: pas un refus
+    await expect(cancel([{ Code: 'TransactionConflict' }, { Code: 'ValidationError' }])).rejects.toThrow();
+    await expect(cancel([{ Code: 'ProvisionedThroughputExceeded' }])).rejects.toThrow();
+    await expect(cancel([{ Code: 'ItemCollectionSizeLimitExceeded' }])).rejects.toThrow();
     await expect(cancel([{ Code: 'None' }, { Code: 'ValidationError' }])).rejects.toThrow();
     await expect(cancel([{ Code: 'ConditionalCheckFailed' }, { Code: 'ValidationError' }])).rejects.toThrow();
     await expect(cancel([{ Code: 'ThrottlingError' }])).rejects.toThrow();
@@ -56,6 +62,8 @@ describe('memoryDb: semantique de types DynamoDB', () => {
     await db.put({ ...k, liste: ['x'] });
     await expect(db.update(k, { addSet: { liste: ['y'] } })).rejects.toMatchObject({ name: 'ValidationException' });
     await expect(db.transact([{ key: k, spec: { addSet: { liste: ['y'] } } }])).rejects.toMatchObject({ name: 'TransactionCanceledException', CancellationReasons: [{ Code: 'ValidationError' }] });
+    await expect(db.transact([{ key: k, spec: { addSet: { liste: ['y'] }, cond: { absent: ['liste'] } } }])).rejects.toMatchObject({ CancellationReasons: [{ Code: 'ValidationError' }] }); // type avant condition
+    await expect(db.update(k, { addSet: { liste: ['y'] }, cond: { absent: ['liste'] } })).rejects.toMatchObject({ name: 'ValidationException' });
     expect((await db.get(k))!.liste).toEqual(['x']); // rien ecrit
     await db.update(k, { addSet: { ens: ['p'] } });
     await db.update(k, { addSet: { ens: ['p', 'q'] } });
