@@ -103,7 +103,7 @@ export async function scansCreate(ctx: Ctx, event: APIGatewayProxyEventV2): Res 
     // Les pages sont reservees APRES: un refus de quota libere le verrou (aucune page a rendre).
     const created = await ctx.db.transact([
       { put: { ...jobItem, quotaState: 'pending' }, ifNotExists: true },
-      { key: keys.cours(sid, appendTo!), spec: { set: { appendJobId: jobId }, addSet: { jobIds: [target.head.jobId as string, jobId] }, cond: { exists: true, absent: ['appendJobId'], eq: { pages: target.base.pagesBefore, nbPhrases: target.base.nbPhrasesBefore } } } },
+      { key: keys.cours(sid, appendTo!), spec: { set: { appendJobId: jobId }, appendList: { jobIds: { init: [target.head.jobId as string], add: [jobId] } }, cond: { exists: true, absent: ['appendJobId'], eq: { pages: target.base.pagesBefore, nbPhrases: target.base.nbPhrasesBefore } } } },
     ]);
     if (!created) fail('etat_invalide', MSG_APPEND.open);
     // Une panne entre la transaction et le demarrage de la machine ne laisse jamais le verrou: le job est ferme et le cours libere.

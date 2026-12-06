@@ -147,8 +147,8 @@ function Shell() {
       </main>
       {!parent && (
         <nav className="tabs" aria-label="Navigation principale">
-          {tab('/', 'Accueil', '🏠', !seg || seg === 'quiz' || seg === 'entrainement')}
-          {tab('/docs', 'Cours', '📚', seg === 'docs' || seg === 'doc' || seg === 'folders' || seg === 'cours' || seg === 'exercices' || seg === 'exercice' || seg === 'copie')}
+          {tab('/', 'Accueil', '🏠', !seg)}
+          {tab('/docs', 'Cours', '📚', seg === 'docs' || seg === 'doc' || seg === 'quiz' || seg === 'entrainement' || seg === 'folders' || seg === 'cours' || seg === 'exercices' || seg === 'exercice' || seg === 'copie')}
           {tab('/scan', 'Scanner', '📷', seg === 'scan' || seg === 'job')}
           {tab('/tests', 'Tests', '📝', seg === 'tests')}
           {tab('/jeu', 'Jeu', '🏆', seg === 'jeu')}
