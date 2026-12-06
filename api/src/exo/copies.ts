@@ -143,7 +143,7 @@ export async function getCopie(deps: Deps, ctx: StudentCtx, copieId: string): Pr
   const ref = `${String(c0.docId)}-${String(num(c0.exoNn)).padStart(2, '0')}`;
   const view = async (c: Item, p: Item | undefined, extra: { badges?: string[] } = {}): Promise<CopieView> => {
     const base: CopieView = { copieId, exoId: ref, etat: String(c.etat), solutionVue: p?.solutionVue === true };
-    if (c.etat === 'echec' && typeof c.motif === 'string') base.motif = c.motif;
+    if ((c.etat === 'echec' || c.etat === 'illisible') && typeof c.motif === 'string') base.motif = c.motif;
     if (c.etat !== 'corrigee') return base;
     const exo = await deps.store.get(keys.exo(String(c.docId), num(c.exoNn)));
     const labels = new Map(((exo?.etapes ?? []) as Etape[]).map((e) => [e.id, e.libelle]));

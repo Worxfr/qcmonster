@@ -38,6 +38,8 @@ export const finaleStatus = (s: string) => FINALE_STATUS[s as keyof typeof FINAL
 export const AI_NOTICE = 'Cette correction est faite par une IA, elle peut se tromper. Si tu n\'es pas d\'accord, regarde la solution ou demande à ton professeur.';
 export const ILLISIBLE_MSG = 'Je n\'arrive pas à lire, reprends en photo plus net. Ça ne compte pas dans tes essais.';
 
+export const HORS_SUJET_MSG = 'Cette copie ne correspond pas à cet exercice, donc je ne la note pas. Vérifie que tu as photographié la bonne page, puis renvoie ta copie. Ça ne compte pas dans tes essais.';
+
 /** « 2 corrections possibles », « Dernière correction possible », « Plus de correction possible ». */
 export function triesText(left: number): string {
   if (left <= 0) return 'Tu as utilisé tes 3 corrections pour cet exercice.';
@@ -87,7 +89,7 @@ export function exoError(e: unknown, ctx: ExoCtx = 'charger'): string {
 
 /** Message pour une copie qui ne sera pas corrigee (`illisible`, `echec`, `annulee`). */
 export function copieEndMessage(c: Pick<Copie, 'etat' | 'motif'>): string | null {
-  if (c.etat === 'illisible') return ILLISIBLE_MSG;
+  if (c.etat === 'illisible') return c.motif === 'hors_sujet' ? HORS_SUJET_MSG : ILLISIBLE_MSG;
   if (c.etat === 'annulee') return 'Cette copie a été annulée.';
   if (c.etat === 'echec') return c.motif === 'copie_deja_rendue'
     ? 'Cette photo a déjà été rendue. Prends ta copie du moment en photo, puis rends-la.'

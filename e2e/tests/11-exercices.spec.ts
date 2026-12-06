@@ -201,6 +201,20 @@ for (const [label, viewport] of [['PC', { width: 1280, height: 900 }], ['mobile'
       await expect(page.getByText('Il te reste 3 corrections pour cet exercice.')).toBeVisible();
     });
 
+    test("copie hors sujet: message dédié, aucun essai compté, on peut renvoyer", async ({ page }) => {
+      await openExercice(page, tag);
+      await addPhotos(page, 1);
+      await exoFake.wait60();
+      await exoFake.set({ horsSujet: 1 });
+      await page.getByRole('button', { name: /Rendre ma copie/ }).click();
+      await expect(page.getByText('Cette copie ne correspond pas à cet exercice')).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole('heading', { name: "Ce n'est pas la bonne copie" })).toBeVisible();
+      await shot(page, `9-hors-sujet-${tag}`);
+      await noOverflow(page);
+      await page.getByRole('link', { name: /Renvoyer ma copie/ }).click();
+      await expect(page.getByText('Il te reste 3 corrections pour cet exercice.')).toBeVisible();
+    });
+
     test('la solution arrive après 3 indices et 10 minutes; un 2e exercice le même jour est refusé', async ({ page }) => {
       const docId = await openExercice(page, tag);
       for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /Un indice/ }).click();

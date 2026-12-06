@@ -5,7 +5,7 @@ import { CostBlockedError, JobBudgetExceededError } from '../../../shared/bedroc
 import { toMicros } from '../../../shared/cost.js';
 import { keys } from '../../../shared/ddb/keys.js';
 import {
-  GENERIC_HINT, GradeSchema, bilanOf, cleanHint, defangCopie, finalStatuts, finalVerdict, looksLikeInjection, parseExoRef, scoreMilli, stripHeader, vocabularyOf, type Etape, type Finale, type Statut,
+  GENERIC_HINT, GradeSchema, bilanOf, cleanHint, defangCopie, finalStatuts, finalVerdict, isHorsSujet, looksLikeInjection, parseExoRef, scoreMilli, stripHeader, vocabularyOf, type Etape, type Finale, type Statut,
 } from '../../../shared/exo.js';
 import { COPIE_COST_CAP_EUR } from '../../../shared/names.js';
 import type { Deps } from '../lib/deps.js';
@@ -81,6 +81,13 @@ export async function correctCopie(deps: CorrectDeps, input: CopieInput): Promis
     const finale = exo.finale as Finale;
     const statuts = finalStatuts({ etapes }, grade, transcription);
     const fin = finalVerdict(finale, grade, transcription);
+    const suspecte = read.instructionsVues || grade.instructionsVues || looksLikeInjection(transcription);
+    // Copie suspecte (consigne cachee): le drapeau `horsSujet` du modele est ignore, la copie est notee normalement (revue #125 m1).
+    if (!suspecte && isHorsSujet(grade, statuts, fin)) {
+      // Hors sujet: comme une copie illisible (essai non compte, compteur illisible du jour, pages decomptees, photos supprimees), avec son propre motif. Aucun point, aucun texte lu conserve.
+      await endWithoutCorrection(deps, input, { etat: 'illisible', motif: 'hors_sujet', refundPages: false, refundAttempt: true, files: deps.files });
+      return 'illisible';
+    }
     const milli = scoreMilli({ etapes, finale }, statuts, fin);
     const vocab = vocabularyOf({ enonce: String(exo.enonce), titre: String(exo.titre), etapes, finale, indices: (exo.indices ?? []) as string[] });
     const out = etapes.map((e) => {
@@ -91,7 +98,6 @@ export async function correctCopie(deps: CorrectDeps, input: CopieInput): Promis
       return { id: e.id, statut, indice: indice === GENERIC_HINT && statut === 'ok' ? DEFAULT_HINT.ok : indice };
     });
     const bil = bilanOf(statuts, fin);
-    const suspecte = read.instructionsVues || grade.instructionsVues || looksLikeInjection(transcription);
     // Images supprimees AVANT l'ecriture de l'etat `corrigee` (si la suppression echoue, l'etat reste `en_correction` et la tache est rejouee).
     await deps.files.deleteKeys(pageKeys(input.sid, input.copieId, input.pages));
     for (let attempt = 0; attempt < 4; attempt++) {

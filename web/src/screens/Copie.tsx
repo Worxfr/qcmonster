@@ -72,9 +72,9 @@ export function Copie({ id }: { id: string }) {
   const end = copieEndMessage(copie);
   if (end) {
     return (
-      <Card title={copie.etat === 'illisible' ? 'Je n\'arrive pas à lire' : 'Pas de correction cette fois'}>
+      <Card title={copie.etat === 'illisible' ? (copie.motif === 'hors_sujet' ? 'Ce n\'est pas la bonne copie' : 'Je n\'arrive pas à lire') : 'Pas de correction cette fois'}>
         <p className={copie.etat === 'illisible' ? 'exo-illisible' : 'notice'} role="status">{end}</p>
-        <a className="btn btn-big" href={back}>{copie.etat === 'illisible' ? '📷 Reprendre en photo' : 'Retour à l\'exercice'}</a>
+        <a className="btn btn-big" href={back}>{copie.etat === 'illisible' ? (copie.motif === 'hors_sujet' ? '📷 Renvoyer ma copie' : '📷 Reprendre en photo') : 'Retour à l\'exercice'}</a>
       </Card>
     );
   }

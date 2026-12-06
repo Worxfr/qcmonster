@@ -2120,7 +2120,7 @@ components:
         copieId: { type: string }
         exoId: { type: string }
         etat: { $ref: '#/components/schemas/CopieEtat' }
-        motif: { type: string, enum: [copie_deja_rendue, budget, technique, plafond_cout], description: "Seulement pour `echec`" }
+        motif: { type: string, enum: [copie_deja_rendue, budget, technique, plafond_cout, hors_sujet], description: "`echec`: copie_deja_rendue, budget, technique, plafond_cout. `illisible`: `hors_sujet` (la copie ne traite pas cet exercice, v1.12.3); absent pour une copie simplement illisible" }
         etapes: { type: array, maxItems: 6, items: { $ref: '#/components/schemas/CopieEtape' }, description: "Seulement pour `corrigee`" }
         finale: { type: object, required: [libelle, statut], properties: { libelle: { type: string, maxLength: 120 }, statut: { type: string, enum: [juste, fausse, absente] } } }
         scoreMilli: { type: integer, minimum: 0, maximum: 1000 }
