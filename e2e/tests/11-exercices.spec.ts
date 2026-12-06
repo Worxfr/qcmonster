@@ -206,7 +206,7 @@ for (const [label, viewport] of [['PC', { width: 1280, height: 900 }], ['mobile'
       await addPhotos(page, 1);
       await exoFake.wait60();
       await exoFake.set({ horsSujet: 1 });
-      await page.getByRole('button', { name: 'Rendre ma copie', exact: true }).click();
+      await page.getByRole('button', { name: /Rendre ma copie/ }).click();
       await expect(page.getByText('Cette copie ne correspond pas à cet exercice')).toBeVisible({ timeout: 15_000 });
       await expect(page.getByRole('heading', { name: "Ce n'est pas la bonne copie" })).toBeVisible();
       await shot(page, `9-hors-sujet-${tag}`);
