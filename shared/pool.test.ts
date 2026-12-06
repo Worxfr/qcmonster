@@ -85,3 +85,25 @@ describe('drawQuestions', () => {
     expect(drawQuestions([], 10, seeded(1))).toEqual({ ids: [], available: 0, short: true });
   });
 });
+
+describe('drawQuestions: une affirmation par test (T6, environ 13 % de doublons)', () => {
+  it('un QCM et un trou sur la même affirmation ne sont jamais dans le même test', () => {
+    const cands = [
+      q('d:qcm:01', 'd', '01', 'qcm', 'Quelle ville est la capitale de la France ?', 'Paris'),
+      q('d:gap:01', 'd', '01', 'gap', 'Le siege du gouvernement francais se trouve a ____', 'Paris'.toLowerCase() + 'x'),
+      q('d:qcm:02', 'd', '02', 'qcm', 'Quel fleuve traverse Lyon ?', 'Le Rhone'),
+      q('d:gap:02', 'd', '02', 'gap', 'La Saone rejoint ____ a Lyon', 'Rhone'),
+    ];
+    for (let seed = 1; seed <= 30; seed++) {
+      const r = drawQuestions(cands, 4, seeded(seed));
+      const claims = r.ids.map((id) => cands.find((c) => c.id === id)!.claimId);
+      expect(new Set(claims).size).toBe(claims.length);
+      expect(r.ids).toHaveLength(2);
+      expect(r.short).toBe(true);
+    }
+  });
+  it('la même affirmation de deux fiches différentes reste permise', () => {
+    const r = drawQuestions([q('d:qcm:01', 'd', '01', 'qcm', 'alpha beta gamma', 'un'), q('e:qcm:01', 'e', '01', 'qcm', 'delta epsilon zeta', 'deux')], 2, seeded(1));
+    expect(r.ids).toHaveLength(2);
+  });
+});

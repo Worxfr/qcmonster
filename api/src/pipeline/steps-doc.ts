@@ -17,7 +17,7 @@ import { isAppend, lastSentences, releaseLock, sectionOffset, appendBaseOf } fro
 import { addVerifyCostOnce, currentAttempt, draftKey } from './steps-cost.js';
 import { sanitizeLatex, splitMath } from '../../../shared/latex.js';
 import { validFiche, type FicheParagraph, type RecallItem } from './blocks.js';
-import { addVariants } from './pool-gen.js';
+import { addVariants, asPool, dropClose } from './pool-gen.js';
 import { ModelOutputError, normalize, parseModelJson, salvageTruncatedList, sliceRanges, thinEvenly, words, type SliceRange } from './text.js';
 
 export const GEN_RESERVE_CENTS = 6; // part du plafond de 0,25 EUR gardee pour la generation (etapes 11 et 12)
@@ -400,19 +400,26 @@ export function claimStatus(claim: Item, verdict: Item | undefined): 'verifiee' 
   return claim.type === 'non_factuelle' ? 'non_factuelle' : 'non_verifiable';
 }
 
+/**
+ * Plafond de jetons du premier tour (resume, fiche, QCM, trous dans UNE sortie JSON). A 4000, une fiche de 33 affirmations etait coupee (T6: tokensOut = 4000),
+ * le JSON illisible et la fiche publiee sans question. Seuls les jetons produits sont payes (comme `extraction`, 8000).
+ */
+export const GENERATION_MAX_TOKENS = 8000;
+
 export async function makeQuestions(ctx: Ctx, i: WfInput, eligible: Map<string, EligibleClaim>, forSummary: Map<string, EligibleClaim & { verifiee: boolean }>) {
   const cap = questionCap(eligible.size);
   const qcm: GenQcm[] = [];
   const gaps: GenGap[] = [];
   let resume = '';
-  const raw = await callModel(ctx, i, 'generation', 'haiku', { system: SYSTEM_JSON, prompt: generatePrompt([...forSummary.values()], cap), maxTokens: 4000 });
+  const raw = await callModel(ctx, i, 'generation', 'haiku', { system: SYSTEM_JSON, prompt: generatePrompt([...forSummary.values()], cap), maxTokens: GENERATION_MAX_TOKENS });
   const gen = parseModelJson(raw, GenOut);
   resume = (gen.resume ?? '').trim();
   const fiche: { body: FicheParagraph[]; recall: RecallItem[] } | undefined = validFiche(gen.fiche, new Map([...forSummary].map(([id, c]) => [id, { texte: c.texte, status: c.verifiee ? ('verifiee' as const) : ('non_verifiable' as const) }])));
   // `summary` reprend `body` (clients 1.4): paragraphes separes par une ligne vide, sans le rappel. Fiche illisible: le `resume` seul, pas de rappel.
   if (fiche) resume = fiche.body.map((p) => p.text).join('\n\n');
   else if (!resume) throw new ModelOutputError('sortie du modele: fiche vide');
-  const cand = gen.qcm.filter((q) => validQcm(q, eligible)).slice(0, MAX_QUESTIONS); // le plafond `cap` s'applique apres le controle a l'aveugle
+  // Doublons du premier tour (meme fait et meme reponse, ou presque les memes mots), avant le controle a l'aveugle: une question de moins a payer.
+  const cand = dropClose(gen.qcm.filter((q) => validQcm(q, eligible)), (q, k) => asPool.qcm('', q, `1q${k}`), []).slice(0, MAX_QUESTIONS); // le plafond `cap` s'applique apres le controle a l'aveugle
   if (cand.length) {
     // Resolution a l'aveugle: un second appel repond sans voir la cle; une reponse differente rejette la question.
     const prompt = solvePrompt(cand.map((q, k) => ({ n: k + 1, claim: eligible.get(q.claimId)!.texte, enonce: q.enonce, choix: q.choix })));
@@ -428,7 +435,7 @@ export async function makeQuestions(ctx: Ctx, i: WfInput, eligible: Map<string, 
       if (!(e instanceof ModelOutputError)) throw e;
     }
   }
-  gaps.push(...gen.trous.filter((g) => validGap(g, eligible)).slice(0, cap));
+  gaps.push(...dropClose(gen.trous.filter((g) => validGap(g, eligible)), (g, k) => asPool.gap('', g, `1g${k}`), qcm.map((q, k) => asPool.qcm('', q, `1q${k}`))).slice(0, cap));
   return { resume, fiche, qcm, gaps };
 }
 

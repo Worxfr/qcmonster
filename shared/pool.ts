@@ -64,6 +64,9 @@ export function closeness(a: PoolQuestion, b: PoolQuestion): boolean {
   return sameAnswer && j >= R3_THRESHOLD;
 }
 
+/** Meme affirmation d'une meme fiche: deux questions qui la posent (QCM + trou, ou deux angles) ne vont pas dans le meme test (T6: environ 13 % de doublons). */
+export const sameClaim = (a: PoolQuestion, b: PoolQuestion): boolean => a.docId === b.docId && a.claimId === b.claimId;
+
 export type Rng = () => number;
 function shuffle<T>(xs: T[], rng: Rng): T[] {
   const a = xs.slice();
@@ -95,7 +98,7 @@ function queueOf(qs: DrawCandidate[], rng: Rng): DrawCandidate[] {
 
 /**
  * Tirage (section 6): tour a tour, une fiche apres l'autre (ordre melange), la prochaine question de sa file qui n'est proche d'aucune question
- * deja tiree. Une fiche a court passe son tour. Jamais de question proche pour completer: le test est plus court (`short`).
+ * deja tiree et qui ne porte pas sur la meme affirmation qu'une question deja tiree. Une fiche a court passe son tour. Jamais de question proche pour completer: le test est plus court (`short`).
  * `available` = nombre de questions distinctes utilisables (meme methode, sans limite de taille).
  */
 export function drawQuestions(candidates: DrawCandidate[], size: number, rng: Rng): { ids: string[]; available: number; short: boolean } {
@@ -108,7 +111,7 @@ export function drawQuestions(candidates: DrawCandidate[], size: number, rng: Rn
         if (picked.length >= limit) break;
         while (q.length) {
           const c = q.shift() as DrawCandidate;
-          if (!picked.some((p) => closeness(p, c))) {
+          if (!picked.some((p) => closeness(p, c) || sameClaim(p, c))) {
             picked.push(c);
             break;
           }

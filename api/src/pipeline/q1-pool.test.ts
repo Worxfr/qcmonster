@@ -163,3 +163,30 @@ describe('Q1: banque de questions (second tour)', () => {
     expect(again.qcm).toBe(0); // plus de numero libre: rien n'est ecrit, aucune erreur
   });
 });
+
+describe('Q: qualité des questions du premier tour', () => {
+  it('une sortie de génération coupée à 4000 jetons (fiche de 33 affirmations, T6) ne fait plus perdre les questions', async () => {
+    const k = await makeCtx(goodScript());
+    const real = k.ctx.port.converse.bind(k.ctx.port);
+    // Le faux modele coupe sa sortie quand le plafond de jetons de la generation est sous 8000, comme Bedrock.
+    k.ctx.port = { ...k.ctx.port, converse: async (req) => { const r = await real(req); return req.prompt.includes('Voici les affirmations') && req.maxTokens < 8000 ? { ...r, text: r.text.slice(0, Math.floor(r.text.length * 0.6)) } : r; } };
+    const { i, docId } = await verified(k);
+    const r = await generate(k.ctx, i);
+    expect(r.qcm).toBeGreaterThan(0);
+    expect((await k.db.get(keys.doc('s1', docId)))!.resume ?? (await k.db.get(keys.doc('s1', docId)))!.summary).toBeTruthy();
+  });
+
+  it('deux QCM presque identiques sur la même affirmation: un seul est écrit', async () => {
+    const dup = JSON.parse(goodScript().generation);
+    dup.qcm = [
+      { claimId: '01', enonce: 'Ou se deroule la photosynthese ?', choix: ['Dans les chloroplastes', 'Dans les racines', 'Dans le noyau', 'Dans le sol'], cle: 0 },
+      { claimId: '01', enonce: 'Ou se deroule la photosynthese ?', choix: ['Dans les chloroplastes', 'Dans les feuilles mortes', 'Dans le noyau', 'Dans le sol'], cle: 0 },
+    ];
+    dup.trous = [];
+    const k = await makeCtx(goodScript({ generation: JSON.stringify(dup), solve: JSON.stringify({ reponses: [{ n: 1, choix: 0 }, { n: 2, choix: 0 }] }) }));
+    const { i, docId } = await verified(k);
+    const r = await generate(k.ctx, i);
+    expect(r.qcm).toBe(1);
+    expect(await k.db.query(`DOC#${docId}`, 'QCM#')).toHaveLength(1);
+  });
+});
