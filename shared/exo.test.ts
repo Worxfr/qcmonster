@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   EXO_DOC_XP_CAP, ExoDraftSchema, GENERIC_HINT, GradeSchema, bilanOf, capToDoc, checkDraft, cleanHint, defangCopie, exoLineId, exoRef, exoXp, finalStatuts, finalVerdict, looksLikeInjection,
-  numberMatches, numbersIn, parseExoRef, proofOk, scoreMilli, stripHeader, vocabularyOf, xpMax, type Etape, type Finale,
+  isHorsSujet, numberMatches, numbersIn, parseExoRef, proofOk, scoreMilli, stripHeader, vocabularyOf, xpMax, type Etape, type Finale,
 } from './exo.js';
 
 const etapes: Etape[] = [
@@ -20,6 +20,17 @@ describe('nombres', () => {
     expect(numbersIn('3 x 10^2')).toContain(300);
     expect(numbersIn('-4,2')).toContain(-4.2);
     expect(numbersIn('x = 12.5')).toContain(12.5);
+  });
+
+  it('notations scientifiques manuscrites (T6 B6): 10^-4, x10⁻⁴, \\times 10^{-4}, E-4, point multiplicatif, 10-4', () => {
+    for (const t of ['C = 1,5 x 10^-4 mol/L', 'C = 1,5x10⁻⁴ mol/L', 'C = $1,5 \\times 10^{-4}$ mol/L', 'C = 1,5E-4', 'C = 1,5e-4', 'C = 1,5.10^-4 mol/L', 'C = 1,5 × 10 ^ -4', 'C = 1,5 x 10^{ -4 }', 'C = 1,5·10⁻⁴', 'C = 1,5 x 10-4 mol/L', 'C = 1,5*10**-4', 'C = 1,5 X 10^-4']) {
+      expect(numberMatches(t, 1.5e-4, 0.01), t).toBe(true);
+    }
+    expect(numbersIn('10^-4')).toContain(1e-4);
+    expect(numbersIn('2 x 10^-4')).not.toContain(1e-4); // la puissance seule ne s'ajoute pas a une mantisse
+    expect(numberMatches('C = 2,5 x 10^-4', 1.5e-4, 0.01)).toBe(false);
+    expect(numbersIn('3 x 10^2')).toContain(300);
+    expect(numbersIn('1,5 - 4')).not.toContain(1.5e-4);
   });
   it('tolerance relative', () => {
     expect(numberMatches('= 20,1', 20, 0.01)).toBe(true);
@@ -61,7 +72,7 @@ describe('preuve et statuts', () => {
   });
   it('etape absente du JSON du modele: `absent`; le modele ne peut pas imposer une note', () => {
     const g = GradeSchema.parse({ etapes: [], finale: { statut: 'juste' }, score: 100, note: 20, xp: 99 });
-    expect(Object.keys(g)).toEqual(['etapes', 'finale', 'instructionsVues']); // liste blanche de champs
+    expect(Object.keys(g)).toEqual(['etapes', 'finale', 'instructionsVues', 'horsSujet']); // liste blanche de champs
     expect(finalStatuts({ etapes }, g, t)).toEqual({ e1: 'absent', e2: 'absent' });
   });
 });
@@ -128,5 +139,17 @@ describe('references', () => {
     expect(parseExoRef(exoRef('01JABC', 3))).toEqual({ docId: '01JABC', nn: 3 });
     expect(parseExoRef('a.b')).toBeUndefined();
     expect(exoLineId('doc1', 2, 'e1')).toBe('doc1:exo:02#e1');
+  });
+});
+
+describe('hors sujet decide par le code', () => {
+  const g = (horsSujet: boolean) => GradeSchema.parse({ etapes: [], finale: {}, horsSujet });
+  it('drapeau du modele + moins de 2 etapes creditees + finale non juste', () => {
+    expect(isHorsSujet(g(true), { e1: 'ok', e2: 'absent' }, 'absente')).toBe(true);
+    expect(isHorsSujet(g(true), { e1: 'faux', e2: 'absent' }, 'fausse')).toBe(true);
+    expect(isHorsSujet(g(false), { e1: 'absent' }, 'absente')).toBe(false); // pas de drapeau: copie corrigee (vide)
+    expect(isHorsSujet(g(true), { e1: 'ok', e2: 'absent' }, 'juste')).toBe(false); // finale juste
+    expect(isHorsSujet(g(true), { e1: 'ok', e2: 'reporte' }, 'fausse')).toBe(false); // 2 etapes creditees
+    expect(isHorsSujet(g(true), { e1: 'ok', e2: 'partiel' }, 'absente')).toBe(false);
   });
 });

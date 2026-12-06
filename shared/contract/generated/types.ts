@@ -1595,10 +1595,10 @@ export interface components {
             exoId: string;
             etat: components["schemas"]["CopieEtat"];
             /**
-             * @description Seulement pour `echec`
+             * @description `echec`: copie_deja_rendue, budget, technique, plafond_cout. `illisible`: `hors_sujet` (la copie ne traite pas cet exercice, v1.12.3); absent pour une copie simplement illisible
              * @enum {string}
              */
-            motif?: "copie_deja_rendue" | "budget" | "technique" | "plafond_cout";
+            motif?: "copie_deja_rendue" | "budget" | "technique" | "plafond_cout" | "hors_sujet";
             /** @description Seulement pour `corrigee` */
             etapes?: components["schemas"]["CopieEtape"][];
             finale?: {

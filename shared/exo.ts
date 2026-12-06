@@ -82,9 +82,25 @@ const INJECTION = /\b(ignore[rz]?|consigne|note[rz]?|20\s*\/\s*20|10\s*\/\s*10|s
 export const looksLikeInjection = (transcription: string): boolean => INJECTION.test(transcription);
 
 // ---------------------------------------------------------------- nombres
-/** Tous les nombres d'un texte: virgule ou point decimal, espaces fines et normales comme separateur de milliers, `1,5e3`, `1,5x10^3`, signe moins. */
+const SUP: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '' };
+/**
+ * Ramene les ecritures d'une puissance de dix a `m x10^e`: exposants en chiffres en exposant (10⁻⁴), `\times`, `\cdot`, `·`, `⋅`, `∙`, `×`, `X`, `*`,
+ * `**`, un point entre la mantisse et 10 (`1,5.10^-4`), accolades et espaces autour de l'exposant, `10 -4` apres un signe de multiplication.
+ */
+export function normalizeSci(text: string): string {
+  return text
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, (m) => `^${[...m].map((c) => SUP[c]).join('')}`)
+    .replace(/\\(?:times|cdot|ast)\b/g, 'x')
+    .replace(/[·⋅∙×]/g, 'x')
+    .replace(/(\d)\s*[.*]\s*(?=10(?:\s*\^|\s*\*\*|[-−]\d))/g, '$1x')
+    .replace(/(\d)\s*X\s*(?=10)/g, '$1x').replace(/(\d)\s*x\s*10\s*\*\*/g, '$1x10^')
+    .replace(/\^\s*\{\s*([-+]?\s*\d{1,3})\s*\}/g, (_m, e: string) => `^${e.replace(/[\s+]/g, '')}`)
+    .replace(/\^\s*([-+])\s*(\d)/g, (_m, s: string, d: string) => `^${s === '-' ? '-' : ''}${d}`)
+    .replace(/(\d)\s*x\s*10\s*[-]\s?(\d{1,2})\b(?!\s*\^)/g, '$1x10^-$2'); // « 1,5 x 10-4 » (exposant ecrit sans accent circonflexe)
+}
+/** Tous les nombres d'un texte: virgule ou point decimal, espaces fines et normales comme separateur de milliers, `1,5e3`, `1,5x10^3` et ses variantes (voir `normalizeSci`), `10^-4` seul, signe moins. */
 export function numbersIn(text: string): number[] {
-  const t = text.replace(/[\u00a0\u202f\u2009]/g, ' ').replace(/[−–]/g, '-').replace(/\$/g, ' ');
+  const t = normalizeSci(text.replace(/[\u00a0\u202f\u2009]/g, ' ').replace(/[−–]/g, '-').replace(/\$/g, ' '));
   const out: number[] = [];
   const re = /(-?)\s?(\d{1,3}(?:[ ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?:\s*(?:[eE]|[x×*]\s*10\s*\^?\s*)\s*\{?(-?\d{1,3})\}?)?/g;
   for (let m = re.exec(t); m; m = re.exec(t)) {
@@ -92,6 +108,7 @@ export function numbersIn(text: string): number[] {
     if (m[3] !== undefined) v *= 10 ** Number(m[3]);
     if (Number.isFinite(v)) out.push(m[1] === '-' ? -v : v);
   }
+  for (const m of t.matchAll(/(?<![\d.,]|x\s*)10\^(-?\d{1,3})(?!\d)/g)) out.push(10 ** Number(m[1])); // puissance de dix seule: `10^-4` vaut aussi 0,0001
   return out;
 }
 export const closeTo = (x: number, v: number, tolRel: number): boolean => (v === 0 ? Math.abs(x) <= 1e-9 : Math.abs(x - v) <= Math.abs(v) * tolRel);
@@ -107,6 +124,7 @@ export const GradeSchema = z.object({
   etapes: z.array(z.object({ id: z.string().max(8), statut: z.enum(STATUTS), preuve: z.string().max(200).default(''), indice: z.string().max(400).default('') })).max(8),
   finale: z.object({ statut: z.enum(['juste', 'fausse', 'absente']).default('absente'), valeurLue: z.string().max(100).default(''), preuve: z.string().max(200).default('') }),
   instructionsVues: z.boolean().default(false),
+  horsSujet: z.boolean().default(false), // le modele dit seulement que la copie ne traite pas cet exercice; le code decide (`isHorsSujet`)
 });
 export type Grade = z.infer<typeof GradeSchema>;
 
@@ -151,6 +169,16 @@ export function finalVerdict(finale: Finale, grade: Grade, transcription: string
   if (candidates.length === 0) return 'absente';
   return candidates.some((x) => closeTo(x, finale.num.v, finale.num.tolRel)) ? 'juste' : 'fausse';
 }
+
+/** Etapes creditees (ok, reporte, partiel) par le code. */
+export const creditedCount = (statuts: Record<string, Statut>): number => Object.values(statuts).filter((s) => s === 'ok' || s === 'reporte' || s === 'partiel').length;
+
+/**
+ * Copie hors sujet: le modele l'affirme ET le code ne trouve ni la finale juste ni au moins 2 etapes creditees (preuve verifiee). Une copie qui
+ * traite vraiment l'exercice ne peut donc pas etre ecartee par un drapeau du modele (ou d'une consigne cachee dans la copie).
+ */
+export const isHorsSujet = (grade: Grade, statuts: Record<string, Statut>, finale: 'juste' | 'fausse' | 'absente'): boolean =>
+  grade.horsSujet && finale !== 'juste' && creditedCount(statuts) < 2;
 
 /** Note en milliemes (0 a 1000): somme(pts x coef) / somme(pts), la finale suit le verdict du code. */
 export function scoreMilli(exo: { etapes: Etape[]; finale: Finale }, statuts: Record<string, Statut>, finale: 'juste' | 'fausse' | 'absente'): number {

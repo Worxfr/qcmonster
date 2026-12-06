@@ -8,7 +8,7 @@ import type { Item, Write } from '../lib/store.js';
 import { parisDate, parisMonth } from '../game/time.js';
 import { pageKey, type CopieFiles, type CopieInput } from './ports.js';
 
-export type Motif = 'copie_deja_rendue' | 'budget' | 'technique' | 'plafond_cout';
+export type Motif = 'copie_deja_rendue' | 'budget' | 'technique' | 'plafond_cout' | 'hors_sujet';
 const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
 
 /** Ecriture qui libere le verrou `COPIEACTIVE` s'il porte CETTE copie (sous condition de version: le verrou d'une autre copie n'est jamais libere). */
