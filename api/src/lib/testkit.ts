@@ -81,7 +81,8 @@ export async function seed(
   }
   for (let i = 1; i <= (o.nGap ?? 0); i++) {
     const nn = String(i).padStart(2, '0');
-    await put({ ...keys.gap(docId, i), questionId: `${docId}:gap:${nn}`, phrase: `Le ____ ${i}`, attendu: 'Énergie', claimId: nn });
+    await put({ ...keys.gap(docId, i), questionId: `${docId}:gap:${nn}`, phrase: `Le ____ ${i}`, attendu: 'Énergie', claimId: String(100 + i) }); // une affirmation propre a chaque trou: deux questions d'une meme affirmation ne vont pas dans le meme test
+    await put({ ...keys.verdict(docId, 100 + i), statut: 'verifiee', secondeLecture: false, sources: [] });
   }
   return { fid, sid, docId, ctx: { sub: `sub-${sid}`, studentId: sid, familyId: fid } };
 }

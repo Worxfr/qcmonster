@@ -5,6 +5,7 @@ import { Rich } from '../components/Math';
 import { Card, ErrorBox, Loading } from '../components/ui';
 import { badgeLabel } from '../game';
 import { errMsg, useLoad } from '../hooks';
+import { emptyBankReason } from '../empty-bank';
 import { plural } from '../labels';
 import { go } from '../router';
 import type { AnswerResult, Question } from '../types';
@@ -17,10 +18,16 @@ export interface Draw {
 }
 
 export function Quiz({ docId, size }: { docId: string; size?: number }) {
-  const s = useLoad(() => api.session(docId, size), [docId, size]);
+  // Banque vide: on lit la fiche pour dire POURQUOI (aucune affirmation verifiee), au lieu d'un message vague.
+  const s = useLoad(async () => {
+    const d = await api.session(docId, size);
+    if (d.questions.length > 0) return { d, why: undefined };
+    const doc = await api.doc(docId).catch(() => null);
+    return { d, why: doc ? emptyBankReason(doc.claims) : undefined };
+  }, [docId, size]);
   if (s.loading) return <Loading />;
   if (!s.data) return <ErrorBox message={s.error} />;
-  return <QuizRun initial={s.data} reopen={() => api.session(docId, size)} multi={false} back={{ label: 'Retour à la fiche', path: `/doc/${encodeURIComponent(docId)}` }} />;
+  return <QuizRun initial={s.data.d} notice={s.data.why} reopen={() => api.session(docId, size)} multi={false} back={{ label: 'Retour à la fiche', path: `/doc/${encodeURIComponent(docId)}` }} />;
 }
 
 /**

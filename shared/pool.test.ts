@@ -31,6 +31,17 @@ describe('closeness', () => {
   });
 });
 
+describe('closeness: formules (relecture #126)', () => {
+  it('dérivée de x^2 contre x^3, et 5x-2 contre 7x+1: pas proches', () => {
+    expect(closeness(q('d:qcm:01', 'd', '01', 'qcm', 'Quelle est la dérivée de $x^2$ ?', '2x'), q('d:qcm:02', 'd', '02', 'qcm', 'Quelle est la dérivée de $x^3$ ?', '3x^2'))).toBe(false);
+    expect(closeness(q('d:qcm:03', 'd', '03', 'qcm', 'Quelle est la dérivée de v(x)=5x-2 ?', '5'), q('d:qcm:04', 'd', '04', 'qcm', 'Quelle est la dérivée de w(x)=7x+1 ?', '7'))).toBe(false);
+  });
+  it('une vraie jumelle de formule reste proche', () => {
+    expect(closeness(q('d:qcm:01', 'd', '01', 'qcm', 'Quelle est la dérivée de $x^2$ ?', '2x'), q('d:gap:01', 'd', '01', 'gap', 'La dérivée de $x^2$ vaut ____', '2x'))).toBe(true);
+    expect(closeness(q('d:qcm:05', 'd', '05', 'qcm', 'Quelle est la dérivée de v(x)=5x-2 ?', '5'), q('e:qcm:05', 'e', '09', 'qcm', 'Quelle est la dérivée de v(x)=5x-2 ?', '5'))).toBe(true);
+  });
+});
+
 describe('drawQuestions', () => {
   const topics = ['volcan', 'fleuve', 'montagne', 'desert', 'foret', 'ocean', 'glacier', 'savane', 'prairie', 'canyon', 'lagune', 'archipel'];
   // Chaque question a ses propres mots (aucune paire proche).
@@ -83,5 +94,27 @@ describe('drawQuestions', () => {
   });
   it('aucune question: vide et court', () => {
     expect(drawQuestions([], 10, seeded(1))).toEqual({ ids: [], available: 0, short: true });
+  });
+});
+
+describe('drawQuestions: une affirmation par test (T6, environ 13 % de doublons)', () => {
+  it('un QCM et un trou sur la même affirmation ne sont jamais dans le même test', () => {
+    const cands = [
+      q('d:qcm:01', 'd', '01', 'qcm', 'Quelle ville est la capitale de la France ?', 'Paris'),
+      q('d:gap:01', 'd', '01', 'gap', 'Le siege du gouvernement francais se trouve a ____', 'Paris'.toLowerCase() + 'x'),
+      q('d:qcm:02', 'd', '02', 'qcm', 'Quel fleuve traverse Lyon ?', 'Le Rhone'),
+      q('d:gap:02', 'd', '02', 'gap', 'La Saone rejoint ____ a Lyon', 'Rhone'),
+    ];
+    for (let seed = 1; seed <= 30; seed++) {
+      const r = drawQuestions(cands, 4, seeded(seed));
+      const claims = r.ids.map((id) => cands.find((c) => c.id === id)!.claimId);
+      expect(new Set(claims).size).toBe(claims.length);
+      expect(r.ids).toHaveLength(2);
+      expect(r.short).toBe(true);
+    }
+  });
+  it('la même affirmation de deux fiches différentes reste permise', () => {
+    const r = drawQuestions([q('d:qcm:01', 'd', '01', 'qcm', 'alpha beta gamma', 'un'), q('e:qcm:01', 'e', '01', 'qcm', 'delta epsilon zeta', 'deux')], 2, seeded(1));
+    expect(r.ids).toHaveLength(2);
   });
 });

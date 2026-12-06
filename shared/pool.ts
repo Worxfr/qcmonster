@@ -34,8 +34,11 @@ const STOP = new Set(
   'les des une dans pour par sur avec que qui quoi dont est sont etre ont avoir cette ces son ses leur leurs aux elle ils elles nous vous mais donc car comme plus moins tres aussi entre selon quel quelle quels quelles quelle ce cet'.split(' '),
 );
 
-/** Mots utiles d'un texte: normalises, d'au moins 3 lettres, sans mots-outils; le trou `____` est ignore. */
-export const contentWords = (s: string): Set<string> => new Set(norm(s.replace(/_{2,}/g, ' ')).split(' ').filter((w) => w.length >= 3 && !STOP.has(w)));
+/**
+ * Mots utiles d'un texte: normalises, d'au moins 3 lettres OU contenant un chiffre (l'exposant 2 de x^2, le 5 de 5x-2 distinguent deux formules), sans mots-outils;
+ * le trou `____` est ignore. Les lettres seules (x, w) restent ignorees: ce sont aussi les l', d', qu' du francais.
+ */
+export const contentWords = (s: string): Set<string> => new Set(norm(s.replace(/_{2,}/g, ' ')).split(' ').filter((w) => (w.length >= 3 || /\d/.test(w)) && !STOP.has(w)));
 
 const jaccard = (a: Set<string>, b: Set<string>): number => {
   if (a.size === 0 && b.size === 0) return 0;
@@ -63,6 +66,9 @@ export function closeness(a: PoolQuestion, b: PoolQuestion): boolean {
   if (j >= R2_THRESHOLD) return true;
   return sameAnswer && j >= R3_THRESHOLD;
 }
+
+/** Meme affirmation d'une meme fiche: deux questions qui la posent (QCM + trou, ou deux angles) ne vont pas dans le meme test (T6: environ 13 % de doublons). */
+export const sameClaim = (a: PoolQuestion, b: PoolQuestion): boolean => a.docId === b.docId && a.claimId === b.claimId;
 
 export type Rng = () => number;
 function shuffle<T>(xs: T[], rng: Rng): T[] {
@@ -95,7 +101,7 @@ function queueOf(qs: DrawCandidate[], rng: Rng): DrawCandidate[] {
 
 /**
  * Tirage (section 6): tour a tour, une fiche apres l'autre (ordre melange), la prochaine question de sa file qui n'est proche d'aucune question
- * deja tiree. Une fiche a court passe son tour. Jamais de question proche pour completer: le test est plus court (`short`).
+ * deja tiree et qui ne porte pas sur la meme affirmation qu'une question deja tiree. Une fiche a court passe son tour. Jamais de question proche pour completer: le test est plus court (`short`).
  * `available` = nombre de questions distinctes utilisables (meme methode, sans limite de taille).
  */
 export function drawQuestions(candidates: DrawCandidate[], size: number, rng: Rng): { ids: string[]; available: number; short: boolean } {
@@ -108,7 +114,7 @@ export function drawQuestions(candidates: DrawCandidate[], size: number, rng: Rn
         if (picked.length >= limit) break;
         while (q.length) {
           const c = q.shift() as DrawCandidate;
-          if (!picked.some((p) => closeness(p, c))) {
+          if (!picked.some((p) => closeness(p, c) || sameClaim(p, c))) {
             picked.push(c);
             break;
           }

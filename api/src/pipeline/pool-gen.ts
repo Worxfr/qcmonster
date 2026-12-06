@@ -23,7 +23,7 @@ const VarGap = z.object({ claimId: z.string(), phrase: z.string(), attendu: z.st
 const VarOut = z.object({ qcm: z.array(VarQcm).max(60), trous: z.array(VarGap).max(60) });
 const SolveOut = z.object({ reponses: z.array(z.object({ n: z.number().int(), choix: z.number().int() })).max(40) });
 
-const asPool = {
+export const asPool = {
   qcm: (docId: string, q: PoolQcm, id: string): PoolQuestion => ({ id, docId, claimId: q.claimId, kind: 'qcm', texte: q.enonce, reponse: q.choix[q.cle] ?? '' }),
   gap: (docId: string, g: PoolGap, id: string): PoolQuestion => ({ id, docId, claimId: g.claimId, kind: 'gap', texte: g.phrase, reponse: g.attendu }),
 };
