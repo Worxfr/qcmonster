@@ -1,4 +1,5 @@
 import { api } from '../api';
+import { Rich } from '../components/Math';
 import { ScoreBadge, TestList } from '../components/TestList';
 import { Card, ErrorBox, Loading } from '../components/ui';
 import { encouragement, fmtWhen, KIND_LABEL, lineLabel, modeLabel, verdict } from '../history';
@@ -74,7 +75,7 @@ function QuestionCard({ q }: { q: Question }) {
         <span className={`pill ${v.cls}`}><span aria-hidden="true">{v.icon}</span> {v.text}</span>
         {q.kind === 'exo' && <span className="muted">{q.xpGained} XP</span>}
       </p>
-      {q.kind !== 'exo' && <p className="prompt">{q.prompt ?? "Cette question n'existe plus dans la fiche."}</p>}
+      {q.kind !== 'exo' && <p className="prompt">{q.prompt === undefined ? "Cette question n'existe plus dans la fiche." : <Rich text={q.prompt} />}</p>}
       {q.retired && <p className="q-retired"><span aria-hidden="true">🗑️</span> Question retirée après une correction du cours</p>}
       {q.choices && q.choices.length > 0 ? (
         <ul className="q-choices" aria-label="Les choix">
