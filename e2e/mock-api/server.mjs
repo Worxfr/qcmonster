@@ -382,7 +382,7 @@ const EXO_ENONCES = [
   ['Observer le ciel', 'Observe le ciel pendant une journée entière et note les changements de couleur que tu vois. Un texte sans valeur chiffrée ni consigne reconnue reste un seul bloc.'],
 ];
 function newExo() {
-  return { exos: [], copies: [], skew: 0, day: 1, seq: 0, pagesUsed: 0, correctionsToday: 0, genToday: new Map(), flags: { illisible: 0, quota: false, tooShort: false } };
+  return { exos: [], copies: [], skew: 0, day: 1, seq: 0, pagesUsed: 0, correctionsToday: 0, genToday: new Map(), flags: { illisible: 0, horsSujet: 0, quota: false, tooShort: false } };
 }
 const exoNow = () => Date.now() + S.exo.skew;
 const exoMonth = () => new Date(exoNow()).toISOString().slice(0, 7);
@@ -427,12 +427,14 @@ function creditCopie(c, exo) {
 }
 function copieOut(c, exo) {
   if (c.etat === 'en_correction' && ++c.gets >= 3) { // resolue a la 3e interrogation (le mode strict de React en fait 2 au montage)
-    if (S.exo.flags.illisible > 0) { S.exo.flags.illisible -= 1; c.etat = 'illisible'; }
+    if (S.exo.flags.horsSujet > 0) { S.exo.flags.horsSujet -= 1; c.etat = 'illisible'; c.motif = 'hors_sujet'; }
+    else if (S.exo.flags.illisible > 0) { S.exo.flags.illisible -= 1; c.etat = 'illisible'; }
     else { c.etat = 'corrigee'; exo.nbCopies += 1; c.k = exo.nbCopies; const st = stepsOf(c); c.scoreMilli = c.k >= 2 ? 1000 : 600; c.finale = { libelle: 'Vitesse moyenne', statut: c.k >= 2 ? 'juste' : 'fausse' }; const good = st.filter((s) => s.statut === 'ok').length + (c.k >= 2 ? 1 : 0); c.bilan = `${good} ${good > 1 ? 'étapes' : 'étape'} sur ${st.length + 1}`; }
     S.exo.correctionsToday += 1;
   }
   if (c.etat === 'corrigee') creditCopie(c, exo);
   const base = { copieId: c.copieId, exoId: c.exoId, etat: c.etat, solutionVue: exo.solutionVue };
+  if (c.motif) base.motif = c.motif;
   if (c.etat !== 'corrigee') return base;
   return { ...base, etapes: stepsOf(c), finale: c.finale, scoreMilli: c.scoreMilli, bilan: c.bilan, xpGagne: c.xpGagne };
 }
@@ -523,6 +525,7 @@ function exoTest(b) {
   if (b.nextDay) { E.day += 1; E.genToday.clear(); E.correctionsToday = 0; }
   if (b.quota !== undefined) E.flags.quota = !!b.quota;
   if (b.illisible !== undefined) E.flags.illisible = Number(b.illisible);
+  if (b.horsSujet !== undefined) E.flags.horsSujet = Number(b.horsSujet);
   if (b.tooShort !== undefined) E.flags.tooShort = !!b.tooShort;
   if (b.seed) for (let i = 0; i < b.seed.count; i++) { const x = addExo(b.seed.docId, 'prete', b.seed.pick); if (b.seed.xpPaye && i === 0) { x.xpPaye = b.seed.xpPaye; x.meilleurMilli = 600; } }
   return { exos: E.exos.map((x) => x.exoId), copies: E.copies.length };

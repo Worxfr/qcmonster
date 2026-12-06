@@ -90,7 +90,7 @@ const SUP: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3
 export function normalizeSci(text: string): string {
   return text
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, (m) => `^${[...m].map((c) => SUP[c]).join('')}`)
-    .replace(/\\(?:times|cdot|ast)\b/g, 'x')
+    .replace(/\\(?:times|cdot|ast)(?![A-Za-z])/g, 'x')
     .replace(/[·⋅∙×]/g, 'x')
     .replace(/(\d)\s*[.*]\s*(?=10(?:\s*\^|\s*\*\*|[-−]\d))/g, '$1x')
     .replace(/(\d)\s*X\s*(?=10)/g, '$1x').replace(/(\d)\s*x\s*10\s*\*\*/g, '$1x10^')
@@ -108,7 +108,12 @@ export function numbersIn(text: string): number[] {
     if (m[3] !== undefined) v *= 10 ** Number(m[3]);
     if (Number.isFinite(v)) out.push(m[1] === '-' ? -v : v);
   }
-  for (const m of t.matchAll(/(?<![\d.,]|x\s*)10\^(-?\d{1,3})(?!\d)/g)) out.push(Number(`1e${m[1]}`)); // puissance de dix seule: `10^-4` vaut aussi 0,0001
+  // Puissance de dix seule (`10^-4` = 0,0001): seulement en debut de texte ou apres `=`, `:`, `≈`. Partout ailleurs (apres un chiffre, un mot, une notation
+  // non reconnue) elle n'est PAS lue, pour qu'une notation inconnue echoue vers « faux » et jamais vers « juste ».
+  for (const m of t.matchAll(/10\^(-?\d{1,3})(?!\d)/g)) {
+    const before = t.slice(0, m.index).trimEnd();
+    if (before === '' || /[=:≈]$/.test(before)) out.push(Number(`1e${m[1]}`));
+  }
   return out;
 }
 export const closeTo = (x: number, v: number, tolRel: number): boolean => (v === 0 ? Math.abs(x) <= 1e-9 : Math.abs(x - v) <= Math.abs(v) * tolRel);

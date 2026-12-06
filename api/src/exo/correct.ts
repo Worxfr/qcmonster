@@ -81,7 +81,9 @@ export async function correctCopie(deps: CorrectDeps, input: CopieInput): Promis
     const finale = exo.finale as Finale;
     const statuts = finalStatuts({ etapes }, grade, transcription);
     const fin = finalVerdict(finale, grade, transcription);
-    if (isHorsSujet(grade, statuts, fin)) {
+    const suspecte = read.instructionsVues || grade.instructionsVues || looksLikeInjection(transcription);
+    // Copie suspecte (consigne cachee): le drapeau `horsSujet` du modele est ignore, la copie est notee normalement (revue #125 m1).
+    if (!suspecte && isHorsSujet(grade, statuts, fin)) {
       // Hors sujet: comme une copie illisible (essai non compte, compteur illisible du jour, pages decomptees, photos supprimees), avec son propre motif. Aucun point, aucun texte lu conserve.
       await endWithoutCorrection(deps, input, { etat: 'illisible', motif: 'hors_sujet', refundPages: false, refundAttempt: true, files: deps.files });
       return 'illisible';
@@ -96,7 +98,6 @@ export async function correctCopie(deps: CorrectDeps, input: CopieInput): Promis
       return { id: e.id, statut, indice: indice === GENERIC_HINT && statut === 'ok' ? DEFAULT_HINT.ok : indice };
     });
     const bil = bilanOf(statuts, fin);
-    const suspecte = read.instructionsVues || grade.instructionsVues || looksLikeInjection(transcription);
     // Images supprimees AVANT l'ecriture de l'etat `corrigee` (si la suppression echoue, l'etat reste `en_correction` et la tache est rejouee).
     await deps.files.deleteKeys(pageKeys(input.sid, input.copieId, input.pages));
     for (let attempt = 0; attempt < 4; attempt++) {
