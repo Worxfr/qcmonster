@@ -31,6 +31,17 @@ describe('closeness', () => {
   });
 });
 
+describe('closeness: formules (relecture #126)', () => {
+  it('dérivée de x^2 contre x^3, et 5x-2 contre 7x+1: pas proches', () => {
+    expect(closeness(q('d:qcm:01', 'd', '01', 'qcm', 'Quelle est la dérivée de $x^2$ ?', '2x'), q('d:qcm:02', 'd', '02', 'qcm', 'Quelle est la dérivée de $x^3$ ?', '3x^2'))).toBe(false);
+    expect(closeness(q('d:qcm:03', 'd', '03', 'qcm', 'Quelle est la dérivée de v(x)=5x-2 ?', '5'), q('d:qcm:04', 'd', '04', 'qcm', 'Quelle est la dérivée de w(x)=7x+1 ?', '7'))).toBe(false);
+  });
+  it('une vraie jumelle de formule reste proche', () => {
+    expect(closeness(q('d:qcm:01', 'd', '01', 'qcm', 'Quelle est la dérivée de $x^2$ ?', '2x'), q('d:gap:01', 'd', '01', 'gap', 'La dérivée de $x^2$ vaut ____', '2x'))).toBe(true);
+    expect(closeness(q('d:qcm:05', 'd', '05', 'qcm', 'Quelle est la dérivée de v(x)=5x-2 ?', '5'), q('e:qcm:05', 'e', '09', 'qcm', 'Quelle est la dérivée de v(x)=5x-2 ?', '5'))).toBe(true);
+  });
+});
+
 describe('drawQuestions', () => {
   const topics = ['volcan', 'fleuve', 'montagne', 'desert', 'foret', 'ocean', 'glacier', 'savane', 'prairie', 'canyon', 'lagune', 'archipel'];
   // Chaque question a ses propres mots (aucune paire proche).

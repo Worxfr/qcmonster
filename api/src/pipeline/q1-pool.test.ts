@@ -189,4 +189,15 @@ describe('Q: qualité des questions du premier tour', () => {
     expect(r.qcm).toBe(1);
     expect(await k.db.query(`DOC#${docId}`, 'QCM#')).toHaveLength(1);
   });
+
+  it('un trou de même affirmation et de même réponse qu\'un QCM du premier tour n\'est pas écrit', async () => {
+    const g = JSON.parse(goodScript().generation);
+    g.qcm = [{ claimId: '01', enonce: 'Ou se deroule la photosynthese ?', choix: ['chloroplastes', 'Dans les racines', 'Dans le noyau', 'Dans le sol'], cle: 0 }];
+    g.trous = [{ claimId: '01', phrase: 'La photosynthese se deroule dans les ____.', attendu: 'chloroplastes' }];
+    const k = await makeCtx(goodScript({ generation: JSON.stringify(g), solve: JSON.stringify({ reponses: [{ n: 1, choix: 0 }] }) }));
+    const { i, docId } = await verified(k);
+    const r = await generate(k.ctx, i);
+    expect(r).toMatchObject({ qcm: 1, gaps: 0 });
+    expect(await k.db.query(`DOC#${docId}`, 'GAP#')).toHaveLength(0);
+  });
 });

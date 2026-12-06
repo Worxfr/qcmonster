@@ -34,8 +34,11 @@ const STOP = new Set(
   'les des une dans pour par sur avec que qui quoi dont est sont etre ont avoir cette ces son ses leur leurs aux elle ils elles nous vous mais donc car comme plus moins tres aussi entre selon quel quelle quels quelles quelle ce cet'.split(' '),
 );
 
-/** Mots utiles d'un texte: normalises, d'au moins 3 lettres, sans mots-outils; le trou `____` est ignore. */
-export const contentWords = (s: string): Set<string> => new Set(norm(s.replace(/_{2,}/g, ' ')).split(' ').filter((w) => w.length >= 3 && !STOP.has(w)));
+/**
+ * Mots utiles d'un texte: normalises, d'au moins 3 lettres OU contenant un chiffre (l'exposant 2 de x^2, le 5 de 5x-2 distinguent deux formules), sans mots-outils;
+ * le trou `____` est ignore. Les lettres seules (x, w) restent ignorees: ce sont aussi les l', d', qu' du francais.
+ */
+export const contentWords = (s: string): Set<string> => new Set(norm(s.replace(/_{2,}/g, ' ')).split(' ').filter((w) => (w.length >= 3 || /\d/.test(w)) && !STOP.has(w)));
 
 const jaccard = (a: Set<string>, b: Set<string>): number => {
   if (a.size === 0 && b.size === 0) return 0;

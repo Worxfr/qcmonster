@@ -12,6 +12,14 @@ describe('emptyBankReason', () => {
   it('que des formules non vérifiables: le dit', () => {
     expect(emptyBankReason([claim("La dérivée de v(x)=5x-2 est v'(x)=5.", 'non_verifiable'), claim("Pour tout a > 0, $g'(a) = 1/(2\\sqrt{a})$.", 'non_verifiable')])).toMatch(/que des formules/);
   });
+  it('fiche mixte: jamais « que des formules »', () => {
+    const half = emptyBankReason([claim('x = 1', 'non_verifiable'), claim("Le franc germinal date de 1803.", 'non_verifiable')]);
+    expect(half).toMatch(/Rien dans cette fiche/);
+    expect(half).not.toMatch(/que des formules/);
+    const most = emptyBankReason([claim('x = 1', 'non_verifiable'), claim('y = 2', 'non_verifiable'), claim('z = 3', 'non_verifiable'), claim('Le franc germinal date de 1803.', 'non_verifiable')]);
+    expect(most).toMatch(/surtout des formules/);
+    expect(most).not.toMatch(/que des formules/);
+  });
   it('du texte non vérifié: message général sur la vérification', () => {
     const r = emptyBankReason([claim('Le franc germinal date de 1803.', 'non_verifiable')]);
     expect(r).toMatch(/Rien dans cette fiche/);
