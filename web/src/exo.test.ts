@@ -55,6 +55,7 @@ describe('messages d’erreur', () => {
 describe('copie qui ne sera pas corrigée', () => {
   it('illisible: phrase imposée', () => {
     expect(copieEndMessage({ etat: 'illisible' })).toBe("Je n'arrive pas à lire, reprends en photo plus net. Ça ne compte pas dans tes essais.");
+    expect(copieEndMessage({ etat: 'illisible', motif: 'hors_sujet' })).toMatch(/ne correspond pas à cet exercice/);
     expect(copieEndMessage({ etat: 'echec', motif: 'copie_deja_rendue' })).toMatch(/déjà été rendue/);
     expect(copieEndMessage({ etat: 'echec', motif: 'technique' })).toMatch(/pas marché/);
     expect(copieEndMessage({ etat: 'corrigee' })).toBeNull();
