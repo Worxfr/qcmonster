@@ -1,6 +1,6 @@
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { describe, expect, it } from 'vitest';
-import { dynamoDb } from './ports.js';
+import { dynamoDb, memoryDb } from './ports.js';
 
 /** Faux client DynamoDB: garde la derniere commande et renvoie une reponse fixee. */
 function fake(response: unknown, error?: { name: string }) {
@@ -31,5 +31,35 @@ describe('adaptateur DynamoDB', () => {
   });
   it('put conditionnel: false si existe deja', async () => {
     expect(await fake(undefined, { name: 'ConditionalCheckFailedException' }).db.put({ PK: 'a', SK: 'b' }, true)).toBe(false);
+  });
+  it('transaction: seul ConditionalCheckFailed donne false; ValidationError (type incompatible) et annulation sans raison remontent', async () => {
+    const ops = [{ key: { PK: 'a', SK: 'b' }, spec: { set: { x: 1 } } }];
+    const cancel = (CancellationReasons?: { Code: string }[]) => fake(undefined, { name: 'TransactionCanceledException', ...(CancellationReasons ? { CancellationReasons } : {}) } as { name: string }).db.transact(ops);
+    expect(await cancel([{ Code: 'None' }, { Code: 'ConditionalCheckFailed' }])).toBe(false);
+    await expect(cancel([{ Code: 'None' }, { Code: 'ValidationError' }])).rejects.toThrow();
+    await expect(cancel([{ Code: 'ConditionalCheckFailed' }, { Code: 'ValidationError' }])).rejects.toThrow();
+    await expect(cancel([{ Code: 'ThrottlingError' }])).rejects.toThrow();
+    await expect(cancel()).rejects.toThrow();
+  });
+  it('appendList: SET a = list_append(if_not_exists(a, init), add), sans ADD', async () => {
+    const { db, sent } = fake({ Attributes: { PK: 'a', SK: 'b', l: ['x', 'y'] } });
+    await db.update({ PK: 'a', SK: 'b' }, { appendList: { l: { init: ['x'], add: ['y'] } } });
+    expect(sent[0].input.UpdateExpression).toBe('SET #l = list_append(if_not_exists(#l, :v0), :v1)');
+    expect(sent[0].input.ExpressionAttributeValues).toEqual({ ':v0': ['x'], ':v1': ['y'] });
+  });
+});
+
+describe('memoryDb: semantique de types DynamoDB', () => {
+  it('ADD d ensemble sur une LISTE: refuse (update: ValidationException, transaction: ValidationError); sur un ensemble ou un attribut absent: accepte', async () => {
+    const db = memoryDb();
+    const k = { PK: 'a', SK: 'b' };
+    await db.put({ ...k, liste: ['x'] });
+    await expect(db.update(k, { addSet: { liste: ['y'] } })).rejects.toMatchObject({ name: 'ValidationException' });
+    await expect(db.transact([{ key: k, spec: { addSet: { liste: ['y'] } } }])).rejects.toMatchObject({ name: 'TransactionCanceledException', CancellationReasons: [{ Code: 'ValidationError' }] });
+    expect((await db.get(k))!.liste).toEqual(['x']); // rien ecrit
+    await db.update(k, { addSet: { ens: ['p'] } });
+    await db.update(k, { addSet: { ens: ['p', 'q'] } });
+    expect((await db.get(k))!.ens).toEqual(['p', 'q']);
+    await expect(db.update(k, { appendList: { ens: { init: [], add: ['z'] } } })).rejects.toMatchObject({ name: 'ValidationException' });
   });
 });

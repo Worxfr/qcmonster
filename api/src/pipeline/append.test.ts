@@ -234,8 +234,50 @@ describe('creation: limites, verrou, roles', () => {
     expect(jobs).toHaveLength(1);
     expect(await quota(k)).toMatchObject({ utilise: 2, reserve: 1 });
     expect(await lock(k, coursId)).toBe(jobs[0].SK.slice(4));
+    const refused = [a, b].find((r) => r.statusCode === 409)!;
+    expect(body(refused)).toMatchObject({ code: 'etat_invalide', message: 'Un autre ajout est en cours pour ce cours' }); // le 409 legitime: verrou pris
     const third = await scansCreate(k.ctx, event({ body: { pages: 1, contentType: 'image/jpeg', coursId } }));
     expect(body(third)).toMatchObject({ code: 'etat_invalide' });
+  });
+
+  // B1 (T6): la confirmation d'un scan ecrit `jobIds` comme LISTE; l'ancien `ADD` (ensemble) etait refuse par DynamoDB et pris pour « ajout en cours ».
+  it('B1: sur un cours cree par scan (jobIds liste), l ajout est accepte (201), le verrou est pris et jobIds reste une liste', async () => {
+    const k = await makeCtx(script());
+    const coursId = await makeCourse(k);
+    const origin = (await k.db.get(keys.cours('s1', coursId)))!;
+    expect(Array.isArray(origin.jobIds)).toBe(true);
+    const r = await scansCreate(k.ctx, event({ body: { pages: 1, contentType: 'image/jpeg', coursId } }));
+    expect(r.statusCode).toBe(201);
+    const head = (await k.db.get(keys.cours('s1', coursId)))!;
+    expect(head.appendJobId).toBe(body(r).jobId);
+    expect(head.jobIds).toEqual([origin.jobId, body(r).jobId]);
+    expect(k.db.items.get(`${head.PK}|${head.SK}`)!.jobIds).toBeInstanceOf(Array); // type L, jamais un ensemble
+  });
+
+  it('B1: cours ancien sans jobIds: la liste demarre au scan d origine, puis un 2e ajout (apres liberation) s y ajoute', async () => {
+    const k = await makeCtx(script());
+    const coursId = await makeCourse(k);
+    const raw = k.db.items.get(`STUDENT#s1|COURS#${coursId}`)!;
+    const originJob = raw.jobId as string;
+    delete raw.jobIds;
+    const a = await scansCreate(k.ctx, event({ body: { pages: 1, contentType: 'image/jpeg', coursId } }));
+    expect(a.statusCode).toBe(201);
+    expect((await k.db.get(keys.cours('s1', coursId)))!.jobIds).toEqual([originJob, body(a).jobId]);
+    await restoreAfterFailedAppend(k.ctx, 's1', (await job(k, body(a).jobId)));
+    expect(await lock(k, coursId)).toBeUndefined();
+    const b = await scansCreate(k.ctx, event({ body: { pages: 1, contentType: 'image/jpeg', coursId } }));
+    expect(b.statusCode).toBe(201);
+    expect((await k.db.get(keys.cours('s1', coursId)))!.jobIds).toEqual([originJob, body(a).jobId, body(b).jobId]);
+  });
+
+  it('B1: un echec de transaction qui n est pas le verrou (type incompatible) n est PAS presente comme « ajout en cours »', async () => {
+    const k = await makeCtx(script());
+    const coursId = await makeCourse(k);
+    k.db.items.get(`STUDENT#s1|COURS#${coursId}`)!.jobIds = 'corrompu'; // ni liste ni ensemble
+    const r = await scansCreate(k.ctx, event({ body: { pages: 1, contentType: 'image/jpeg', coursId } })).then((x) => x, (e: unknown) => e as Error);
+    expect(r).toBeInstanceOf(Error); // erreur interne remontee (500), jamais le 409 « ajout en cours »
+    expect((r as Error).name).toBe('TransactionCanceledException');
+    expect([...k.db.items.values()].filter((x) => x.SK.startsWith('JOB#') && x.appendTo === coursId)).toHaveLength(0); // rien cree
   });
 
   it('scan d origine pas termine: 409, rien reserve', async () => {
