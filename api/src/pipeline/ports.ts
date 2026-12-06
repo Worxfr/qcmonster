@@ -26,6 +26,8 @@ export interface UpdateSpec {
   add?: Record<string, number>;
   /** ADD d'elements a un ensemble de chaines (idempotent). */
   addSet?: Record<string, (string | number)[]>;
+  /** Ajout en fin de LISTE (type L): `SET a = list_append(if_not_exists(a, init), add)`. `init` sert quand l'attribut manque. N'utiliser que sur un attribut ecrit comme liste (jamais `addSet`, qui exige un ensemble). */
+  appendList?: Record<string, { init: unknown[]; add: unknown[] }>;
   remove?: string[];
   cond?: Cond;
 }
@@ -126,7 +128,10 @@ function buildUpdate(spec: UpdateSpec) {
     values[k] = x;
     return k;
   };
-  const setP = Object.entries(spec.set ?? {}).map(([a, x]) => `${n(a)} = ${v(x)}`);
+  const setP = [
+    ...Object.entries(spec.set ?? {}).map(([a, x]) => `${n(a)} = ${v(x)}`),
+    ...Object.entries(spec.appendList ?? {}).map(([a, x]) => `${n(a)} = list_append(if_not_exists(${n(a)}, ${v(x.init)}), ${v(x.add)})`),
+  ];
   const addP = [
     ...Object.entries(spec.add ?? {}).map(([a, x]) => `${n(a)} ${v(x)}`),
     ...Object.entries(spec.addSet ?? {}).map(([a, x]) => `${n(a)} ${v(new Set(x))}`),
@@ -206,7 +211,11 @@ export function dynamoDb(client: DynamoDBDocumentClient, table: string, sleep: (
         );
         return true;
       } catch (e) {
-        if ((e as { name?: string }).name === 'TransactionCanceledException') return false;
+        // Seul un refus de CONDITION est un `false` (verrou pris, element existant). Une autre cause (ValidationError: type d'attribut incompatible, ThrottlingError...) remonte: ce n'est pas un verrou.
+        const err = e as { name?: string; CancellationReasons?: { Code?: string }[] };
+        const codes = (err.CancellationReasons ?? []).map((r) => r.Code);
+        // TransactionConflict (transaction concurrente sur le meme element) reste un echec ordinaire, comme avant: les appelants repondent 409. Les autres codes remontent.
+        if (err.name === 'TransactionCanceledException' && codes.some((c) => c !== 'None') && codes.every((c) => c === 'None' || c === 'ConditionalCheckFailed' || c === 'TransactionConflict')) return false;
         throw e;
       }
     },
@@ -233,11 +242,23 @@ const idOf = (k: Key) => `${k.PK}|${k.SK}`;
 export function memoryDb(shared?: Map<string, unknown>): Db & { items: Map<string, Item>; ops: { updates: number } } {
   const items = (shared as Map<string, Item> | undefined) ?? new Map<string, Item>();
   const ops = { updates: 0 };
+  // Semantique DynamoDB: `addSet` cree/etend un ENSEMBLE (stocke ici comme `Set`, rendu en tableau a la lecture comme `plain`); sur une LISTE ou un autre type, la base refuse (ValidationException).
+  const plainOut = (it: Item): Item => {
+    const o = structuredClone(it);
+    for (const [k, v] of Object.entries(o)) if (v instanceof Set) o[k] = [...v];
+    return o;
+  };
+  const typeErrors = (cur: Item | undefined, spec: UpdateSpec): string | undefined => {
+    for (const a of Object.keys(spec.addSet ?? {})) if (cur && cur[a] !== undefined && !(cur[a] instanceof Set)) return `An operand in the update expression has an incorrect data type (ADD ${a})`;
+    for (const a of Object.keys(spec.appendList ?? {})) if (cur && cur[a] !== undefined && !Array.isArray(cur[a])) return `An operand in the update expression has an incorrect data type (list_append ${a})`;
+    return undefined;
+  };
   const apply = (cur: Item | undefined, key: Key, spec: UpdateSpec): Item => {
     const it: Item = cur ? structuredClone(cur) : { ...key };
     Object.assign(it, spec.set);
     for (const [a, x] of Object.entries(spec.add ?? {})) it[a] = ((it[a] as number | undefined) ?? 0) + x;
-    for (const [a, xs] of Object.entries(spec.addSet ?? {})) it[a] = [...new Set([...((it[a] as string[] | undefined) ?? []), ...xs])];
+    for (const [a, xs] of Object.entries(spec.addSet ?? {})) it[a] = new Set([...((it[a] as Set<string | number> | undefined) ?? []), ...xs]);
+    for (const [a, x] of Object.entries(spec.appendList ?? {})) it[a] = [...((it[a] as unknown[] | undefined) ?? x.init), ...x.add];
     for (const a of spec.remove ?? []) delete it[a];
     return it;
   };
@@ -253,14 +274,14 @@ export function memoryDb(shared?: Map<string, unknown>): Db & { items: Map<strin
     [...items.values()]
       .filter((i) => (gsi ? i.GSI1PK : i.PK) === pk && (!skPrefix || String(gsi ? i.GSI1SK : i.SK).startsWith(skPrefix)))
       .sort((a, b) => String(gsi ? a.GSI1SK : a.SK).localeCompare(String(gsi ? b.GSI1SK : b.SK)))
-      .map((i) => structuredClone(i));
+      .map(plainOut);
   return {
     items,
     ops,
     async get(key) {
       await sleepNone();
       const it = items.get(idOf(key));
-      return it ? structuredClone(it) : undefined;
+      return it ? plainOut(it) : undefined;
     },
     async put(item, ifNotExists) {
       await sleepNone();
@@ -272,13 +293,18 @@ export function memoryDb(shared?: Map<string, unknown>): Db & { items: Map<strin
       await sleepNone();
       ops.updates++;
       const cur = items.get(idOf(key));
+      const bad = typeErrors(cur, spec);
+      if (bad) throw Object.assign(new Error(bad), { name: 'ValidationException' });
       if (!passes(cur, spec.cond)) return undefined;
       const it = apply(cur, key, spec);
       items.set(idOf(key), it);
-      return structuredClone(it);
+      return plainOut(it);
     },
     async transact(ops) {
       await sleepNone();
+      // Comme la base: un type incompatible annule la transaction avec une raison ValidationError (et non ConditionalCheckFailed).
+      const reasons = ops.map((o) => ('key' in o ? typeErrors(items.get(idOf(o.key)), o.spec) : undefined));
+      if (reasons.some(Boolean)) throw Object.assign(new Error('Transaction cancelled'), { name: 'TransactionCanceledException', CancellationReasons: reasons.map((r) => ({ Code: r ? 'ValidationError' : 'None', ...(r ? { Message: r } : {}) })) });
       for (const o of ops) {
         if ('check' in o) {
           if (!passes(items.get(idOf(o.check)), o.cond)) return false;
