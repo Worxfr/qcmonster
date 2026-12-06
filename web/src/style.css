@@ -175,6 +175,10 @@ fieldset { border: 2px solid var(--line); border-radius: 12px; padding: .5rem; m
 .folder-ico { font-size: 2rem; }
 .cours-secs { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; gap: .5rem; }
 .cours-sec { display: flex; align-items: center; gap: .6rem; border: 2px solid var(--sc); background: var(--sb); border-radius: 14px; padding: .5rem .7rem; }
+/* B7: le titre garde la largeur; sur petit ecran le bouton passe dessous, pleine largeur (320 a 520 px). */
+.cours-sec { flex-wrap: wrap; }
+.cours-sec .grow { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .cours-sec > .btn, .cours-sec > .pill, .cours-sec > .subj { flex: 1 1 100%; text-align: center; justify-content: center; } }
 .cours-sec .cf-secnum { background: var(--sc); color: #fff; font-weight: 800; border-radius: 50%; width: 2rem; height: 2rem; display: grid; place-items: center; padding: 0; flex: none; }
 .cours-text { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
 .cours-sent { display: flex; gap: .6rem; align-items: baseline; border-left: 8px solid var(--sc); background: var(--sb); border-radius: 12px; padding: .5rem .7rem; overflow-wrap: anywhere; }

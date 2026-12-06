@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../api';
 import { useApp } from '../app-context';
+import { Rich } from '../components/Math';
 import { Card, ErrorBox, Loading } from '../components/ui';
 import { badgeLabel } from '../game';
 import { errMsg, useLoad } from '../hooks';
@@ -49,6 +50,18 @@ export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Dra
   }, [result]);
 
   const q = qs[i];
+
+  if (!q && done === 0) {
+    return (
+      <Card title="Pas encore de questions">
+        <p role="status">Il n'y a pas encore de question à jouer ici. Reviens au cours : dès qu'il y aura des questions, tu pourras t'entraîner. 🌱</p>
+        {info && <p className="notice" role="status">{info}</p>}
+        <div className="btn-row">
+          <button className="btn" onClick={() => go(back.path)}>{back.label}</button>
+        </div>
+      </Card>
+    );
+  }
 
   if (!q) {
     const seen = docs.size;
@@ -115,12 +128,12 @@ export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Dra
     <Card title={`Question ${i + 1} sur ${qs.length}`}>
       {info && <p className="notice" role="status">{info}</p>}
       {multi && q.docTitle && <p className="muted from-doc">📚 {q.docTitle}</p>}
-      <p className="prompt">{q.prompt}</p>
+      <p className="prompt"><Rich text={q.prompt} /></p>
       {q.kind === 'qcm' ? (
         <ul className="choices">
           {(q.choices ?? []).map((c) => (
             <li key={c}>
-              <button className="btn btn-choice" disabled={busy || !!result} onClick={() => answer(c)}>{c}</button>
+              <button className="btn btn-choice" disabled={busy || !!result} onClick={() => answer(c)}><Rich text={c} /></button>
             </li>
           ))}
         </ul>
@@ -136,7 +149,7 @@ export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Dra
       {result && (
         <div ref={feedbackRef} role="status" className={result.correct ? 'feedback ok' : 'feedback ko'}>
           <p><strong>{result.correct ? '✓ Bravo !' : '✗ Pas tout à fait.'}</strong> {result.xpGained > 0 && `+${result.xpGained} XP`}</p>
-          {!result.correct && result.correctAnswer && <p>La bonne réponse : <strong>{result.correctAnswer}</strong></p>}
+          {!result.correct && result.correctAnswer && <p>La bonne réponse : <strong><Rich text={result.correctAnswer} /></strong></p>}
           {result.retired && <p className="notice">Cette question a été retirée après une correction du cours : elle ne rapporte pas de point.</p>}
           {result.capped && <p>Tu as gagné tous les points de cette fiche (50 sur 50). Tu peux continuer pour t'entraîner.</p>}
           {result.badges.map((b) => <p key={b}>🏅 Nouveau badge : {badgeLabel(b)}</p>)}
