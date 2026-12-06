@@ -26,8 +26,8 @@ describe('nombres', () => {
     for (const t of ['C = 1,5 x 10^-4 mol/L', 'C = 1,5x10⁻⁴ mol/L', 'C = $1,5 \\times 10^{-4}$ mol/L', 'C = 1,5E-4', 'C = 1,5e-4', 'C = 1,5.10^-4 mol/L', 'C = 1,5 × 10 ^ -4', 'C = 1,5 x 10^{ -4 }', 'C = 1,5·10⁻⁴', 'C = 1,5 x 10-4 mol/L', 'C = 1,5*10**-4', 'C = 1,5 X 10^-4']) {
       expect(numberMatches(t, 1.5e-4, 0.01), t).toBe(true);
     }
-    expect(numbersIn('10^-4')).toContain(1e-4);
-    expect(numbersIn('2 x 10^-4')).not.toContain(1e-4); // la puissance seule ne s'ajoute pas a une mantisse
+    expect(numberMatches('10^-4', 1e-4, 1e-9)).toBe(true);
+    expect(numberMatches('2 x 10^-4', 1e-4, 1e-9)).toBe(false); // la puissance seule ne s'ajoute pas a une mantisse
     expect(numberMatches('C = 2,5 x 10^-4', 1.5e-4, 0.01)).toBe(false);
     expect(numbersIn('3 x 10^2')).toContain(300);
     expect(numbersIn('1,5 - 4')).not.toContain(1.5e-4);

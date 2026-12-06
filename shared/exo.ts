@@ -108,7 +108,7 @@ export function numbersIn(text: string): number[] {
     if (m[3] !== undefined) v *= 10 ** Number(m[3]);
     if (Number.isFinite(v)) out.push(m[1] === '-' ? -v : v);
   }
-  for (const m of t.matchAll(/(?<![\d.,]|x\s*)10\^(-?\d{1,3})(?!\d)/g)) out.push(10 ** Number(m[1])); // puissance de dix seule: `10^-4` vaut aussi 0,0001
+  for (const m of t.matchAll(/(?<![\d.,]|x\s*)10\^(-?\d{1,3})(?!\d)/g)) out.push(Number(`1e${m[1]}`)); // puissance de dix seule: `10^-4` vaut aussi 0,0001
   return out;
 }
 export const closeTo = (x: number, v: number, tolRel: number): boolean => (v === 0 ? Math.abs(x) <= 1e-9 : Math.abs(x - v) <= Math.abs(v) * tolRel);
