@@ -8,8 +8,12 @@ import { LIMITS, dayLabel, shareUrl } from '../share';
 import type { MyShare, ShareCreated, ShareableQuestion } from '../types';
 import './share.css';
 
-/** La vraie regle (api/src/game/answers.ts, shared/share-rules.ts): une recompense par question pour toujours. */
-export const SHARE_RULE = 'Une question compte quand elle t’a rapporté des points, et cela n’arrive qu’une fois par question : réussie du premier coup (ou du deuxième pour un QCM). Une question ratée ne compte plus, même si tu la réussis ensuite. Quand tu as 50 points sur la fiche, toutes ses questions comptent.';
+/**
+ * La regle du partage, en une phrase pour l'eleve. Source: `shared/share-rules.ts` (`shareableReason`) et `api/src/game/answers.ts`:
+ * une question compte si elle a deja rapporte des points (`rewarded`, une seule recompense par question), ou si la fiche a 50 points.
+ * Les tentatives sont comptees PAR JOUR (ligne `ATT#<question>#<jour>`): une question ratee un jour peut etre reussie et payee un autre jour.
+ */
+export const SHARE_RULE = 'Une question compte quand elle t’a rapporté des points, une seule fois par question. Réussis-la du premier coup (ou du deuxième pour un QCM). Si tu la rates, réessaie un autre jour. Quand tu as 50 points sur la fiche, toutes ses questions comptent.';
 
 const WHY: Record<NonNullable<ShareableQuestion['reason']>, string> = {
   a_jouer: 'Réussis-la d’abord en t’entraînant',
@@ -90,7 +94,7 @@ export function ShareCreate({ docId }: { docId: string }) {
       <Card title="Partager des questions">
         <p>Choisis de {LIMITS.min} à {LIMITS.max} questions que tu as jouées (ou toute la fiche une fois tes 50 points obtenus). Tu obtiens un lien : la personne qui l’ouvre s’entraîne sans compte, sans point.</p>
         {ok.length < LIMITS.min ? (
-          <><p className="notice">Il te faut au moins {LIMITS.min} questions réussies sur cette fiche pour la partager. Tu en as {ok.length}. Entraîne-toi encore un peu !</p><p className="muted" id="share-rule">{SHARE_RULE}</p></>
+          <><p className="notice">Il te faut au moins {LIMITS.min} questions réussies sur cette fiche pour la partager. Tu en as {ok.length}. Entraîne-toi encore un peu !</p><p id="share-rule">{SHARE_RULE}</p></>
         ) : (
           <form className="stack" onSubmit={submit}>
             <ul className="list share-pick" aria-label="Questions à partager">

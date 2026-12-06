@@ -6,7 +6,8 @@ import { App } from './App';
 import { AppContext } from './app-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QuizRun } from './screens/Quiz';
-import { SHARE_RULE } from './screens/Share';
+import { ShareCreate } from './screens/Share';
+import { TestDetailView } from './screens/Tests';
 
 // T6 (B3, B4, B7, B8, banque vide). API simulee par un routeur local.
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
@@ -71,10 +72,26 @@ describe('B8: barre du bas', () => {
 });
 
 describe('B4: règle du partage', () => {
-  it('le texte donne la vraie règle: une fois par question, premier coup, 50 points', () => {
-    expect(SHARE_RULE).toMatch(/une fois par question/);
-    expect(SHARE_RULE).toMatch(/premier coup/);
-    expect(SHARE_RULE).toMatch(/50 points/);
+  it('ShareCreate avec moins de 5 questions réussies affiche la règle, en texte normal', async () => {
+    routes['GET /docs/D2/shareable'] = () => json({ questions: Array.from({ length: 9 }, (_, k) => ({ questionId: `D2:g:${k}`, kind: 'gap', prompt: `Q${k} ?`, shareable: k < 3, ...(k < 3 ? {} : { reason: 'a_jouer' }) })) });
+    const { container } = render(<ShareCreate docId="D2" />);
+    await screen.findByText(/Tu en as 3/);
+    const rule = container.querySelector('#share-rule');
+    expect(rule).not.toBeNull();
+    expect(rule?.textContent).toMatch(/une seule fois par question/);
+    expect(rule?.textContent).toMatch(/un autre jour/);
+    expect(rule?.textContent).toMatch(/50 points/);
+    expect(rule?.classList.contains('muted')).toBe(false);
+  });
+});
+
+describe('m1: détail d\'un test', () => {
+  it('l\'énoncé d\'une question rend ses formules', async () => {
+    routes['GET /me/tests/T1'] = () => json({ testId: 'T1', docId: 'D1', titre: 'Fiche', matiere: 'maths', mode: 'mixte', schoolYear: '2026-2027', startedAt: '2026-11-20T17:00:00Z', endedAt: '2026-11-20T17:02:00Z', total: 1, answered: 1, correct: 1, firstTry: 1, scorePct: 100, xpGained: 5, status: 'complet',
+      questions: [{ questionId: 'gap-1', rank: 1, kind: 'gap', correct: true, attempts: 1, firstTry: true, xpGained: 5, answeredAt: '2026-11-20T17:00:30Z', prompt: 'Que vaut $x^2$ ?', choice: '4', correctAnswer: '4' }] });
+    const { container } = render(<TestDetailView id="T1" />);
+    await waitFor(() => expect(container.querySelector('.prompt math')).not.toBeNull());
+    expect(container.querySelector('.prompt')?.textContent).not.toContain('$');
   });
 });
 
