@@ -116,6 +116,20 @@ describe('parseGeneration (#127: sortie du premier tour coupee)', () => {
     expect(() => parseGeneration(`{"resume":"coupe`)).toThrow(/sortie du modele/);
     expect(() => parseGeneration(`{"resume":"","qcm":[${q(1)}`)).toThrow(/sortie du modele/);
   });
+  it('garde les trous entiers puis ignore le dernier trou coupe', () => {
+    const t = (n: number) => `{"claimId":"0${n}","phrase":"a ____ b","attendu":"x${n}"}`;
+    const g = parseGeneration(`{"resume":"r","qcm":[${q(1)}],"trous":[${t(1)},${t(2)},{"claimId":"03","phrase":"a __`);
+    expect(g.trous.map((x) => x.claimId)).toEqual(['01', '02']);
+    expect(g.qcm).toHaveLength(1);
+  });
+  it('plafonne la recuperation a 20 objets', () => {
+    const many = Array.from({ length: 25 }, (_, n) => q(n % 9)).join(',');
+    expect(parseGeneration(`{"resume":"r","qcm":[${many}`).qcm).toHaveLength(20);
+  });
+  it('coupure dans la fiche, resume entier: resume seul, sans QCM ni trous', () => {
+    const g = parseGeneration(`{"resume":"Un resume entier.","fiche":{"paragraphes":[{"heading":"H","text":"debut du parag`);
+    expect(g).toEqual({ resume: 'Un resume entier.', qcm: [], trous: [] });
+  });
   it('sortie entiere: inchangee', () => {
     expect(parseGeneration(`{"resume":"r","qcm":[],"trous":[]}`)).toEqual({ resume: 'r', qcm: [], trous: [] });
   });
