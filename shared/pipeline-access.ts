@@ -24,4 +24,5 @@ export const PIPELINE_ACCESS: Record<PipelineRole, PipelineAccess> = {
   trigger: { get: ['STUDENT#'], query: [], put: [], update: ['STUDENT#'], batch: [] },
 };
 
-export const PARTITIONS_FORBIDDEN = ['SHARE#', 'SHAREREF#', 'SHARESLOT#', 'INVITE#', 'ACTIVATION#', 'PASSAGE#', 'CLAIMCACHE#'] as const satisfies readonly string[];
+// Partitions (cles de partition) fermees. SHAREREF#<k> et SHARESLOT#<k> sont des cles de TRI sous STUDENT# et FAMILY#: ils restent atteignables (IAM ne filtre pas la cle de tri), donc absents de cette liste.
+export const PARTITIONS_FORBIDDEN = ['SHARE#', 'INVITE#', 'ACTIVATION#', 'PASSAGE#', 'CLAIMCACHE#'] as const satisfies readonly string[];
