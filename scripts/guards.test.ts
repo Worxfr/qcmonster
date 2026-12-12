@@ -140,7 +140,7 @@ describe('limits=off (limites d usage et plafonds de cout coupes): dev seulement
   });
 });
 
-describe('interrupteurs du partage (#34) et de la modification de cours (#90): ouverts en dev, fermes en prod', () => {
+describe('interrupteurs du partage (#34) et de la modification de cours (#90): ouverts ensemble (serveur ET site) en dev et en prod', () => {
   const wf = readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
   const [, devJob, prodJob] = wf.split(/^ {2}(?=deploy-dev:|deploy-prod:)/m);
   it('le job deploy-dev ouvre les deux interrupteurs serveur et les deux du site', () => {
@@ -148,12 +148,63 @@ describe('interrupteurs du partage (#34) et de la modification de cours (#90): o
     expect(devJob).toContain("VITE_SHARE_ENABLED: 'true'");
     expect(devJob).toContain("VITE_REVISE_ENABLED: 'true'");
   });
-  it('le job deploy-prod n\'en passe aucun (fermes par defaut)', () => {
-    expect(prodJob).toContain('cdk deploy --all -c env=prod');
-    expect(prodJob).not.toMatch(/sharePublicEnabled|revise|SHARE_ENABLED|REVISE_ENABLED/);
+  it('le job deploy-prod ouvre les quatre interrupteurs ENSEMBLE (serveur: deploy et diff; site: build), jamais un seul cote', () => {
+    expect(prodJob).toMatch(/cdk deploy --all -c env=prod [^\n]*-c sharePublicEnabled=true\b[^\n]*-c revise=true\b/);
+    expect(prodJob).toMatch(/cdk diff -c env=prod [^\n]*-c sharePublicEnabled=true\b[^\n]*-c revise=true\b/);
+    expect(prodJob).toContain("VITE_SHARE_ENABLED: 'true'");
+    expect(prodJob).toContain("VITE_REVISE_ENABLED: 'true'");
+    expect(prodJob).not.toMatch(/sharePublicEnabled=false|revise=false|VITE_(SHARE|REVISE)_ENABLED: '(false|)'/);
+  });
+  it('le job deploy-prod passe bedrock=real et uaContact, exige UA_CONTACT et ne depend plus de WEB_ORIGIN', () => {
+    expect(prodJob).toMatch(/cdk deploy --all -c env=prod [^\n]*-c bedrock=real\b[^\n]*-c uaContact="\$UA_CONTACT"/);
+    expect(prodJob).toMatch(/test -n "\$UA_CONTACT"/);
+    expect(prodJob).toContain('QCM_ALERT_EMAIL');
+    expect(prodJob).not.toMatch(/WEB_ORIGIN|webOrigin/);
+  });
+  it('le job deploy-prod ne passe JAMAIS limits=off ni evalPath', () => {
+    expect(prodJob).not.toMatch(/limits|LIMITS_DISABLED|evalPath/i);
+  });
+  it('un lancement prod a son propre groupe de concurrence (un prod en attente ne bloque pas le dev)', () => {
+    expect(wf).toMatch(/group: deploy-\$\{\{ github\.ref \}\}-\$\{\{ inputs\.target == 'prod' && 'prod' \|\| 'dev' \}\}/);
+  });
+  it('un lancement manuel prod ne redeploie pas le dev, et le dev reste deploye sur push', () => {
+    expect(devJob).toMatch(/!\(github\.event_name == 'workflow_dispatch' && inputs\.target == 'prod'\)/);
+    expect(prodJob).not.toMatch(/needs: deploy-dev/);
+  });
+  it('deploy-prod garde: main seulement, lancement manuel, environnement prod (approbation), cdk diff avant deploy', () => {
+    expect(prodJob).toContain("github.ref == 'refs/heads/main'");
+    expect(prodJob).toContain("github.event_name == 'workflow_dispatch'");
+    expect(prodJob).toContain('environment: prod');
+    expect(prodJob).toContain('needs: checks');
+    expect(prodJob).toContain("vars.DEPLOY_ENABLED == 'true'");
+    const diff = prodJob.indexOf('cdk diff -c env=prod');
+    expect(diff).toBeGreaterThan(-1);
+    expect(diff).toBeLessThan(prodJob.indexOf('cdk deploy --all -c env=prod'));
   });
   it('aucun autre workflow ni script ne les ouvre', () => {
     const dir = join(ROOT, '.github/workflows');
     for (const name of readdirSync(dir).filter((n) => /\.ya?ml$/.test(n) && n !== 'deploy.yml')) expect(readFileSync(join(dir, name), 'utf8'), name).not.toMatch(/sharePublicEnabled=true|revise=true|VITE_(SHARE|REVISE)_ENABLED: 'true'/);
+  });
+});
+
+describe('workflows: actions epinglees par SHA, npm ci sans scripts, pas de pull_request_target', () => {
+  const dir = join(ROOT, '.github/workflows');
+  const files = readdirSync(dir).filter((n) => /\.ya?ml$/.test(n));
+  it('chaque `uses:` externe est epingle par un SHA de 40 caracteres (les workflows locaux ./ sont exclus)', () => {
+    const bad: string[] = [];
+    for (const name of files) for (const l of readFileSync(join(dir, name), 'utf8').split('\n')) {
+      const m = /^\s*(?:-\s+)?uses:\s*(\S+)/.exec(l);
+      if (m && !m[1].startsWith('./') && !/@[0-9a-f]{40}$/.test(m[1])) bad.push(`${name}: ${m[1]}`);
+    }
+    expect(bad).toEqual([]);
+  });
+  it('chaque `npm ci` des jobs de deploiement passe --ignore-scripts', () => {
+    const wf = readFileSync(join(dir, 'deploy.yml'), 'utf8');
+    const lines = wf.split('\n').filter((l) => /\bnpm ci\b/.test(l) && !l.trim().startsWith('#'));
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    for (const l of lines) expect(l).toContain('--ignore-scripts');
+  });
+  it('aucun workflow n\'utilise pull_request_target', () => {
+    for (const name of files) expect(readFileSync(join(dir, name), 'utf8'), name).not.toMatch(/^\s*pull_request_target\b/m);
   });
 });
