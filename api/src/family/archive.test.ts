@@ -1,6 +1,6 @@
 // H1-B: archive d'export (zip, sans reponse de l'eleve ni texte de question, borne, limite horaire, isolation entre familles, suppression).
 import { inflateRawSync } from 'node:zlib';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { keys } from '../../../shared/ddb/keys.js';
 import { newTestId, schoolYearOf } from '../../../shared/tests-history.js';
 import { HttpError } from '../lib/http.js';
@@ -215,3 +215,20 @@ describe('C4: marqueur ecrit avant la construction', () => {
   });
 });
 
+
+describe('archive: limits=off (dev)', () => {
+  afterEach(() => {
+    delete process.env.QCM_LIMITS_DISABLED;
+  });
+  it('la 4e demande dans l\'heure passe avec limits=off (refusee sans)', async () => {
+    const t = testDeps({ env: 'dev' });
+    await seed(t);
+    for (let i = 0; i < MAX_ARCHIVES_PER_HOUR; i++) {
+      await createExportArchive(t.deps, parentCtx);
+      t.clk.advance(1000);
+    }
+    await rejects(createExportArchive(t.deps, parentCtx), 429);
+    process.env.QCM_LIMITS_DISABLED = 'true';
+    await expect(createExportArchive(t.deps, parentCtx)).resolves.toBeTruthy();
+  });
+});

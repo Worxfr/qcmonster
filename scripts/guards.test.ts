@@ -124,6 +124,22 @@ describe('workflows: rien de secret dans le resume de run (depot public)', () =>
   });
 });
 
+describe('limits=off (limites d usage et plafonds de cout coupes): dev seulement', () => {
+  const wf = readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
+  const [, devJob, prodJob] = wf.split(/^ {2}(?=deploy-dev:|deploy-prod:)/m);
+  it('le job deploy-dev passe -c limits=off (retour arriere: retirer cette option)', () => {
+    expect(devJob).toMatch(/cdk deploy --all -c env=dev [^\n]*-c limits=off\b/);
+  });
+  it('le job deploy-prod ne passe ni limits ni QCM_LIMITS_DISABLED', () => {
+    expect(prodJob).toContain('cdk deploy --all -c env=prod');
+    expect(prodJob).not.toMatch(/limits|LIMITS_DISABLED/i);
+  });
+  it('aucun autre workflow ne passe limits=off ni QCM_LIMITS_DISABLED', () => {
+    const dir = join(ROOT, '.github/workflows');
+    for (const name of readdirSync(dir).filter((n) => /\.ya?ml$/.test(n) && n !== 'deploy.yml')) expect(readFileSync(join(dir, name), 'utf8'), name).not.toMatch(/limits=off|LIMITS_DISABLED/);
+  });
+});
+
 describe('interrupteurs du partage (#34) et de la modification de cours (#90): ouverts en dev, fermes en prod', () => {
   const wf = readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
   const [, devJob, prodJob] = wf.split(/^ {2}(?=deploy-dev:|deploy-prod:)/m);

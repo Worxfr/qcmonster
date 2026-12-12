@@ -1,4 +1,5 @@
 // Noms partages (design-v2 10.1): les stacks se referencent par NOM, jamais par import entre stacks.
+import { capOrUnlimited } from './limits.js';
 export const PROJECT = 'QCMonster';
 export const OWNER = 'Worxfr';
 export const REGION = 'eu-west-3';
@@ -73,11 +74,16 @@ export const JOB_COST_CAP_PER_PAGE_EUR = 0.15;
 /** Plafond d'un job de `pages` pages: max(0,25 ; 0,15 x pages) EUR, arrondi au centime. 1 page: 0,25; 3 pages: 0,45; 10 pages: 1,50. `pages` hors 1..10 est ramene dans cet intervalle. */
 export const jobCapEur = (pages: number): number => {
   const n = Number.isFinite(pages) ? Math.min(10, Math.max(1, Math.trunc(pages))) : 1;
-  return Math.max(JOB_COST_CAP_EUR, Math.round(JOB_COST_CAP_PER_PAGE_EUR * n * 100) / 100);
+  return capOrUnlimited(Math.max(JOB_COST_CAP_EUR, Math.round(JOB_COST_CAP_PER_PAGE_EUR * n * 100) / 100)); // limits=off (dev): jamais bloquant
 };
 
 /** M1 #90: plafond de cout d'UNE modification de cours (euros), a la place de `jobCapEur` pour un job `kind: revision`. */
 export const REVISION_COST_CAP_EUR = 0.1;
+/** Plafond effectif d'une modification: `REVISION_COST_CAP_EUR`, ou illimite avec limits=off (dev). */
+export const revisionCapEur = (): number => capOrUnlimited(REVISION_COST_CAP_EUR);
+/** Plafonds E1 effectifs (correction de copie, generation d'exercice). */
+export const copieCapEur = (): number => capOrUnlimited(COPIE_COST_CAP_EUR);
+export const exoGenCapEur = (): number => capOrUnlimited(EXO_GEN_COST_CAP_EUR);
 /** Machine d'etats `revise` (une execution par modification, nommee par `revisionId`) et fonctions de la modification. */
 export const reviseStateMachineName = (env: Env) => `qcm-${env}-revise`;
 /** Roles: `revise-start` (routes, sans Bedrock) et `revise` (etapes de validation, sans Bedrock ni S3). */

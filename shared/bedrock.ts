@@ -4,6 +4,7 @@
 // Mode `mock` par defaut (QCM_BEDROCK absent ou 'mock'): aucun appel reseau, aucun cout. L'appel reel exige QCM_BEDROCK=real.
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { CloudWatchClient } from '@aws-sdk/client-cloudwatch';
+import { capOrUnlimited } from './limits.js';
 import { addCost, costGateFor, publishCostMetric, readCost, type CostTotals } from './cost.js';
 import { monthParis } from './ddb/keys.js';
 import { ENVS, JOB_COST_CAP_EUR, REGION, type Env } from './names.js';
@@ -126,7 +127,7 @@ export async function invokeModel(o: InvokeOptions): Promise<InvokeResult> {
   if (!Number.isFinite(o.jobSpentEur) || o.jobSpentEur < 0) throw new RangeError('jobSpentEur obligatoire (nombre >= 0)');
   const env = currentEnv();
   // Garde 1: plafond du job. Garde 2: compteurs (cumul dev 100 EUR; mois prod 15/18, dev 95/100 EUR). Compteur illisible: l'appel est refuse.
-  if (o.jobSpentEur >= (o.jobCapEur ?? JOB_COST_CAP_EUR)) throw new JobBudgetExceededError();
+  if (o.jobSpentEur >= capOrUnlimited(o.jobCapEur ?? JOB_COST_CAP_EUR, env)) throw new JobBudgetExceededError();
   const before = await o.store.read();
   const gate = costGateFor(env, before);
   if (gate !== 'ok') {

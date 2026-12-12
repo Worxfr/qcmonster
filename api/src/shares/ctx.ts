@@ -69,5 +69,5 @@ export async function familyNames(c: ShareCtx, fid: string): Promise<string[]> {
   return [...out];
 }
 
-/** Reference `SHAREREF#k` de l'eleve (au plus 5). */
-export const refsOf = async (c: ShareCtx, sid: string): Promise<Item[]> => (await c.db.query(`STUDENT#${sid}`, 'SHAREREF#')).filter((r) => /^SHAREREF#[1-5]$/.test(r.SK));
+/** Reference `SHAREREF#k` de l'eleve (au plus 5; sans limite avec limits=off, dev). */
+export const refsOf = async (c: ShareCtx, sid: string): Promise<Item[]> => (await c.db.query(`STUDENT#${sid}`, 'SHAREREF#')).filter((r) => /^SHAREREF#[1-9][0-9]*$/.test(r.SK));

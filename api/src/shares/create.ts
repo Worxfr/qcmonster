@@ -1,6 +1,7 @@
 // Creation d'un lien de partage (S1 #34, design 4, 6 et 9). UNE transaction de six elements: copie publique, reference de l'eleve (emplacement 1 a 5), emplacement famille (1 a 10),
 // compteur du jour, et deux verifications (l'eleve est toujours actif ET le partage toujours ouvert; la fiche existe toujours). Un echec ne laisse ni copie ni compteur.
 import { keys } from '../../../shared/ddb/keys.js';
+import { limitsOff } from '../../../shared/limits.js';
 import { SUBJECTS } from '../../../shared/scans.js';
 import {
   SHARE_CREATES_PER_DAY,
@@ -55,9 +56,11 @@ export async function createShare(c: ShareCtx, s: StudentCtx, body: CreateBody):
     if (picked.some((r) => !r?.shareable || !r.copy)) throw nonPartageables();
 
     const [refs, slots, day] = await Promise.all([refsOf(c, s.studentId), c.db.query(`FAMILY#${s.familyId}`, 'SHARESLOT#'), c.db.get(keys.shareCreateDay(s.studentId, dayOf(c)))]);
-    const k = freeSlot(refs, 'SHAREREF#', SHARE_PER_STUDENT, c);
-    const j = freeSlot(slots, 'SHARESLOT#', SHARE_PER_FAMILY, c);
-    if (k === undefined || j === undefined || Number(day?.n ?? 0) >= SHARE_CREATES_PER_DAY) throw plafondPartages();
+    // limits=off (dev): plus de limite par eleve, par famille ni par jour; les emplacements numerotes continuent au-dela de 5 et 10.
+    const off = limitsOff(c.env);
+    const k = freeSlot(refs, 'SHAREREF#', off ? Infinity : SHARE_PER_STUDENT, c);
+    const j = freeSlot(slots, 'SHARESLOT#', off ? Infinity : SHARE_PER_FAMILY, c);
+    if (k === undefined || j === undefined || (!off && Number(day?.n ?? 0) >= SHARE_CREATES_PER_DAY)) throw plafondPartages();
 
     const token = c.newToken();
     const hash = hashToken(token);
@@ -70,7 +73,7 @@ export async function createShare(c: ShareCtx, s: StudentCtx, body: CreateBody):
       { put: { ...keys.share(hash), shareId, title: title.value, ...(subject ? { subject } : {}), questions: picked.map((r) => copyOf(r!.copy!)), createdAt: now, expiresAt, state: 'actif', reports: 0, docRev: Number(doc.rev ?? 0), ttl }, ifNotExists: true },
       { put: { ...keys.shareRef(s.studentId, k), shareId, hash, docId: body.docId, title: title.value, count: picked.length, createdAt: now, expiresAt, famSlot: j, ttl }, ifFreeAt: now },
       { put: { ...keys.shareSlot(s.familyId, j), sid: s.studentId, expiresAt, ttl }, ifFreeAt: now },
-      { key: keys.shareCreateDay(s.studentId, dayOf(c)), spec: { add: { n: 1 }, set: { ttl: epochS(c) + SHARE_TTL_GRACE_S }, cond: { lt: { n: SHARE_CREATES_PER_DAY } } } },
+      { key: keys.shareCreateDay(s.studentId, dayOf(c)), spec: { add: { n: 1 }, set: { ttl: epochS(c) + SHARE_TTL_GRACE_S }, ...(off ? {} : { cond: { lt: { n: SHARE_CREATES_PER_DAY } } }) } },
       { check: keys.student(s.familyId, s.studentId), cond: { exists: true, eq: { sharing: true, statut: 'actif' } } },
       { check: keys.doc(s.studentId, body.docId), cond: { exists: true } },
     ];

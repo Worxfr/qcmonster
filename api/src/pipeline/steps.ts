@@ -1,6 +1,7 @@
 // Etapes du workflow Step Functions (design-v2 4.1), partie 1: envoi, controle, transcription, confirmation, echec.
 // Aucun texte de cours dans l'etat de la machine: seuls jobId, sid, docId et des compteurs circulent.
 // Chaque etape est idempotente (une relance ne double ni le quota ni le cout). Suite: steps-doc.ts.
+import { limitsOff } from '../../../shared/limits.js';
 import { z } from 'zod';
 import { keys } from '../../../shared/ddb/keys.js';
 import { deleteCoursTree, deleteDocTree } from '../../../shared/delete-tree.js';
@@ -207,7 +208,7 @@ export async function transcribe(ctx: Ctx, i: WfInput): Promise<{ ok: boolean }>
   };
   // Plafond de 10 transcriptions par eleve et par jour (une transcription refusee coute un peu de Haiku: elle compte). Comptee une fois par job.
   if (await ctx.db.update(jobKey(i.sid, i.jobId), { set: { transcrCounted: true }, cond: { exists: true, absent: ['transcrCounted'] } })) {
-    const counter = await ctx.db.update(keys.transcriptions(i.sid, dayParis(ctx.now())), { add: { n: 1 }, set: { ttl: ttlIn(ctx, 2 * DAY_S) }, cond: { lt: { n: MAX_TRANSCRIPTIONS_PER_DAY } } });
+    const counter = await ctx.db.update(keys.transcriptions(i.sid, dayParis(ctx.now())), { add: { n: 1 }, set: { ttl: ttlIn(ctx, 2 * DAY_S) }, ...(limitsOff(ctx.env) ? {} : { cond: { lt: { n: MAX_TRANSCRIPTIONS_PER_DAY } } }) });
     if (!counter) return reject(MSG.dailyLimit);
   }
 

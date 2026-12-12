@@ -3,6 +3,7 @@
 // Isolation: la partition lue est TOUJOURS celle du jeton (`sid`), les cles S3 sont construites avec lui; le parent n'a aucune route ici.
 import { keys } from '../../../shared/ddb/keys.js';
 import { retiredClaims } from '../../../shared/items.js';
+import { limitsOff } from '../../../shared/limits.js';
 import { figureKey } from '../pipeline/figures.js';
 import { LINK_TTL_S, type ArchiveStore } from '../lib/archive-store.js';
 import type { Deps } from '../lib/deps.js';
@@ -47,7 +48,7 @@ export interface ExportStatusView {
 export async function requestExport(deps: StudentExportDeps, ctx: StudentCtx): Promise<ExportStatusView> {
   const now = deps.now();
   const mine = await deps.store.query(`STUDENT#${ctx.studentId}`, 'EXPORT#');
-  if (mine.filter((i) => now.getTime() - Date.parse(String(i.createdAt)) < 3_600_000).length >= MAX_EXPORTS_PER_HOUR) {
+  if (!limitsOff(deps.env) && mine.filter((i) => now.getTime() - Date.parse(String(i.createdAt)) < 3_600_000).length >= MAX_EXPORTS_PER_HOUR) {
     throw new HttpError(429, 'quota_epuise', "Trop d'archives demandées, réessaie dans une heure");
   }
   const exportId = deps.newId();

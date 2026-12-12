@@ -5,7 +5,7 @@ import type { Item } from '../lib/store.js';
 
 export function exportShares(part: Item[]): { title: string; count: number; createdAt: string; expiresAt: string }[] {
   return part
-    .filter((i) => /^SHAREREF#[1-5]$/.test(i.SK))
+    .filter((i) => /^SHAREREF#[1-9][0-9]*$/.test(i.SK))
     .map((r) => ({ title: String(r.title ?? ''), count: Number(r.count ?? 0), createdAt: String(r.createdAt ?? ''), expiresAt: String(r.expiresAt ?? '') }))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
