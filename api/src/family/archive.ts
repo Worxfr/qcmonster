@@ -1,6 +1,7 @@
 // POST /family/export/archive (H1-B, docs/H1-design.md section 6): zip de l'export de la famille DU JETON avec tout l'historique des tests.
 // Contenu: `export.json` (meme contenu que GET /family/export) et `tests/<studentId>.jsonl` (un `TestParentDetail` par ligne). Jamais de reponse
 // donnee par l'eleve, de choix ni de texte de question dans les passages (liste blanche `toParentDetail`).
+import { limitsOff } from '../../../shared/limits.js';
 import { isTestSk, testIdOfSk, toParentDetail } from '../../../shared/tests-history.js';
 import { expired } from '../game/tests.js';
 import { LINK_TTL_S, exportKey, lockKey, type ArchiveStore } from '../lib/archive-store.js';
@@ -62,7 +63,7 @@ export function capByYears(perStudent: Map<string, Line[]>, max: number): { kept
 export async function createExportArchive(deps: ArchiveDeps, ctx: ParentCtx): Promise<ExportArchiveView> {
   const now = deps.now();
   const recent = (await deps.archives.list(ctx.familyId)).filter((o) => o.key.endsWith('.lock') && now.getTime() - o.at < 3_600_000);
-  if (recent.length >= MAX_ARCHIVES_PER_HOUR) throw new HttpError(429, 'quota_epuise', "Trop d'archives demandées, réessaie dans une heure");
+  if (!limitsOff(deps.env) && recent.length >= MAX_ARCHIVES_PER_HOUR) throw new HttpError(429, 'quota_epuise', "Trop d'archives demandées, réessaie dans une heure");
   // Marqueur AVANT la construction (qui dure plusieurs secondes): des demandes simultanees le voient. Il reste meme si la construction echoue (limite prudente).
   // shortcut: lister puis ecrire n'est pas atomique; deux demandes dans la meme milliseconde peuvent encore passer (le debit de la route borne la rafale a 2).
   const id = deps.newId();

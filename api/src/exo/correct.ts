@@ -7,7 +7,7 @@ import { keys } from '../../../shared/ddb/keys.js';
 import {
   GENERIC_HINT, GradeSchema, bilanOf, cleanHint, defangCopie, finalStatuts, finalVerdict, isHorsSujet, looksLikeInjection, parseExoRef, scoreMilli, stripHeader, vocabularyOf, type Etape, type Finale, type Statut,
 } from '../../../shared/exo.js';
-import { COPIE_COST_CAP_EUR } from '../../../shared/names.js';
+import { copieCapEur } from '../../../shared/names.js';
 import type { Deps } from '../lib/deps.js';
 import type { Item, Write } from '../lib/store.js';
 import { SYSTEM_GRADE, SYSTEM_READ, copieReadPrompt, gradePrompt } from '../pipeline/prompts-exo.js';
@@ -51,7 +51,7 @@ export async function correctCopie(deps: CorrectDeps, input: CopieInput): Promis
     return 'echec';
   };
   if (!ref || !exo) return fail('technique', true);
-  const caller = modelCaller(deps, input.copieId, COPIE_COST_CAP_EUR);
+  const caller = modelCaller(deps, input.copieId, copieCapEur());
   try {
     const p = await deps.store.get(keys.exop(input.sid, ref.docId, ref.nn));
     // Anti-rejeu: empreintes calculees ICI, sur les octets recus, AVANT le re-encodage (le client n'envoie rien qu'il puisse truquer).

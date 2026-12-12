@@ -17,10 +17,13 @@ import { parisDate, parisMonth, resetDate } from '../game/time.js';
 import { err409, loadExo, ttlIn } from './play.js';
 import { endWithoutCorrection, pageKeys, releaseLockWrite } from './fail.js';
 import { pageKey, copiePrefix, type CopieFiles, type CopieStarter } from './ports.js';
+import { limitsOff } from '../../../shared/limits.js';
 import { newCopieId } from './ids.js';
 
 const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
 const DAY_TTL_S = 2 * 86_400;
+/** limits=off (dev): quotas et plafonds par jour coupes. */
+const off = (deps: Deps): boolean => limitsOff(deps.env);
 
 async function quotaState(deps: Deps, ctx: StudentCtx, month: string) {
   const [s, f] = await Promise.all([deps.store.get(keys.copieQ(`STUDENT#${ctx.studentId}`, month)), deps.store.get(keys.copieQ(`FAMILY#${ctx.familyId}`, month))]);
@@ -40,10 +43,10 @@ export async function createCopie(deps: Deps, ctx: StudentCtx, ref: string, body
   await activeStudent(deps, ctx);
   const { docId, nn, p, exo } = await loadExo(deps, ctx, ref);
   if (!exo) throw err409('etat_invalide', "Cet exercice n'est pas prêt");
-  if (num(p.nbCopies) >= MAX_COPIES_PER_EXO) throw err409('plafond_copies', 'Tu as déjà rendu cet exercice 3 fois');
+  if (!off(deps) && num(p.nbCopies) >= MAX_COPIES_PER_EXO) throw err409('plafond_copies', 'Tu as déjà rendu cet exercice 3 fois');
   const now = deps.now();
   const q = await quotaState(deps, ctx, parisMonth(now));
-  if (num(q.s?.pages) + body.pages > q.lim.studentPages || num(q.f?.pages) + body.pages > q.lim.familyPages) throw quotaError(deps);
+  if (!off(deps) && (num(q.s?.pages) + body.pages > q.lim.studentPages || num(q.f?.pages) + body.pages > q.lim.familyPages)) throw quotaError(deps);
   const copieId = newCopieId(now.getTime());
   const old = await deps.store.get(keys.copieOuv(ctx.studentId));
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -80,11 +83,11 @@ export async function submitCopie(deps: Deps, ctx: StudentCtx, copieId: string, 
     if (!exo) throw err409('etat_invalide', "Cet exercice n'est pas prêt");
     const nowD = deps.now();
     const now = nowD.getTime();
-    if (num(p.nbCopies) >= MAX_COPIES_PER_EXO) throw err409('plafond_copies', 'Tu as déjà rendu cet exercice 3 fois');
+    if (!off(deps) && num(p.nbCopies) >= MAX_COPIES_PER_EXO) throw err409('plafond_copies', 'Tu as déjà rendu cet exercice 3 fois');
     if (p.ouvertA === undefined || now - num(p.ouvertA) < MIN_COPIE_DELAY_MS) throw err409('trop_tot', "Prends le temps de faire l'exercice sur ta feuille");
     const day = parisDate(nowD);
     const dayIt = await deps.store.get(keys.copieJ(ctx.studentId, day));
-    if (num(dayIt?.corr) >= MAX_COPIES_PER_DAY || num((dayIt?.illisible as Record<string, number> | undefined)?.[ref]) >= MAX_ILLISIBLE_PER_EXO_DAY) throw err409('plafond_copies', "Tu as déjà fait assez de corrections aujourd'hui, reviens demain");
+    if (!off(deps) && (num(dayIt?.corr) >= MAX_COPIES_PER_DAY || num((dayIt?.illisible as Record<string, number> | undefined)?.[ref]) >= MAX_ILLISIBLE_PER_EXO_DAY)) throw err409('plafond_copies', "Tu as déjà fait assez de corrections aujourd'hui, reviens demain");
     const lock = await deps.store.get(keys.copieActive(ctx.studentId));
     if (lock?.copieId && lock.copieId !== copieId && now - num(lock.depuis) < LOCK_STALE_MS) throw err409('deja_en_cours', 'Une correction est déjà en cours');
     const pages = num(c.pages);
@@ -92,7 +95,7 @@ export async function submitCopie(deps: Deps, ctx: StudentCtx, copieId: string, 
     for (let i = 1; i <= pages; i++) if (!present.has(pageKey(ctx.studentId, copieId, i))) throw badRequest('Il manque une photo');
     const month = parisMonth(nowD);
     const q = await quotaState(deps, ctx, month);
-    if (num(q.s?.pages) + pages > q.lim.studentPages || num(q.f?.pages) + pages > q.lim.familyPages) throw quotaError(deps);
+    if (!off(deps) && (num(q.s?.pages) + pages > q.lim.studentPages || num(q.f?.pages) + pages > q.lim.familyPages)) throw quotaError(deps);
     const [cm, ct] = await Promise.all([deps.store.get(keys.cost(deps.env, month)), deps.store.get(keys.costTotal(deps.env))]);
     if (costGateFor(deps.env, { monthEur: num(cm?.micros) / 1e6, totalEur: num(ct?.micros) / 1e6 }) !== 'ok') throw new HttpError(429, 'budget_epuise', 'Le service est en pause pour le moment', resetDate(day));
     const ttl = ttlIn(deps, 40 * 86_400);

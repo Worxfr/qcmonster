@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { invokeModel, type CostStore, type ModelPort } from '../../../shared/bedrock.js';
 import { toMicros } from '../../../shared/cost.js';
 import { keys } from '../../../shared/ddb/keys.js';
-import { jobCapEur, REVISION_COST_CAP_EUR, type Env } from '../../../shared/names.js';
+import { jobCapEur, revisionCapEur, type Env } from '../../../shared/names.js';
 import type { QuotaDb } from '../../../shared/quota.js';
 import type { CropPort, Db, FigureStore, Item, ScanStore, Sfn } from './ports.js';
 
@@ -66,7 +66,7 @@ export async function mapLimit<T, R>(items: T[], limit: number, f: (x: T, i: num
 }
 
 /** Plafond de cout d'un job (euros): 0,10 pour une modification de cours (`kind: revision`), sinon proportionnel aux pages (jamais moins de 0,25). */
-export const capEurOf = (job?: Record<string, unknown> | undefined): number => (job?.kind === 'revision' ? REVISION_COST_CAP_EUR : jobCapEur((job?.pages as number | undefined) ?? 1));
+export const capEurOf = (job?: Record<string, unknown> | undefined): number => (job?.kind === 'revision' ? revisionCapEur() : jobCapEur((job?.pages as number | undefined) ?? 1));
 
 export const jobKey = (sid: string, jobId: string) => keys.job(sid, jobId);
 

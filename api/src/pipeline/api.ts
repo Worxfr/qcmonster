@@ -7,6 +7,7 @@ import { cleanLabel, cleanTopic, MAX_COURS_BLOCKS, MAX_COURS_FIGURES, MAX_COURS_
 import { deleteCoursTree } from '../../../shared/delete-tree.js';
 import { CoursBlocksItemSchema, CoursItemSchema, CoursTextItemSchema } from '../../../shared/items.js';
 import { sanitizeLatex } from '../../../shared/latex.js';
+import { limitsOff } from '../../../shared/limits.js';
 import { releasePages, reservePages } from '../../../shared/quota.js';
 import { log } from '../../../shared/log/index.js';
 import { bodyOf, callerOf, fail, json, pathId, requireStudent, resetDate } from './http.js';
@@ -109,7 +110,7 @@ export async function scansCreate(ctx: Ctx, event: APIGatewayProxyEventV2): Res 
     // Une panne entre la transaction et le demarrage de la machine ne laisse jamais le verrou: le job est ferme et le cours libere.
     let reserved: boolean;
     try {
-      reserved = await reservePages(ctx.quota, scope, pages);
+      reserved = await reservePages(ctx.quota, scope, pages, !limitsOff(ctx.env));
     } catch (e) {
       await transition(ctx, sid, jobId, ['en_attente_envoi'], 'echec', { message: 'Creation impossible', finishedAt: iso(ctx), quotaState: 'none' });
       await releaseLock(ctx, sid, appendTo!, jobId);
@@ -121,7 +122,7 @@ export async function scansCreate(ctx: Ctx, event: APIGatewayProxyEventV2): Res 
       return fail('quota_epuise', 'Quota de pages épuisé', { resetDate: resetDate(ctx.now()) });
     }
     await ctx.db.update(jobKey(sid, jobId), { set: { quotaState: 'reserved' }, cond: { exists: true } });
-  } else if (!(await reservePages(ctx.quota, scope, pages))) return fail('quota_epuise', 'Quota de pages épuisé', { resetDate: resetDate(ctx.now()) });
+  } else if (!(await reservePages(ctx.quota, scope, pages, !limitsOff(ctx.env)))) return fail('quota_epuise', 'Quota de pages épuisé', { resetDate: resetDate(ctx.now()) });
 
   try {
     if (!target) await ctx.db.put({ ...jobItem, quotaState: 'reserved' }, true);
@@ -140,7 +141,7 @@ export async function scansCreate(ctx: Ctx, event: APIGatewayProxyEventV2): Res 
       upload: { url: upload.url, fields: upload.fields },
       uploads,
       expiresAt: new Date(ctx.now().getTime() + UPLOAD_WINDOW_S * 1000).toISOString(),
-      pagesRemaining: typeof q?.restant === 'number' ? q.restant : 0,
+      pagesRemaining: typeof q?.restant === 'number' ? Math.max(0, q.restant) : 0, // limits=off (dev): `restant` peut etre negatif
     });
   } catch (e) {
     // Echec apres reservation: on rend les pages et on ferme le job s'il a ete cree.

@@ -1,6 +1,6 @@
 // Archive de l'eleve (R1 3.6): asynchrone, flux, 150 Mo, isolation. Aucun reseau: tout est en memoire.
 import { crc32, inflateRawSync } from 'node:zlib';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { keys } from '../../../shared/ddb/keys.js';
 import { figureKey } from '../pipeline/figures.js';
 import { partSink, type PartUploader } from '../lib/multipart.js';
@@ -203,5 +203,20 @@ describe('construction en flux', () => {
     await expect(buildStudentExport(e.deps, { sid: SID, exportId })).rejects.toThrow('S3');
     expect(e.wasAborted()).toBe(true);
     expect((await getExport(e.deps, studentCtx, exportId)).state).toBe('echec');
+  });
+});
+
+describe('demande: limits=off (dev)', () => {
+  afterEach(() => {
+    delete process.env.QCM_LIMITS_DISABLED;
+  });
+  it('la 4e demande dans l\'heure passe avec limits=off (refusee sans)', async () => {
+    const e = env();
+    (e.deps as { env: string }).env = 'dev'; // testDeps() est en prod par defaut: la variable y est ignoree
+    await seed(e.t);
+    for (let i = 0; i < MAX_EXPORTS_PER_HOUR; i++) await requestExport(e.deps, studentCtx);
+    await expect(requestExport(e.deps, studentCtx)).rejects.toMatchObject({ status: 429 });
+    process.env.QCM_LIMITS_DISABLED = 'true';
+    await expect(requestExport(e.deps, studentCtx)).resolves.toMatchObject({ state: 'en_cours' });
   });
 });

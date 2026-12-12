@@ -2,6 +2,7 @@
 // Eleve seulement. Tout est controle AVANT la moindre ecriture; la creation (job + verrou + compteurs) est UNE transaction. Aucun texte de cours dans les journaux ni les erreurs.
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 import { ReviseRequestSchema } from '../../../shared/contract/generated/schemas.js';
+import { limitsOff } from '../../../shared/limits.js';
 import { costGateFor } from '../../../shared/cost.js';
 import { keys, monthParis } from '../../../shared/ddb/keys.js';
 import { CoursBlocksItemSchema, CoursTextItemSchema } from '../../../shared/items.js';
@@ -92,8 +93,9 @@ export async function reviseCreate(ctx: Ctx, event: APIGatewayProxyEventV2): Res
   const reserve = fiches.length ? REVISION_RESERVE_MICROS : 0;
   const [dayItem, monthItem, famItem] = await Promise.all([ctx.db.get(keys.revDay(sid, day)), ctx.db.get(keys.revMonth(sid, month)), ctx.db.get(keys.revFamily(fid, month))]);
   const cKey = `c_${coursId}`;
-  if (((dayItem?.n as number | undefined) ?? 0) >= REVISION_PER_STUDENT_PER_DAY || ((dayItem?.[cKey] as number | undefined) ?? 0) >= REVISION_PER_COURS_PER_DAY) return fail('plafond_revisions', MSG_REVISION.limit, { resetDate: nextDay(ctx) });
-  if (reserve && (((monthItem?.coutMicros as number | undefined) ?? 0) + reserve > REVISION_MONTH_STUDENT_MICROS || ((famItem?.coutMicros as number | undefined) ?? 0) + reserve > REVISION_MONTH_FAMILY_MICROS)) return fail('plafond_revisions', MSG_REVISION.limit, { resetDate: resetDate(ctx.now()) });
+  const off = limitsOff(ctx.env); // limits=off (dev): ni plafond par jour, ni plafond mensuel en euros; les compteurs restent ecrits
+  if (!off && (((dayItem?.n as number | undefined) ?? 0) >= REVISION_PER_STUDENT_PER_DAY || ((dayItem?.[cKey] as number | undefined) ?? 0) >= REVISION_PER_COURS_PER_DAY)) return fail('plafond_revisions', MSG_REVISION.limit, { resetDate: nextDay(ctx) });
+  if (!off && reserve && (((monthItem?.coutMicros as number | undefined) ?? 0) + reserve > REVISION_MONTH_STUDENT_MICROS || ((famItem?.coutMicros as number | undefined) ?? 0) + reserve > REVISION_MONTH_FAMILY_MICROS)) return fail('plafond_revisions', MSG_REVISION.limit, { resetDate: resetDate(ctx.now()) });
   if (fiches.length && costGateFor(ctx.env, await ctx.costStore.read()) !== 'ok') return fail('budget_epuise', 'Le service est en pause pour le moment', { resetDate: resetDate(ctx.now()) });
 
   const createdAt = iso(ctx);
@@ -119,13 +121,13 @@ export async function reviseCreate(ctx: Ctx, event: APIGatewayProxyEventV2): Res
   };
   const dayOp: TxOp = {
     key: keys.revDay(sid, day),
-    spec: { add: { n: 1, [cKey]: 1 }, set: { ttl: ttlIn(ctx, 2 * 86_400) }, cond: { lt: { n: REVISION_PER_STUDENT_PER_DAY, [cKey]: REVISION_PER_COURS_PER_DAY } } },
+    spec: { add: { n: 1, [cKey]: 1 }, set: { ttl: ttlIn(ctx, 2 * 86_400) }, ...(off ? {} : { cond: { lt: { n: REVISION_PER_STUDENT_PER_DAY, [cKey]: REVISION_PER_COURS_PER_DAY } } }) },
   };
   const counters = (): TxOp[] =>
     reserve
       ? [
-          { key: keys.revMonth(sid, month), spec: { add: { coutMicros: reserve }, set: { ttl: ttlIn(ctx, 40 * 86_400) }, cond: { lt: { coutMicros: REVISION_MONTH_STUDENT_MICROS - reserve + 1 } } } },
-          { key: keys.revFamily(fid, month), spec: { add: { coutMicros: reserve }, set: { ttl: ttlIn(ctx, 40 * 86_400) }, cond: { lt: { coutMicros: REVISION_MONTH_FAMILY_MICROS - reserve + 1 } } } },
+          { key: keys.revMonth(sid, month), spec: { add: { coutMicros: reserve }, set: { ttl: ttlIn(ctx, 40 * 86_400) }, ...(off ? {} : { cond: { lt: { coutMicros: REVISION_MONTH_STUDENT_MICROS - reserve + 1 } } }) } },
+          { key: keys.revFamily(fid, month), spec: { add: { coutMicros: reserve }, set: { ttl: ttlIn(ctx, 40 * 86_400) }, ...(off ? {} : { cond: { lt: { coutMicros: REVISION_MONTH_FAMILY_MICROS - reserve + 1 } } }) } },
         ]
       : [];
   const guard = { exists: true, eq: { pages: head.pages, nbPhrases: head.nbPhrases } };
@@ -174,7 +176,7 @@ async function refused(ctx: Ctx, sid: string, coursId: string, head: Item, day: 
   if (!now) return fail('introuvable', 'Introuvable');
   if (typeof now.appendJobId === 'string') return fail('etat_invalide', now.appendJobId === DELETING ? MSG_REVISION.deleting : MSG_REVISION.other);
   const d = await ctx.db.get(keys.revDay(sid, day));
-  if (((d?.n as number | undefined) ?? 0) >= REVISION_PER_STUDENT_PER_DAY || ((d?.[cKey] as number | undefined) ?? 0) >= REVISION_PER_COURS_PER_DAY) return fail('plafond_revisions', MSG_REVISION.limit, { resetDate: nextDay(ctx) });
+  if (!limitsOff(ctx.env) && (((d?.n as number | undefined) ?? 0) >= REVISION_PER_STUDENT_PER_DAY || ((d?.[cKey] as number | undefined) ?? 0) >= REVISION_PER_COURS_PER_DAY)) return fail('plafond_revisions', MSG_REVISION.limit, { resetDate: nextDay(ctx) });
   if (now.pages !== head.pages || now.nbPhrases !== head.nbPhrases) return fail('etat_invalide', MSG_REVISION.other); // le cours a change entre la lecture et l'ecriture
   return fail('plafond_revisions', MSG_REVISION.limit, { resetDate: resetDate(ctx.now()) }); // plafond mensuel (eleve ou famille)
 }

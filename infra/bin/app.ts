@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Point d'entree CDK COMPLET (design-v2 10.1): toutes les stacks sont importees ici, apres le lot 1 ce fichier ne change plus.
 // Chaque fichier de stack appartient a un seul lot. Usage: cdk synth -c env=dev|prod
-import { App, Tags } from 'aws-cdk-lib';
+import { App, Aspects, Tags, type IAspect } from 'aws-cdk-lib';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
+import type { IConstruct } from 'constructs';
+import { LIMITS_ENV_VAR } from '../../shared/limits.js';
 import { ENVS, OWNER, REGION, stackName, type Env } from '../../shared/names.js';
 import { AuthStack } from '../lib/auth-stack.js';
 import { DataStack } from '../lib/data-stack.js';
@@ -44,6 +47,22 @@ export function buildApp(envName: Env, alertEmail: string, context?: Record<stri
   if (String(app.node.tryGetContext('evalPath')) === 'true') {
     if (envName !== 'dev') throw new Error("evalPath=true n'est permis qu'en dev");
     new EvalStack(app, n('eval'), { ...common, stackName: n('eval'), subPrefix: String(app.node.tryGetContext('evalSubPrefix') ?? '') });
+  }
+
+  // Limites d'usage et plafonds de cout coupes: DEV SEULEMENT (`-c limits=off`, passe par le job deploy-dev uniquement). En prod, c'est une erreur.
+  // Le suivi du cout (compteur, metrique, alarme, e-mail) reste. Retour arriere: retirer l'option du job deploy-dev.
+  const limits = app.node.tryGetContext('limits');
+  if (limits !== undefined && limits !== 'off' && limits !== 'on') throw new Error("limits doit valoir 'off' ou 'on'");
+  if (limits === 'off') {
+    if (envName !== 'dev') throw new Error("limits=off n'est permis qu'en dev (jamais en prod)");
+    const prefix = `qcm-${envName}-`;
+    const aspect: IAspect = {
+      visit(node: IConstruct) {
+        // Seulement les fonctions du produit (nommees qcm-dev-*), pas les fonctions techniques de CDK.
+        if (node instanceof lambda.Function && (node.node.defaultChild as lambda.CfnFunction).functionName?.startsWith(prefix)) node.addEnvironment(LIMITS_ENV_VAR, 'true');
+      },
+    };
+    Aspects.of(app).add(aspect);
   }
 
   // Tags obligatoires sur TOUTES les ressources (test CI: infra/test/tags.test.ts).
