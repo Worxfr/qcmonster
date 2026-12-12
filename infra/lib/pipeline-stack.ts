@@ -14,8 +14,9 @@ import * as tasks from 'aws-cdk-lib/aws-stepfunctions-tasks';
 import { buildSync } from 'esbuild';
 import type { Construct } from 'constructs';
 import { EU_REGIONS, SYSTEM_PROFILES } from './models-stack.js';
-import { reviseStatements } from './revise-access.js';
+import { ddbStatements, reviseStatements } from './revise-access.js';
 import { deleteSharesStatement } from './share-access.js';
+import { PIPELINE_ACCESS } from '../../shared/pipeline-access.js';
 import { REVISE_INPUT_KEYS } from '../../shared/revise-access.js';
 import { CONFIRM_TIMEOUT_S, MACHINE_TIMEOUT_MIN_S, MAX_SECTIONS, machineTimeoutNeededS } from '../../shared/scans.js';
 import { COPIES_PREFIX, fn, FIGURES_BUCKET_PARAM, METRIC_NAMESPACE, SCAN_EVENT_PREFIX, ssmParam, stackName, reviseRoleName, reviseStartRoleName, reviseStateMachineName, stateMachineName, tableName, WORKFLOW_HANDLERS, type Env } from '../../shared/names.js';
@@ -204,8 +205,6 @@ export class PipelineStack extends Stack {
     const reviseRole = new iam.Role(this, 'ReviseRole', { roleName: reviseRoleName(envName), assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com') });
     const reviseSmArn = this.formatArn({ service: 'states', resource: 'stateMachine', resourceName: reviseStateMachineName(envName), arnFormat: ArnFormat.COLON_RESOURCE_NAME });
     for (const [r, key] of [[reviseStartRole, 'reviseStart'], [reviseRole, 'revise']] as const) for (const st of reviseStatements(key, { env: envName, tableArn, machineArn: reviseSmArn })) r.addToPolicy(st);
-    const ddb = (actions: string[]) => new iam.PolicyStatement({ actions, resources: [tableArn, `${tableArn}/index/GSI1`] });
-    const rw = ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:Query', 'dynamodb:BatchWriteItem'];
     // Les fonctions HTTP ne touchent que ces partitions (famille, eleve, fiche, job): `dynamodb:LeadingKeys` ecarte COST#, INVITE#, ACTIVATION#, PASSAGE#...
     // shortcut: IAM filtre la cle de partition, pas la cle de tri; le code et ses tests restent la garde des types d'elements. A resserrer si les partitions changent.
     const ddbApi = (actions: string[]) =>
@@ -318,10 +317,11 @@ export class PipelineStack extends Stack {
     exportRole.addToPolicy(new iam.PolicyStatement({ actions: ['s3:PutObject', 's3:AbortMultipartUpload', 's3:ListMultipartUploadParts'], resources: [`${bucketArn}/exports/*`] }));
 
     // Declencheur S3: compte les fichiers recus, lit le job, reprend la machine.
-    triggerRole.addToPolicy(ddb(['dynamodb:GetItem', 'dynamodb:UpdateItem']));
+    // #109: `LeadingKeys` sur les seules partitions de shared/pipeline-access.ts (jamais SHARE#, INVITE#, ACTIVATION#, PASSAGE#...).
+    for (const st of ddbStatements(PIPELINE_ACCESS.trigger, { env: envName, tableArn })) triggerRole.addToPolicy(st);
     triggerRole.addToPolicy(sendTask);
     // Etapes: table, photos, Bedrock (profil d'application Haiku, son profil systeme UE et le modele de base). Sonnet est a L2b.
-    procRole.addToPolicy(ddb(rw));
+    for (const st of ddbStatements(PIPELINE_ACCESS.pipeline, { env: envName, tableArn })) procRole.addToPolicy(st);
     procRole.addToPolicy(new iam.PolicyStatement({ actions: ['s3:GetObject', 's3:DeleteObject'], resources: [objects] }));
     procRole.addToPolicy(listScans);
     // R1-B: cropFigures ecrit les recadrages temporaires (scans/<...>/fig/, supprimes avec la photo); fail et expire nettoient aussi figures/.

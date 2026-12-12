@@ -35,13 +35,7 @@ const reachesShare = (s: Stmt): boolean => { const k = leadingOf(s); return k ==
 /** Action DynamoDB sur des elements (les actions d'une autre famille, comme `dynamodb:DescribeTable`, ne lisent aucun element). */
 const DATA = /^(\*|dynamodb:\*|dynamodb:(GetItem|BatchGetItem|Query|Scan|PutItem|UpdateItem|DeleteItem|BatchWriteItem|ConditionCheckItem|TransactWriteItems|TransactGetItems|PartiQL.*))$/;
 const covers = (key: string, p: Partition) => key !== '*' && key === `${p}*`;
-/**
- * ECART CONNU, hors du lot S1-D (a decider par le conducteur): `pipeline-role` (qui porte failJob, append et les etapes de la machine) et `pipeline-trigger-role` ont une instruction DynamoDB
- * SANS `dynamodb:LeadingKeys` (`ddb(rw)` et `ddb([GetItem, UpdateItem])` de pipeline-stack.ts): ils atteignent donc TOUTE la table, `SHARE#*` compris (docs/S1-design.md section 11
- * dit « aucun droit sur SHARE#* », ce qui est faux pour ces deux roles). Le test les liste pour que la liste ne grossisse jamais en silence et echoue si l'un d'eux est resserre
- * (retirer alors la ligne). Pour failJob et append, « pas de suppression des partages » repose donc sur le CODE (option absente, test d'appelants ci-dessous), pas sur IAM.
- */
-const KNOWN_TABLE_WIDE = (env: Env) => [`qcm-${env}-pipeline-role`, `qcm-${env}-pipeline-trigger-role`];
+// #109: l'ecart connu de `pipeline-role` et `pipeline-trigger-role` (DynamoDB sans LeadingKeys, donc SHARE#* atteint) est ferme (liste KNOWN_TABLE_WIDE retiree): le test l'exige.
 const NEW_ROLE_KEY: Record<ShareRole, string> = { shareMake: 'shareMake', shareManage: 'shareManage', sharePublic: 'sharePublic', shareRead: 'shareRead', shareView: 'shareView' };
 const DELETE_ROLE_NAME = (env: Env, r: DeleteRole) => ({ delete: `qcm-${env}-pipeline-api-delete-role`, cours: `qcm-${env}-pipeline-api-cours-role`, admin: `qcm-${env}-game-admin-role` })[r];
 
@@ -184,10 +178,9 @@ for (const env of ENVS) {
       const allowed = new Set<string>([...Object.keys(NEW_ROLE_KEY).filter((k) => k !== 'shareRead').map((k) => `qcm-${env}-game-${k}-role`), // shareRead (choix des questions) ne lit jamais SHARE#
          ...(['delete', 'cours', 'admin'] as const).map((r) => DELETE_ROLE_NAME(env, r))]);
       const reaching = [...stmtsOfRole.keys()].filter((n) => shareActions(stmtsOfRole.get(n)!).size > 0);
-      expect(reaching.filter((n) => !allowed.has(n)).sort(), 'role non declare qui atteint SHARE# (hors ecart connu)').toEqual(KNOWN_TABLE_WIDE(env).sort());
-      for (const n of KNOWN_TABLE_WIDE(env)) expect(stmtsOfRole.get(n)!.some((st) => st.Effect === 'Allow' && acts(st).some((a) => DATA.test(a)) && leadingOf(st) === undefined), `${n}: l'ecart connu n'existe plus, retirer la ligne`).toBe(true);
+      expect(reaching.filter((n) => !allowed.has(n)).sort(), 'role non declare qui atteint SHARE# (aucun ecart connu depuis #109)').toEqual([]);
       expect([...allowed].filter((n) => !reaching.includes(n)), 'role declare sans acces').toEqual([]);
-      for (const n of [`qcm-${env}-game-manage-role`, `qcm-${env}-game-play-role`, `qcm-${env}-pipeline-api-read-role`, `qcm-${env}-pipeline-api-write-role`, `qcm-${env}-pipeline-api-confirm-role`, `qcm-${env}-pipeline-api-scans-delete-role`]) {
+      for (const n of [`qcm-${env}-game-manage-role`, `qcm-${env}-game-play-role`, `qcm-${env}-pipeline-api-read-role`, `qcm-${env}-pipeline-api-write-role`, `qcm-${env}-pipeline-api-confirm-role`, `qcm-${env}-pipeline-api-scans-delete-role`, `qcm-${env}-pipeline-role`, `qcm-${env}-pipeline-trigger-role`]) {
         expect(stmtsOfRole.has(n), `role ${n} introuvable (le test doit le couvrir)`).toBe(true);
         expect([...shareActions(stmtsOfRole.get(n)!).keys()], n).toEqual([]);
       }
