@@ -21,7 +21,7 @@
     "build:web": "npm run build -w web"
   },
   "devDependencies": {
-    "@apidevtools/json-schema-ref-parser": "^11.0.0",
+    "@apidevtools/json-schema-ref-parser": "^16.1.1",
     "@eslint/js": "^9.0.0",
     "@stoplight/prism-cli": "^5.14.0",
     "@types/aws-lambda": "^8.10.0",
