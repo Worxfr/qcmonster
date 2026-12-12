@@ -9,6 +9,7 @@ import { scansPrefix } from './job.js';
 import { applyQuotaOnce, returnQuotaOnce } from './quota-ops.js';
 import { awaitConfirm, awaitUpload, expire, failJob, scanCheck, scanStart, transcribe } from './steps.js';
 import { extract, generate, quotaConsume } from './steps-doc.js';
+import { ModelOutputError } from './text.js';
 import { event, goodScript, JPEG, makeCtx } from './testkit.js';
 
 type K = Awaited<ReturnType<typeof makeCtx>>;
@@ -50,6 +51,33 @@ describe('rendu des pages apres consommation', () => {
     expect((await job(k, u.jobId)).quotaState).toBe('refunded');
     expect(await quota(k)).toMatchObject(settled);
     expect(await family(k)).toMatchObject({ reserve: 0, utilise: 0, restant: 500 });
+  });
+  // #127: le faux modele coupe sa sortie meme a 8000 jetons (comme Bedrock), a la fraction `at` du texte.
+  const cutting = (k: K, cut: (t: string) => string) => {
+    const real = k.ctx.port.converse.bind(k.ctx.port);
+    k.ctx.port = { ...k.ctx.port, converse: async (req) => { const r = await real(req); return req.prompt.includes('Voici les affirmations') ? { ...r, text: cut(r.text) } : r; } };
+  };
+  it('#127: sortie coupee dans la liste de trous: resume et QCM entiers gardes, fiche non vide', async () => {
+    const k = await makeCtx(goodScript());
+    cutting(k, (t) => t.slice(0, t.indexOf('"trous"') + 12));
+    const u = await verified(k);
+    await quotaConsume(k.ctx, u.i);
+    const r = await generate(k.ctx, u.i);
+    expect(r.qcm).toBeGreaterThan(0);
+    expect(String((await k.db.get(keys.doc('s1', r.docId)))!.resume).length).toBeGreaterThan(0);
+  });
+  it('#127: sortie coupee dans le resume: echec, aucune fiche, pages rendues, message clair', async () => {
+    const k = await makeCtx(goodScript());
+    cutting(k, (t) => t.slice(0, t.indexOf('"resume"') + 20));
+    const u = await verified(k);
+    await quotaConsume(k.ctx, u.i);
+    const docId = (await job(k, u.jobId)).docId as string;
+    await expect(generate(k.ctx, u.i)).rejects.toBeInstanceOf(ModelOutputError);
+    await failJob(k.ctx, { ...u.i, error: { Error: 'ModelOutputError' } });
+    expect((await job(k, u.jobId)).state).toBe('echec');
+    expect((await job(k, u.jobId)).message).toMatch(/pas pu être lu/);
+    expect(await quota(k)).toMatchObject(settled);
+    expect(await k.db.get(keys.doc('s1', docId))).toBeUndefined();
   });
   it('rejeu de failJob et du rendu: un seul rendu', async () => {
     const k = await makeCtx(goodScript());
