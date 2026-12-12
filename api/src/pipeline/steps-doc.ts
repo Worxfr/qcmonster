@@ -406,13 +406,36 @@ export function claimStatus(claim: Item, verdict: Item | undefined): 'verifiee' 
  */
 export const GENERATION_MAX_TOKENS = 8000;
 
+/**
+ * Sortie du premier tour: entiere, sinon (coupee a maxTokens) le `resume` complet et les QCM/trous entiers recus avant la coupure.
+ * Sans `resume` complet, l'erreur remonte: le scan echoue et le quota est rendu, jamais de fiche vide. La `fiche` n'est pas recuperee (repli sur `resume`).
+ * shortcut: une sortie coupee dans le `resume` n'est pas recuperee; une `fiche` entiere suivie d'une liste coupee est perdue (le `resume` la remplace).
+ */
+export function parseGeneration(raw: string): z.infer<typeof GenOut> {
+  try {
+    return parseModelJson(raw, GenOut);
+  } catch (e) {
+    if (!(e instanceof ModelOutputError)) throw e;
+    const m = /"resume"\s*:\s*("(?:[^"\\]|\\.)*")/.exec(raw);
+    let resume = '';
+    try {
+      resume = m ? String(JSON.parse(m[1]!)).trim() : '';
+    } catch {
+      /* resume abime: echec ci-dessous */
+    }
+    if (!resume || resume.length > 3000) throw e;
+    const list = <T>(key: string, item: z.ZodType<T>): T[] => (salvageTruncatedList(raw, key) ?? []).flatMap((x) => (item.safeParse(x).success ? [x as T] : [])).slice(0, 20);
+    return { resume, qcm: list('qcm', GenOut.shape.qcm.element), trous: list('trous', GenOut.shape.trous.element) };
+  }
+}
+
 export async function makeQuestions(ctx: Ctx, i: WfInput, eligible: Map<string, EligibleClaim>, forSummary: Map<string, EligibleClaim & { verifiee: boolean }>) {
   const cap = questionCap(eligible.size);
   const qcm: GenQcm[] = [];
   const gaps: GenGap[] = [];
   let resume = '';
   const raw = await callModel(ctx, i, 'generation', 'haiku', { system: SYSTEM_JSON, prompt: generatePrompt([...forSummary.values()], cap), maxTokens: GENERATION_MAX_TOKENS });
-  const gen = parseModelJson(raw, GenOut);
+  const gen = parseGeneration(raw);
   resume = (gen.resume ?? '').trim();
   const fiche: { body: FicheParagraph[]; recall: RecallItem[] } | undefined = validFiche(gen.fiche, new Map([...forSummary].map(([id, c]) => [id, { texte: c.texte, status: c.verifiee ? ('verifiee' as const) : ('non_verifiable' as const) }])));
   // `summary` reprend `body` (clients 1.4): paragraphes separes par une ligne vide, sans le rappel. Fiche illisible: le `resume` seul, pas de rappel.
@@ -473,8 +496,8 @@ export async function generate(ctx: Ctx, i: WfInput): Promise<{ docId: string; q
       made = await makeQuestions(ctx, i, eligible, forSummary);
     } catch (e) {
       // Plafond du job ou budget atteint: on publie la fiche sans questions plutot que de tout perdre.
-      // Idem si le modele renvoie une sortie illisible (erreur courante): le travail deja paye n'est pas perdu.
-      if (!(e instanceof JobBudgetExceededError) && !(e instanceof CostBlockedError) && !(e instanceof ModelOutputError)) throw e;
+      // Sortie illisible (meme apres recuperation de la partie coupee): le scan echoue, quota rendu (`failJob`), jamais de fiche vide.
+      if (!(e instanceof JobBudgetExceededError) && !(e instanceof CostBlockedError)) throw e;
     }
   }
   for (const [k, q] of made.qcm.entries()) {

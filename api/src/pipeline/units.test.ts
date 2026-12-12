@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DUPLICATE_THRESHOLD, jaccard, minhash, shingles, similarity } from './fingerprint.js';
-import { anchorClaims, questionCap, shuffleChoices, validGap, validQcm } from './steps-doc.js';
+import { anchorClaims, parseGeneration, questionCap, shuffleChoices, validGap, validQcm } from './steps-doc.js';
 import { imageFormat } from './steps.js';
 import { normalize, parseModelJson, splitSentences } from './text.js';
 import { z } from 'zod';
@@ -100,5 +100,23 @@ describe('F6: le faux modele ne produit pas de transcription', () => {
     const { z } = await import('zod');
     const out = await mockModelPort().converse({ modelArn: 'x', prompt: 'p', maxTokens: 1 } as never);
     expect(() => parseModelJson(out.text, z.object({ docType: z.enum(['cours', 'exercice', 'autre']), text: z.string() }))).toThrow(/schema invalide/);
+  });
+});
+
+describe('parseGeneration (#127: sortie du premier tour coupee)', () => {
+  const q = (n: number) => `{"claimId":"0${n}","enonce":"e${n}","choix":["a","b","c","d"],"cle":1}`;
+  it('garde le resume et les QCM entiers, ecarte un objet hors schema, ignore le dernier objet coupe', () => {
+    const raw = `{"resume":"Un resume \\"complet\\".","qcm":[${q(1)},{"claimId":"02"},${q(3)},{"claimId":"04","enonce":"coup`;
+    const g = parseGeneration(raw);
+    expect(g.resume).toBe('Un resume "complet".');
+    expect(g.qcm.map((x) => x.claimId)).toEqual(['01', '03']);
+    expect(g.trous).toEqual([]);
+  });
+  it('sans resume complet: erreur, meme avec des QCM entiers', () => {
+    expect(() => parseGeneration(`{"resume":"coupe`)).toThrow(/sortie du modele/);
+    expect(() => parseGeneration(`{"resume":"","qcm":[${q(1)}`)).toThrow(/sortie du modele/);
+  });
+  it('sortie entiere: inchangee', () => {
+    expect(parseGeneration(`{"resume":"r","qcm":[],"trous":[]}`)).toEqual({ resume: 'r', qcm: [], trous: [] });
   });
 });
