@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useState } from 'react';
 import { ApiError, api } from '../api';
 import { Card, ErrorBox } from '../components/ui';
@@ -63,7 +64,7 @@ export function Practice({ docIds, folderId }: { docIds?: string[]; folderId?: s
       <p>{folderId ? 'On pose des questions sur les fiches de ce dossier, à parts égales.' : `On pose des questions sur tes ${n} ${plural(n, 'fiche', 'fiches')}, à parts égales.`}</p>
       <SizePicker value={size} onChange={setSize} />
       <ErrorBox message={error} />
-      <button className="btn btn-big" disabled={busy || (!folderId && n === 0)} onClick={() => void start()}>🎮 Commencer</button>
+      <button className="btn btn-big" disabled={busy || (!folderId && n === 0)} onClick={() => void start()}><Icon name="play" size={20} /> Commencer</button>
       <p><button type="button" className="link" onClick={() => go(folderId ? '/folders' : '/docs')}>‹ Retour</button></p>
     </Card>
   );

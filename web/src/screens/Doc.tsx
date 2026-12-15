@@ -2,6 +2,9 @@ import { useRef, useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../app-context';
 import { FolderSelect, useFolders } from '../components/FolderSelect';
+import { Icon } from '../components/Icon';
+import { SubjectArt } from '../components/Mascot';
+import { subjectLabel } from '../labels';
 import { Card, ErrorBox, Loading } from '../components/ui';
 import { errMsg, useLoad } from '../hooks';
 import { go } from '../router';
@@ -53,43 +56,56 @@ export function DocView({ id, claimId }: { id: string; claimId?: string }) {
   }
 
   return (
-    <>
-      <Card title={doc.title}>
-        <FicheText doc={doc} docId={id} focusClaimId={claimId} />
-        {doc.figures?.map((f) => <FigureView key={f.figureId} figure={f} />)}
-        {doc.recall?.length ? (
-          <section className="recall" aria-labelledby="recall-h">
-            <h3 id="recall-h">À retenir</h3>
-            <ul>
-              {doc.recall.map((r) => (
-                <li key={`${r.claimId}-${r.kind}`}>
-                  <span className="recall-kind">{RECALL[r.kind]}</span>
-                  <span><Rich text={r.text} formula={false} /></span>
-                  {!r.verified && <span className="recall-nv">non vérifié</span>}
-                </li>
-              ))}
-            </ul>
+    <div className="doc">
+      <header className={`doc-hero th-${doc.subject ?? 'autre'}`}>
+        <SubjectArt subject={doc.subject} size={88} />
+        <div className="grow">
+          {doc.subject && <span className="doc-subj">{subjectLabel(doc.subject)}{doc.topic ? ` · ${doc.topic}` : ''}</span>}
+          <h1>{doc.title}</h1>
+        </div>
+      </header>
+      <div className="doc-grid">
+        <section className="card paper"><h2 className="sr-only">Le cours</h2>
+          <FicheText doc={doc} docId={id} focusClaimId={claimId} />
+          {doc.figures?.map((f) => <FigureView key={f.figureId} figure={f} />)}
+          {doc.recall?.length ? (
+            <section className="recall" aria-labelledby="recall-h">
+              <h3 id="recall-h"><Icon name="bulb" size={20} /> À retenir</h3>
+              <ul>
+                {doc.recall.map((r) => (
+                  <li key={`${r.claimId}-${r.kind}`}>
+                    <span className="recall-kind">{RECALL[r.kind]}</span>
+                    <span><Rich text={r.text} formula={false} /></span>
+                    {!r.verified && <span className="recall-nv">non vérifié</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </section>
+        <aside className="doc-side">
+          <section className="card train" aria-label="S'entraîner">
+            <SizePicker value={size} onChange={setSize} />
+            <button className="btn btn-big btn-play" onClick={() => go(`/quiz/${encodeURIComponent(id)}${size === 10 ? '' : `?size=${size}`}`)}><Icon name="play" size={24} /> S'entraîner</button>
+            {hasExercices(doc.subject) && <button className="btn btn-big btn-ghost" onClick={() => go(`/exercices/${encodeURIComponent(id)}`)}><Icon name="pencil" size={20} /> Un exercice</button>}
+            {SHARE_ENABLED && <button className="btn btn-big btn-ghost" onClick={() => go(`/partager/${encodeURIComponent(id)}`)}><Icon name="link" size={20} /> Partager des questions</button>}
           </section>
-        ) : null}
-        <SizePicker value={size} onChange={setSize} />
-        {hasExercices(doc.subject) && <button className="btn btn-big btn-exo" onClick={() => go(`/exercices/${encodeURIComponent(id)}`)}>✏️ Un exercice</button>}
-        {SHARE_ENABLED && <button className="btn btn-big btn-ghost" onClick={() => go(`/partager/${encodeURIComponent(id)}`)}>🔗 Partager des questions</button>}
-        <button className="btn btn-big" onClick={() => go(`/quiz/${encodeURIComponent(id)}${size === 10 ? '' : `?size=${size}`}`)}>🎮 S'entraîner</button>
-      </Card>
-      <FolderCard docId={id} initial={doc.folderId ?? ''} />
-      <Card title="Fini de lire ?">
-        {read ? (
-          <p role="status" className="ok">{read.xp > 0 ? `✓ Bien lu ! +${read.xp} XP.` : "✓ C'est noté. Les points de lecture de cette fiche sont déjà pris aujourd'hui."}</p>
-        ) : (
-          <>
-            <p className="muted">Quand tu as tout lu, dis-le pour gagner des points.</p>
-            <button className="btn" onClick={markRead} disabled={reading}>{reading ? 'Un instant…' : "✓ J'ai tout lu"}</button>
-          </>
-        )}
-      </Card>
-      <ErrorBox message={error} />
-      <button className="btn btn-ghost" onClick={remove}>Supprimer cette fiche</button>
-    </>
+          <Card title="Fini de lire ?">
+            {read ? (
+              <p role="status" className="ok"><Icon name="check" size={18} /> {read.xp > 0 ? `Bien lu ! +${read.xp} XP.` : "C'est noté. Les points de lecture de cette fiche sont déjà pris aujourd'hui."}</p>
+            ) : (
+              <>
+                <p className="muted">Quand tu as tout lu, dis-le pour gagner des points.</p>
+                <button className="btn" onClick={markRead} disabled={reading}>{reading ? 'Un instant…' : <><Icon name="read" size={20} /> J'ai tout lu</>}</button>
+              </>
+            )}
+          </Card>
+          <FolderCard docId={id} initial={doc.folderId ?? ''} />
+          <ErrorBox message={error} />
+          <button className="btn btn-ghost btn-quiet" onClick={remove}>Supprimer cette fiche</button>
+        </aside>
+      </div>
+    </div>
   );
 }
 
@@ -110,7 +126,7 @@ function FolderCard({ docId, initial }: { docId: string; initial: string }) {
       if (to) await api.addToFolder(to, [docId]);
       else await api.removeFromFolder(current, docId);
       setCurrent(to);
-      setMsg(to ? `✓ Rangée dans « ${created.current.get(to) ?? folders.find((f) => f.folderId === to)?.name ?? 'ce dossier'} ».` : '✓ Sortie du dossier.');
+      setMsg(to ? `Rangée dans « ${created.current.get(to) ?? folders.find((f) => f.folderId === to)?.name ?? 'ce dossier'} ».` : 'Sortie du dossier.');
     } catch (e) {
       setErr(folderError(e));
     } finally {

@@ -84,8 +84,9 @@ describe('aucun prenom du proprietaire dans le depot', () => {
 
 describe('aucune photo ni PDF hors des dossiers prevus', () => {
   // Regle RGPD: pas de vraie photo de cours dans git. Seules les pages synthetiques du jeu dore et les icones du front sont permises.
-  const ALLOWED = [/^golden\/pages\//, /^golden\/source\//, /^web\/public\/icons\//];
-  it('jpg, png, webp, heic, pdf seulement dans golden/pages, golden/source, web/public/icons', () => {
+  // web/src/assets/art: illustrations generees (mascotte, matieres, docs/DESIGN3-assets.md), jamais une photo de cours.
+  const ALLOWED = [/^golden\/pages\//, /^golden\/source\//, /^web\/public\/icons\//, /^web\/src\/assets\/art\/[a-z0-9_-]+\.webp$/];
+  it('jpg, png, webp, heic, pdf seulement dans golden/pages, golden/source, web/public/icons (et les illustrations webp de web/src/assets/art)', () => {
     const list = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
     const bad = list.filter((f) => /\.(jpe?g|png|webp|heic|pdf)$/i.test(f) && !ALLOWED.some((r) => r.test(f)));
     expect(bad).toEqual([]);
