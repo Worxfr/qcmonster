@@ -1,0 +1,39 @@
+/* PROPOSITION DESIGN V2: ce qui est commun aux trois directions (structure ajoutee aux ecrans). Sans theme choisi, l'effet est minime. */
+.ic { flex: none; vertical-align: -0.2em; }
+.logo { display: inline-flex; align-items: center; gap: .45rem; }
+.logo-mark { flex: none; }
+.btn .ic, .chip .ic, .pill .ic, .badges .ic { margin-right: .15rem; }
+.tabs a .ic { margin: 0 auto; }
+.tabs a { align-content: center; justify-items: center; gap: .1rem; }
+.tabs a .tab-label { display: block; font-size: inherit; line-height: 1.15; }
+.chev-ic { margin-left: auto; color: var(--brand); }
+.row-link .chev-ic { flex: none; }
+.chip .ic { vertical-align: -0.25em; }
+
+.q-progress { height: 14px; border-radius: 999px; background: #ece9f5; overflow: hidden; margin: .2rem 0 .9rem; }
+.q-progress-fill { height: 100%; border-radius: 999px; background: var(--brand); }
+.fb-head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: 0 0 .5rem; }
+.xp-gain { display: inline-flex; align-items: center; gap: .15rem; font-weight: 800; }
+.badge-new { display: flex; align-items: center; gap: .4rem; font-weight: 800; }
+
+.result { text-align: center; display: grid; justify-items: center; gap: .6rem; position: relative; overflow: hidden; }
+.result h2 { font-size: 2rem; margin: 0; color: var(--brand); }
+.result .btn-row { justify-content: center; }
+.result-line { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.result-tiles { list-style: none; margin: .4rem 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; width: 100%; }
+.result-tiles li { display: grid; justify-items: center; gap: .1rem; padding: .7rem .3rem; border-radius: 16px; background: var(--tile, #f5f3ff); }
+.result-tiles strong { font-size: 1.35rem; line-height: 1.1; }
+.result-tiles span { font-size: .8rem; font-weight: 700; color: var(--muted); }
+.confetti { position: absolute; inset: 0 0 auto 0; height: 100%; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -14px; left: calc(var(--k) * 7.4% + 2%); width: 10px; height: 16px; border-radius: 3px; background: var(--c1, #f59e0b); opacity: 0; }
+.confetti i:nth-child(3n) { background: var(--c2, #ec4899); } .confetti i:nth-child(3n+1) { background: var(--c3, #22c55e); }
+@media (prefers-reduced-motion: no-preference) {
+  .confetti i { animation: confetti-fall 2.4s ease-in calc(var(--k) * 90ms) 1 both; }
+  @keyframes confetti-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(420px) rotate(540deg); } }
+  .result .mascot { animation: pop-in .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+  @keyframes pop-in { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .feedback { animation: slide-up .25s ease-out both; }
+  @keyframes slide-up { 0% { transform: translateY(8px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  .btn:active:not(:disabled) { transform: translateY(2px); }
+}
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }

@@ -3,6 +3,7 @@ import { api } from '../api';
 import { useApp } from '../app-context';
 import { FolderSelect, useFolders } from '../components/FolderSelect';
 import { Card, ErrorBox, Loading } from '../components/ui';
+import { Icon } from '../components/Icon';
 import { errMsg, useLoad } from '../hooks';
 import { go } from '../router';
 import { folderError } from './Folders';
@@ -59,7 +60,7 @@ export function DocView({ id, claimId }: { id: string; claimId?: string }) {
         {doc.figures?.map((f) => <FigureView key={f.figureId} figure={f} />)}
         {doc.recall?.length ? (
           <section className="recall" aria-labelledby="recall-h">
-            <h3 id="recall-h">À retenir</h3>
+            <h3 id="recall-h"><Icon name="bulb" /> À retenir</h3>
             <ul>
               {doc.recall.map((r) => (
                 <li key={`${r.claimId}-${r.kind}`}>
@@ -72,18 +73,18 @@ export function DocView({ id, claimId }: { id: string; claimId?: string }) {
           </section>
         ) : null}
         <SizePicker value={size} onChange={setSize} />
-        {hasExercices(doc.subject) && <button className="btn btn-big btn-exo" onClick={() => go(`/exercices/${encodeURIComponent(id)}`)}>✏️ Un exercice</button>}
-        {SHARE_ENABLED && <button className="btn btn-big btn-ghost" onClick={() => go(`/partager/${encodeURIComponent(id)}`)}>🔗 Partager des questions</button>}
-        <button className="btn btn-big" onClick={() => go(`/quiz/${encodeURIComponent(id)}${size === 10 ? '' : `?size=${size}`}`)}>🎮 S'entraîner</button>
+        {hasExercices(doc.subject) && <button className="btn btn-big btn-exo" onClick={() => go(`/exercices/${encodeURIComponent(id)}`)}><Icon name="pencil" size={22} /> Un exercice</button>}
+        {SHARE_ENABLED && <button className="btn btn-big btn-ghost" onClick={() => go(`/partager/${encodeURIComponent(id)}`)}><Icon name="link" size={22} /> Partager des questions</button>}
+        <button className="btn btn-big" onClick={() => go(`/quiz/${encodeURIComponent(id)}${size === 10 ? '' : `?size=${size}`}`)}><Icon name="play" size={24} /> S'entraîner</button>
       </Card>
       <FolderCard docId={id} initial={doc.folderId ?? ''} />
       <Card title="Fini de lire ?">
         {read ? (
-          <p role="status" className="ok">{read.xp > 0 ? `✓ Bien lu ! +${read.xp} XP.` : "✓ C'est noté. Les points de lecture de cette fiche sont déjà pris aujourd'hui."}</p>
+          <p role="status" className="ok"><Icon name="check" size={18} /> {read.xp > 0 ? `Bien lu ! +${read.xp} XP.` : "C'est noté. Les points de lecture de cette fiche sont déjà pris aujourd'hui."}</p>
         ) : (
           <>
             <p className="muted">Quand tu as tout lu, dis-le pour gagner des points.</p>
-            <button className="btn" onClick={markRead} disabled={reading}>{reading ? 'Un instant…' : "✓ J'ai tout lu"}</button>
+            <button className="btn" onClick={markRead} disabled={reading}>{reading ? 'Un instant…' : <><Icon name="check" size={20} /> J'ai tout lu</>}</button>
           </>
         )}
       </Card>

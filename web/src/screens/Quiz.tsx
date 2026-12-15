@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../api';
 import { useApp } from '../app-context';
+import { Icon, BADGE_ICON } from '../components/Icon';
+import { Mascot } from '../components/Mascot';
 import { Rich } from '../components/Math';
 import { Card, ErrorBox, Loading } from '../components/ui';
 import { badgeLabel } from '../game';
@@ -35,7 +37,7 @@ export function Quiz({ docId, size }: { docId: string; size?: number }) {
  * jamais en boucle. Une question dont la fiche a ete supprimee (404) est sautee.
  */
 export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Draw; reopen: () => Promise<Draw>; multi: boolean; back: { label: string; path: string }; notice?: string }) {
-  const { setProgress, addBadges } = useApp();
+  const { setProgress, addBadges, progress, earnedBadges } = useApp();
   const [qs, setQs] = useState<Question[]>(initial.questions);
   const [short, setShort] = useState(initial.short === true);
   const [available, setAvailable] = useState(initial.available ?? initial.questions.length);
@@ -61,7 +63,7 @@ export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Dra
   if (!q && done === 0) {
     return (
       <Card title="Pas encore de questions">
-        <p role="status">Il n'y a pas encore de question à jouer ici. Reviens au cours : dès qu'il y aura des questions, tu pourras t'entraîner. 🌱</p>
+        <p role="status">Il n'y a pas encore de question à jouer ici. Reviens au cours : dès qu'il y aura des questions, tu pourras t'entraîner.</p>
         {info && <p className="notice" role="status">{info}</p>}
         <div className="btn-row">
           <button className="btn" onClick={() => go(back.path)}>{back.label}</button>
@@ -72,18 +74,28 @@ export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Dra
 
   if (!q) {
     const seen = docs.size;
+    const pct = done > 0 ? Math.round((good / done) * 100) : 0;
     return (
-      <Card title="Bravo !">
-        <p role="status">{good} bonne{good > 1 ? 's' : ''} réponse{good > 1 ? 's' : ''} sur {done}, +{xp} XP.</p>
+      <section className="card result" aria-labelledby="result-h">
+        <div className="confetti" aria-hidden="true">{Array.from({ length: 14 }, (_, k) => <i key={k} style={{ ['--k' as string]: k }} />)}</div>
+        <Mascot stage={progress?.stage ?? 2} size={132} label={false} />
+        <h2 id="result-h">Bravo !</h2>
+        <p role="status" className="result-line">{good} bonne{good > 1 ? 's' : ''} réponse{good > 1 ? 's' : ''} sur {done}, +{xp} XP.</p>
+        <ul className="result-tiles" aria-hidden="true">
+          <li><Icon name="target" size={22} /><strong>{pct} %</strong><span>de réussite</span></li>
+          <li><Icon name="zap" size={22} /><strong>+{xp}</strong><span>XP gagnés</span></li>
+          <li><Icon name="check" size={22} /><strong>{good}/{done}</strong><span>bonnes réponses</span></li>
+        </ul>
         {info && <p className="notice" role="status">{info}</p>}
-                {multi && seen > 0 && <p>Tu as vu {seen} {plural(seen, 'fiche', 'fiches')}.</p>}
+        {multi && seen > 0 && <p>Tu as vu {seen} {plural(seen, 'fiche', 'fiches')}.</p>}
         {short && <p className="notice">Cette banque n'a que {available} {plural(available, 'question différente', 'questions différentes')}. Reviens quand tu auras scanné plus de pages.</p>}
         {capped && <p className="notice">Tu as gagné tous les points de cette fiche (50 sur 50). Tu peux continuer pour t'entraîner.</p>}
+        {earnedBadges.length > 0 && <p className="muted"><Icon name="award" size={16} /> {earnedBadges.length} badge{earnedBadges.length > 1 ? 's' : ''} dans ta collection.</p>}
         <div className="btn-row">
           <button className="btn" onClick={() => go('/jeu')}>Voir ma progression</button>
           <button className="btn btn-ghost" onClick={() => go(back.path)}>{back.label}</button>
         </div>
-      </Card>
+      </section>
     );
   }
 
@@ -134,7 +146,8 @@ export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Dra
   return (
     <Card title={`Question ${i + 1} sur ${qs.length}`}>
       {info && <p className="notice" role="status">{info}</p>}
-      {multi && q.docTitle && <p className="muted from-doc">📚 {q.docTitle}</p>}
+      {multi && q.docTitle && <p className="muted from-doc"><Icon name="courses" size={16} /> {q.docTitle}</p>}
+      <div className="q-progress" role="progressbar" aria-label="Avancement du test" aria-valuemin={0} aria-valuemax={qs.length} aria-valuenow={i + (result ? 1 : 0)}><div className="q-progress-fill" style={{ width: `${((i + (result ? 1 : 0)) / qs.length) * 100}%` }} /></div>
       <p className="prompt"><Rich text={q.prompt} /></p>
       {q.kind === 'qcm' ? (
         <ul className="choices">
@@ -155,11 +168,11 @@ export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Dra
       <ErrorBox message={error} />
       {result && (
         <div ref={feedbackRef} role="status" className={result.correct ? 'feedback ok' : 'feedback ko'}>
-          <p><strong>{result.correct ? '✓ Bravo !' : '✗ Pas tout à fait.'}</strong> {result.xpGained > 0 && `+${result.xpGained} XP`}</p>
+          <p className="fb-head"><Icon name={result.correct ? 'check' : 'cross'} size={22} className="fb-ic" /><strong>{result.correct ? 'Bravo !' : 'Pas tout à fait.'}</strong> {result.xpGained > 0 && <span className="xp-gain"><Icon name="zap" size={16} />+{result.xpGained} XP</span>}</p>
           {!result.correct && result.correctAnswer && <p>La bonne réponse : <strong><Rich text={result.correctAnswer} /></strong></p>}
           {result.retired && <p className="notice">Cette question a été retirée après une correction du cours : elle ne rapporte pas de point.</p>}
           {result.capped && <p>Tu as gagné tous les points de cette fiche (50 sur 50). Tu peux continuer pour t'entraîner.</p>}
-          {result.badges.map((b) => <p key={b}>🏅 Nouveau badge : {badgeLabel(b)}</p>)}
+          {result.badges.map((b) => <p key={b} className="badge-new"><Icon name={BADGE_ICON[b] ?? 'award'} size={18} /> Nouveau badge : {badgeLabel(b)}</p>)}
           <button className="btn" onClick={next}>{i + 1 < qs.length ? 'Suivant' : 'Terminer'}</button>
         </div>
       )}

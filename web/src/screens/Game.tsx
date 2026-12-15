@@ -1,6 +1,7 @@
 import { api } from '../api';
 import { useApp } from '../app-context';
 import { Mascot } from '../components/Mascot';
+import { BADGE_ICON, Icon } from '../components/Icon';
 import { Bar, Card, ErrorBox, Loading } from '../components/ui';
 import { BADGES, STAGES, badgeLabel, levelProgress } from '../game';
 import { useLoad } from '../hooks';
@@ -21,8 +22,8 @@ export function Game() {
             <p>{progress.xp} XP</p>
             <Bar pct={lp.pct} label="Progression vers le niveau suivant" />
             <p className="muted">Encore {lp.remaining} XP pour le niveau {progress.level + 1}.</p>
-            <p><span className="chip">🔥 Série : {progress.streakDays} j</span> <span className="chip">🧊 Gels : {progress.freezes}</span></p>
-            <p className="muted" id="streak-rule">Un jour compte dans ta série dès que tu gagnes 30 XP dans la journée. Un gel 🧊 sauve ta série si tu rates un jour (tu en reçois 2 par mois, et tu peux en garder 2 au maximum).</p>
+            <p><span className="chip chip-flame"><Icon name="flame" size={18} /> Série : {progress.streakDays} j</span> <span className="chip"><Icon name="freeze" size={18} /> Gels : {progress.freezes}</span></p>
+            <p className="muted" id="streak-rule">Un jour compte dans ta série dès que tu gagnes 30 XP dans la journée. Un gel sauve ta série si tu rates un jour (tu en reçois 2 par mois, et tu peux en garder 2 au maximum).</p>
           </div>
         </div>
       </Card>
@@ -38,9 +39,9 @@ export function Game() {
       </Card>
       <Card title={`Mes badges (${owned.length})`}>
         <ul className="badges">
-          {owned.map((id) => <li key={id} className="got"><span aria-hidden="true">{BADGES.find((b) => b.id === id)?.icon ?? '🏅'}</span> {badgeLabel(id)}</li>)}
+          {owned.map((id) => <li key={id} className="got"><Icon name={BADGE_ICON[id] ?? 'award'} size={18} /> {badgeLabel(id)}</li>)}
           {BADGES.filter((b) => !owned.includes(b.id)).map((b) => (
-            <li key={b.id} className="todo"><span aria-hidden="true">🔒</span> {b.label}<span className="sr-only"> : à gagner</span> <span className="muted">· {b.hint}</span></li>
+            <li key={b.id} className="todo"><Icon name="lock" size={16} /> {b.label}<span className="sr-only"> : à gagner</span> <span className="muted">· {b.hint}</span></li>
           ))}
         </ul>
       </Card>

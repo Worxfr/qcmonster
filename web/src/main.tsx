@@ -4,6 +4,9 @@ import { UpdateBanner } from './components/UpdateBanner';
 import { SHARE_ENABLED } from './env';
 import { dropShareFragment, isSharePath } from './share';
 import './style.css';
+import { applyTheme } from './theme';
+
+applyTheme();
 
 // Page publique d'un QCM partage (/p#t=...): rendue SANS charger App ni auth.ts (aucun appel Cognito, aucun /me). Fermee par defaut.
 async function start() {

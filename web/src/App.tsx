@@ -4,6 +4,7 @@ import { isActivationRoute } from './activation';
 import { AppContext } from './app-context';
 import { isSignedIn, mockRole, onSignedOut, signOut } from './auth';
 import { ErrorBox, Loading } from './components/ui';
+import { Icon, LogoMark, type IconName } from './components/Icon';
 import { MOCK_AUTH, SHARE_ENABLED, SIGNUP_ENABLED } from './env';
 import { errMsg, useLoad } from './hooks';
 import { useRoute } from './router';
@@ -129,15 +130,15 @@ function Shell() {
   else if (seg === 'cours' && id) body = <Cours id={id} />;
   else body = <Home />;
 
-  const tab = (path: string, label: string, icon: string, active: boolean) => (
-    <a href={`#${path}`} aria-current={active ? 'page' : undefined}><span aria-hidden="true">{icon}</span>{label}</a>
+  const tab = (path: string, label: string, icon: IconName, active: boolean) => (
+    <a href={`#${path}`} aria-current={active ? 'page' : undefined}><Icon name={icon} size={24} /><span className="tab-label">{label}</span></a>
   );
 
   return (
     <AppContext.Provider value={{ me, progress, setProgress, refreshProgress, earnedBadges: badges, addBadges }}>
       <a className="skip" href="#contenu">Aller au contenu</a>
       <header className="top">
-        <span className="logo">QCMonster</span>
+        <span className="logo"><LogoMark />QCMonster</span>
         {isAdmin && <a className="link" href="#/admin">Invitations</a>}
         <button className="link" onClick={signOut}>Déconnexion</button>
       </header>
@@ -147,11 +148,11 @@ function Shell() {
       </main>
       {!parent && (
         <nav className="tabs" aria-label="Navigation principale">
-          {tab('/', 'Accueil', '🏠', !seg)}
-          {tab('/docs', 'Cours', '📚', seg === 'docs' || seg === 'doc' || seg === 'quiz' || seg === 'entrainement' || seg === 'folders' || seg === 'cours' || seg === 'exercices' || seg === 'exercice' || seg === 'copie')}
-          {tab('/scan', 'Scanner', '📷', seg === 'scan' || seg === 'job')}
-          {tab('/tests', 'Tests', '📝', seg === 'tests')}
-          {tab('/jeu', 'Jeu', '🏆', seg === 'jeu')}
+          {tab('/', 'Accueil', 'home', !seg)}
+          {tab('/docs', 'Cours', 'courses', seg === 'docs' || seg === 'doc' || seg === 'quiz' || seg === 'entrainement' || seg === 'folders' || seg === 'cours' || seg === 'exercices' || seg === 'exercice' || seg === 'copie')}
+          {tab('/scan', 'Scanner', 'scan', seg === 'scan' || seg === 'job')}
+          {tab('/tests', 'Tests', 'tests', seg === 'tests')}
+          {tab('/jeu', 'Jeu', 'game', seg === 'jeu')}
         </nav>
       )}
     </AppContext.Provider>
