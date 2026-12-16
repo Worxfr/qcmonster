@@ -12,6 +12,7 @@ import { PolicyLink } from './Policy';
 import { LoginIdCard } from '../components/LoginIdCard';
 import { ReportProblem } from '../components/ReportProblem';
 import { REPORTFIX_ENABLED, SHARE_ENABLED } from '../env';
+import { RELEASE_VERSION } from '../release';
 import { ShareParent } from './ShareParent';
 import { nicknameFormOk } from '../../../shared/pseudo-rules';
 
@@ -176,6 +177,7 @@ export function Parent() {
       <Card title="Un problème ?">
         <p className="muted">Quelque chose ne marche pas ? Dis-le-nous, nous lisons chaque message.</p>
         <ReportProblem label="Signaler un problème" />
+        <p className="muted">Version {RELEASE_VERSION} · <a href="#/nouveautes">Nouveautés</a></p>
       </Card>
     </div>
   );

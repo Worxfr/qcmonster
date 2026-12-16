@@ -209,3 +209,29 @@ describe('workflows: actions epinglees par SHA, npm ci sans scripts, pas de pull
     for (const name of files) expect(readFileSync(join(dir, name), 'utf8'), name).not.toMatch(/^\s*pull_request_target\b/m);
   });
 });
+
+describe('notes de version (web/src/release-notes.json)', () => {
+  type Entry = { version: string; date: string; eleves: string[]; parents: string[]; release?: boolean };
+  const notes = JSON.parse(readFileSync(join(ROOT, 'web/src/release-notes.json'), 'utf8')) as { releases: Entry[] };
+  const num = (v: string) => v.split('.').map(Number);
+  it('versions semver strictement decroissantes, dates valides, au moins un point par rubrique', () => {
+    expect(notes.releases.length).toBeGreaterThan(0);
+    notes.releases.forEach((r, i) => {
+      expect(r.version).toMatch(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+      expect(Number.isNaN(Date.parse(r.date))).toBe(false);
+      expect(r.eleves.length).toBeGreaterThan(0);
+      expect(r.parents.length).toBeGreaterThan(0);
+      if (i > 0) {
+        const [a, b] = [num(notes.releases[i - 1].version), num(r.version)];
+        const k = a.findIndex((x, j) => x !== b[j]);
+        expect(k >= 0 && a[k] > b[k], `${r.version} doit etre plus ancienne que ${notes.releases[i - 1].version}`).toBe(true);
+      }
+    });
+  });
+  it('phrases courtes (140 caracteres), aucune URL ni adresse e-mail', () => {
+    for (const r of notes.releases) for (const t of [...r.eleves, ...r.parents]) {
+      expect(t.length, t).toBeLessThanOrEqual(140);
+      expect(t, t).not.toMatch(/https?:|www\.|@/i);
+    }
+  });
+});

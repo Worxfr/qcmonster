@@ -1,0 +1,18 @@
+{
+  "releases": [
+    {
+      "version": "0.2.0",
+      "date": "2026-12-16",
+      "eleves": [
+        "QCMonster a un nouveau look, avec ton monstre qui grandit.",
+        "Dans Scanner, tu peux prendre ta leçon en photo avec le bouton « Prendre une photo ».",
+        "Un souci ? Dans ton profil, « Signaler un problème » nous prévient."
+      ],
+      "parents": [
+        "Nouvelle page Nouveautés pour suivre les changements de l'application.",
+        "Le signalement d'un problème n'envoie ni photo, ni cours, ni réponse."
+      ],
+      "release": false
+    }
+  ]
+}
