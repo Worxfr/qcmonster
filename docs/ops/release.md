@@ -10,3 +10,7 @@ Une version est une décision du propriétaire, écrite dans le dépôt. Elle n'
 Se tromper: `gh release delete vX.Y.Z --cleanup-tag` (à la main), puis relancer après correction.
 
 Droits: le workflow `release` a `contents: write` (créer la release et son tag) et `actions: read` (contrôle du déploiement), seulement pour son job. `deploy.yml` n'a pas changé.
+
+## Limite connue
+
+Le workflow `release` n'a jamais tourné pour de vrai: il ne peut le faire que depuis `main`, après un déploiement prod. Ses gardes (`scripts/release-guard.sh`) sont testées avec un faux `gh` qui applique le vrai filtre `jq` à des réponses fixes, donc la forme exacte des réponses de l'API GitHub (`workflow_runs[].head_sha`, `jobs[].name` et `conclusion`) n'est validée que par lecture de la documentation. Le premier lancement est à surveiller; en cas d'échec d'une garde, rien n'est créé.

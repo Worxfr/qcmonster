@@ -27,27 +27,13 @@ jobs:
           persist-credentials: false
       - name: Version annoncee
         id: version
-        run: |
-          v=$(jq -r '.releases[0].version' web/src/release-notes.json)
-          printf '%s' "$v" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' || { echo "Version invalide dans release-notes.json"; exit 1; }
-          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+        run: bash scripts/release-guard.sh version >> "$GITHUB_OUTPUT"
       - name: Le tag n'existe pas encore
         env:
           TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null 2>&1; then
-            echo "Le tag $TAG existe deja: monter la version dans web/src/release-notes.json (PR de notes) avant de publier."
-            exit 1
-          fi
+        run: bash scripts/release-guard.sh tag-free
       - name: Ce commit est deploye en prod
-        run: |
-          ids=$(gh api "repos/$REPO/actions/workflows/deploy.yml/runs?branch=main&event=workflow_dispatch&status=success&per_page=50" --jq ".workflow_runs[] | select(.head_sha == \"$SHA\") | .id")
-          for id in $ids; do
-            ok=$(gh api "repos/$REPO/actions/runs/$id/jobs" --jq '[.jobs[] | select(.name == "deploy-prod" and .conclusion == "success")] | length')
-            [ "$ok" -ge 1 ] && { echo "Deploiement prod reussi: run $id"; exit 0; }
-          done
-          echo "Aucun deploiement prod reussi pour le commit $SHA. Lancer deploy (target=prod) d'abord."
-          exit 1
+        run: bash scripts/release-guard.sh prod-deployed
       - name: Creer la release
         env:
           TAG: ${{ steps.version.outputs.tag }}
