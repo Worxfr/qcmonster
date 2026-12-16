@@ -32,6 +32,15 @@ export const REVISE_HANDLERS: Record<string, { role: ReviseRole; access: ReviseA
   'revise-cancel': { role: 'reviseStart', access: A({ get: ['STUDENT#'], query: ['FAMILY#'], update: ['STUDENT#'] }) },
   // Lecture de l'etat: un element STUDENT#<sid>/JOB#<revisionId>. Jamais la copie de travail (JOB#): ce role n'a pas JOB#.
   'revise-get': { role: 'coursRead', access: A({ get: ['STUDENT#'], query: ['FAMILY#'] }) },
+  // #169 (docs/REPORTFIX-design.md): le signalement valide corrige ou retire une phrase. Parent seul. Lecture (liste, detail): signalements et eleves (FAMILY#), fiche et cours (STUDENT#), affirmations et questions (DOC#, Query).
+  'family-reports': { role: 'reviseStart', access: A({ get: ['STUDENT#', 'FAMILY#'], query: ['STUDENT#', 'FAMILY#', 'DOC#'] }) },
+  'reports-get': { role: 'reviseStart', access: A({ get: ['STUDENT#', 'FAMILY#'], query: ['STUDENT#', 'FAMILY#', 'DOC#'] }) },
+  // Application: la trace FIX# (FAMILY#, PutItem puis UpdateItem; supprimee si le lancement est refuse: BatchWriteItem), le signalement (UpdateItem), puis `startRevision` (comme `revise-create`).
+  'reports-apply': { role: 'reviseStart', access: A({ get: ['STUDENT#', 'FAMILY#', 'COST#'], query: ['STUDENT#', 'FAMILY#', 'DOC#'], put: ['STUDENT#', 'JOB#', 'FAMILY#'], update: ['STUDENT#', 'FAMILY#'], batch: ['JOB#', 'FAMILY#'], sfn: true }) },
+  // Proposition: un appel de modele (pipeline-role, Bedrock inchange), compteur par famille et par jour, mise en cache sur le signalement (UpdateItem FAMILY#). Pas de compteur de cout du job (aucun job).
+  'reports-proposal': { role: 'pipeline', access: A({ get: ['STUDENT#', 'FAMILY#', 'COST#'], query: ['STUDENT#', 'FAMILY#', 'DOC#'], update: ['FAMILY#', 'COST#'], model: true }) },
+  // Annulation: restaure texte, blocs (transaction STUDENT#), fiche (UpdateItem STUDENT#), questions (UpdateItem DOC#), trace et signalement (UpdateItem FAMILY#). Aucun modele.
+  'reports-undo': { role: 'revise', access: A({ get: ['STUDENT#', 'FAMILY#'], query: ['STUDENT#', 'FAMILY#', 'DOC#'], put: ['STUDENT#'], update: ['STUDENT#', 'DOC#', 'FAMILY#'] }) },
   // Etapes de la machine. Aucun S3, aucun modele, aucun COST#.
   'rev-prepare': { role: 'revise', access: A({ get: ['STUDENT#'], query: ['DOC#'], update: ['STUDENT#'], batch: ['DOC#'] }) },
   // Validation: PutItem (nouveaux elements de la fiche, `attribute_not_exists`; texte et blocs du cours), UpdateItem (en-tete du cours et de la fiche, job, `retiree`, verrou, reglement du cout).

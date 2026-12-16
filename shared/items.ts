@@ -87,6 +87,8 @@ export const QcmItemSchema = z.object({
   claimId: z.string(),
   /** M1 #90: question sortie du tirage apres une modification du cours (jamais supprimee: l'historique et les points la citent). */
   retiree: z.boolean().optional(),
+  /** #169: cause du retrait quand elle est connue (`fix:<reportId>`); une reactivation ne touche que ses propres retraits. Absent = cause M1 d'avant. */
+  retireePar: z.string().max(80).optional(),
 });
 
 /** Trou (ecrit par L2a). La comparaison normalise casse, accents et espaces. */
@@ -99,6 +101,8 @@ export const GapItemSchema = z.object({
   claimId: z.string(),
   /** M1 #90: voir `QcmItemSchema.retiree`. */
   retiree: z.boolean().optional(),
+  /** #169: voir `QcmItemSchema.retireePar`. */
+  retireePar: z.string().max(80).optional(),
 });
 
 /** Affirmation (ecrite par L2a aux etapes 5 et 6; jamais modifiee ensuite). */
@@ -131,6 +135,39 @@ export const SignalementItemSchema = z.object({
   commentaire: z.string().max(500),
   statut: z.enum(['ouvert', 'valide', 'rejete']),
   createdAt: z.string(),
+  /** #169: proposition du modele (calculee une fois, a l'ouverture par le parent). */
+  proposition: z.object({ action: z.enum(['corriger', 'retirer', 'aucune']), texte: z.string().max(600).optional(), raison: z.string().max(240).optional(), erreur: z.string().max(40).optional() }).optional(),
+  /** #169: correction appliquee ou en cours (revisionId du job M1, action). */
+  fix: z.object({ revisionId: z.string(), action: z.enum(['corriger', 'retirer']), at: z.string() }).optional(),
+  /** #169: l'XP de ce signalement est deja verse (une annulation puis une nouvelle validation ne le verse pas deux fois). */
+  xpPaid: z.boolean().optional(),
+});
+
+/** #169: trace d'une correction ou d'un retrait (docs/REPORTFIX-design.md 6). `ancienTexte`: texte de cours, meme duree de vie que la fiche. */
+export const FixItemSchema = z.object({
+  PK: z.string(),
+  SK: z.string().startsWith('FIX#'),
+  docId: z.string(),
+  studentId: z.string(),
+  coursId: z.string(),
+  phraseId: z.string(),
+  action: z.enum(['corriger', 'retirer']),
+  ancienTexte: z.string().max(2000),
+  nouveauTexte: z.string().max(2000).optional(),
+  /** Phrase qui precedait (retrait): pour la remettre a sa place. */
+  apres: z.string().nullable().optional(),
+  /** Bloc et page de la phrase retiree (restauration a sa place). */
+  bloc: z.string().nullable().optional(),
+  page: z.number().int().optional(),
+  /** Annulation commencee (le texte est restaure; fiche et questions se rejouent). */
+  undoing: z.boolean().optional(),
+  revisionId: z.string(),
+  parSub: z.string(),
+  leIso: z.string(),
+  annuleLe: z.string().optional(),
+  annulePar: z.string().optional(),
+  /** Etat de la fiche avant (resume, paragraphes, rappel): recopie a l'annulation, sans appel de modele. */
+  fiche: z.object({ resume: z.string().optional(), body: z.array(z.unknown()).optional(), recall: z.array(z.unknown()).optional(), nbQuestions: z.number().optional() }).optional(),
 });
 
 /** Interface L2a -> L2b (une seule Lambda `verify-run`). Aucun texte dans l'etat Step Functions. */

@@ -113,7 +113,15 @@ export const API_FUNCTIONS = {
   'revise-create': 'reviseCreateHandler',
   'revise-get': 'reviseGetHandler',
   'revise-cancel': 'reviseCancelHandler',
+  // #169: le signalement valide corrige ou retire une phrase (parent seul). Fermes tant que REPORTFIX_ENABLED (contexte CDK `-c reportfix=true`) ET REVISE_ENABLED ne sont pas `true`.
+  'family-reports': 'familyReportsHandler',
+  'reports-get': 'reportsGetHandler',
+  'reports-proposal': 'reportsProposalHandler',
+  'reports-apply': 'reportsApplyHandler',
+  'reports-undo': 'reportsUndoHandler',
 } as const;
+/** #169: fonctions du signalement qui corrige ou retire une phrase (interrupteur REPORTFIX_ENABLED, ferme par defaut). */
+export const REPORTFIX_FUNCTIONS: string[] = ['family-reports', 'reports-get', 'reports-proposal', 'reports-apply', 'reports-undo'];
 /** Export de l'eleve (R1, design 3.6): la fonction de la route et la fonction de construction (asynchrone, 15 min). Exports de entry.ts: lot A. */
 export const EXPORT_FUNCTIONS = { 'me-export-archive': 'meExportArchiveHandler', 'student-export-build': 'studentExportBuildHandler' } as const;
 /** Fonction (et seule) qui recoit la couche `sharp`. */
@@ -397,10 +405,12 @@ export class PipelineStack extends Stack {
       'cours-api': coursReadRole,
       'cours-delete': coursRole,
       'revise-create': reviseStartRole, 'revise-cancel': reviseStartRole, 'revise-get': coursReadRole,
+      // #169: lecture et application avec les roles M1 (sans Bedrock ni S3); la proposition appelle le modele: pipeline-role (Bedrock inchange); l'annulation ecrit la fiche: role de la machine.
+      'family-reports': reviseStartRole, 'reports-get': reviseStartRole, 'reports-apply': reviseStartRole, 'reports-proposal': procRole, 'reports-undo': reviseRole,
     };
     // Delais propres: dossiers et suppression de cours (lots de 25, reprenable par un second DELETE) 30 s.
-    const apiTimeout: Partial<Record<keyof typeof API_FUNCTIONS, Duration>> = { 'folders-api': Duration.seconds(30), 'cours-api': Duration.seconds(30), 'cours-delete': Duration.seconds(30), 'revise-create': Duration.seconds(30) };
-    const apiFns = (Object.entries(API_FUNCTIONS) as [keyof typeof API_FUNCTIONS, string][]).map(([name, exp]) => mk(name, exp, apiRoleOf[name], { timeout: apiTimeout[name], ...(name === 'revise-create' ? { env: { QCM_STATE_MACHINE_ARN: reviseSmArn, REVISE_ENABLED: String(this.node.tryGetContext('revise')) === 'true' ? 'true' : 'false' } } : {}) }));
+    const apiTimeout: Partial<Record<keyof typeof API_FUNCTIONS, Duration>> = { 'folders-api': Duration.seconds(30), 'cours-api': Duration.seconds(30), 'cours-delete': Duration.seconds(30), 'revise-create': Duration.seconds(30), 'reports-apply': Duration.seconds(30), 'reports-proposal': Duration.seconds(30), 'reports-undo': Duration.seconds(30) };
+    const apiFns = (Object.entries(API_FUNCTIONS) as [keyof typeof API_FUNCTIONS, string][]).map(([name, exp]) => mk(name, exp, apiRoleOf[name], { timeout: apiTimeout[name], ...(name === 'revise-create' ? { env: { QCM_STATE_MACHINE_ARN: reviseSmArn, REVISE_ENABLED: String(this.node.tryGetContext('revise')) === 'true' ? 'true' : 'false' } } : {}), ...(REPORTFIX_FUNCTIONS.includes(name) ? { env: { ...(name === 'reports-apply' ? { QCM_STATE_MACHINE_ARN: reviseSmArn } : {}), REVISE_ENABLED: String(this.node.tryGetContext('revise')) === 'true' ? 'true' : 'false', REPORTFIX_ENABLED: String(this.node.tryGetContext('reportfix')) === 'true' ? 'true' : 'false' } } : {}) }));
     for (const f of apiFns) {
       f.addPermission('ApiGateway', { principal: new iam.ServicePrincipal('apigateway.amazonaws.com'), sourceArn: this.formatArn({ service: 'execute-api', resource: apiId, resourceName: '*/*' }) });
     }

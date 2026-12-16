@@ -1,4 +1,5 @@
 // Handlers HTTP des fiches (routes owner=pipeline): docs-read, docs-delete, docs-report. Assemble CLAIM# (L2a) et VERDICT# (L2b).
+import { checkOpenReports } from '../reportfix/reportfix.js';
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 import { DocUpdateRequestSchema, ReportRequestSchema } from '../../../shared/contract/generated/schemas.js';
 import { deleteDocTree } from '../../../shared/delete-tree.js';
@@ -121,7 +122,7 @@ export async function docsDelete(ctx: Ctx, event: APIGatewayProxyEventV2): Res {
     if (texts.length) await ctx.db.remove(texts);
   }
   // N6: le commentaire libre d'un signalement ne survit pas a sa fiche (les signalements sont sous la famille, avec le docId).
-  const reports = (await ctx.db.query(`FAMILY#${c.familyId}`, 'REPORT#')).filter((r) => r.docId === pathId(event, 'docId')).map((r) => ({ PK: r.PK, SK: r.SK }));
+  const reports = [...(await ctx.db.query(`FAMILY#${c.familyId}`, 'REPORT#')), ...(await ctx.db.query(`FAMILY#${c.familyId}`, 'FIX#'))].filter((r) => r.docId === pathId(event, 'docId')).map((r) => ({ PK: r.PK, SK: r.SK }));
   if (reports.length) await ctx.db.remove(reports);
   return noContent();
 }
@@ -135,6 +136,7 @@ export async function docsReport(ctx: Ctx, event: APIGatewayProxyEventV2): Res {
   const { claimId, comment } = parsed.data;
   if (claimId !== undefined && !/^[0-9]{2}$/.test(claimId)) return fail('requete_invalide', 'Affirmation inconnue');
   if (claimId !== undefined && !(await ctx.db.get(keys.claim(docId, Number(claimId))))) return fail('requete_invalide', 'Affirmation inconnue');
+  await checkOpenReports(ctx, c.familyId, docId, sid); // #169: 3 signalements ouverts au plus par eleve et par fiche (429 plafond_signalements)
   const reportId = ctx.newId();
   const item = SignalementItemSchema.parse({ ...keys.report(c.familyId, reportId), docId, studentId: sid, ...(claimId ? { claimId } : {}), commentaire: comment.trim(), statut: 'ouvert', createdAt: iso(ctx) });
   await ctx.db.put({ ...item, reporterRole: c.role });

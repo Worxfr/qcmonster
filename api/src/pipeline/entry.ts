@@ -21,6 +21,7 @@ import { guarded, json } from './http.js';
 import { dynamoDb, type PresignedPost, type ScanStore, type Sfn } from './ports.js';
 import { awaitConfirm, awaitUpload, expire, failJob, scanCheck, scanStart, transcribe, type WfInput } from './steps.js';
 import { reviseCancel } from '../revise/cancel.js';
+import { familyReports, reportsApply, reportsGet, reportsProposal, reportsUndo } from '../reportfix/reportfix.js';
 import { reviseCreate } from '../revise/create.js';
 import { reviseGet } from '../revise/get.js';
 import { revCommit, revExtract, revFail, revGenerate, revPrepare } from '../revise/machine.js';
@@ -113,7 +114,7 @@ function context(): Promise<Ctx> {
       // Bucket des figures (lot B: variable QCM_FIGURES_BUCKET, parametre SSM data/figuresBucket); `sharp` n'est charge que par l'etape cropFigures.
       figures: fig.bucket ? await s3Figures(fig.bucket, need('QCM_SCANS_BUCKET')) : disabledFigureStore(),
       crop: sharpCrop(),
-      cfg: { figuresEnabled: fig.enabled, figureBoxModel: process.env.FIGURE_BOX_MODEL === 'sonnet' ? 'sonnet' : 'haiku', reviseEnabled: process.env.REVISE_ENABLED === 'true' }, // M1 #90: ferme tant que la variable n'est pas `true`
+      cfg: { figuresEnabled: fig.enabled, figureBoxModel: process.env.FIGURE_BOX_MODEL === 'sonnet' ? 'sonnet' : 'haiku', reviseEnabled: process.env.REVISE_ENABLED === 'true', reportfixEnabled: process.env.REPORTFIX_ENABLED === 'true' }, // M1 #90: ferme tant que la variable n'est pas `true`
       models: { haiku: process.env.QCM_MODEL_HAIKU ?? '', sonnet: process.env.QCM_MODEL_SONNET ?? '' },
       port: await modelPortFromEnv(),
       costStore: costStoreFromDynamo(client, table),
@@ -180,6 +181,12 @@ export const failHandler = step((c, i: WfInput & { error?: { Error?: string } })
 export const reviseCreateHandler = http('revise-create', reviseCreate);
 export const reviseGetHandler = http('revise-get', reviseGet);
 export const reviseCancelHandler = http('revise-cancel', reviseCancel);
+// #169: le signalement valide corrige ou retire la phrase (parent seul; ferme tant que REPORTFIX_ENABLED n'est pas `true`).
+export const familyReportsHandler = http('family-reports', familyReports);
+export const reportsGetHandler = http('reports-get', reportsGet);
+export const reportsProposalHandler = http('reports-proposal', reportsProposal);
+export const reportsApplyHandler = http('reports-apply', reportsApply);
+export const reportsUndoHandler = http('reports-undo', reportsUndo);
 export const revPrepareHandler = step((c, i: unknown) => revPrepare(c, i));
 export const revExtractHandler = step((c, i: unknown) => revExtract(c, i));
 export const revGenerateHandler = step((c, i: unknown) => revGenerate(c, i));

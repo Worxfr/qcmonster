@@ -508,6 +508,33 @@ describe('reports-validate', () => {
     t3.store.failNextCommits(3);
     await rejects(validateReport(t3.deps, parentCtx, 'rep1', 'valide'), 409);
   });
+  it('#169: une correction appliquee se paie une fois, quand elle est terminee; on ne rejette pas un signalement corrige', async () => {
+    const t = testDeps();
+    await withReport(t, { studentId: SID, fix: { revisionId: 'rev1', action: 'corriger', at: 'x' } });
+    await t.store.commit([{ item: { ...keys.job(SID, 'rev1'), state: 'verification' }, when: 'any' }]);
+    await rejects(validateReport(t.deps, parentCtx, 'rep1', 'valide'), 409); // pas d'XP pour une correction qui n'a pas eu lieu
+    await rejects(validateReport(t.deps, parentCtx, 'rep1', 'rejete'), 409); // ni rejet pendant la correction
+    expect(await t.store.get(keys.profile(SID))).toBeUndefined();
+    await t.store.commit([{ item: { ...keys.job(SID, 'rev1'), state: 'termine' }, when: 'any' }]);
+    await rejects(validateReport(t.deps, parentCtx, 'rep1', 'rejete'), 409); // terminee: annuler d'abord
+    await validateReport(t.deps, parentCtx, 'rep1', 'valide');
+    expect(await t.store.get(keys.profile(SID))).toMatchObject({ xp: 15, validReports: 1 });
+    expect(await t.store.get(keys.report(FID, 'rep1'))).toMatchObject({ statut: 'valide', xpPaid: true });
+  });
+  it('#169: annulation puis nouvelle validation: l\'XP n\'est pas verse deux fois', async () => {
+    const t = testDeps();
+    await withReport(t, { studentId: SID, xpPaid: true });
+    await validateReport(t.deps, parentCtx, 'rep1', 'valide');
+    expect(((await t.store.get(keys.profile(SID)))?.xp as number | undefined) ?? 0).toBe(0);
+    expect(await t.store.get(keys.report(FID, 'rep1'))).toMatchObject({ statut: 'valide' });
+  });
+  it('#169: correction echouee: on peut rejeter, pas valider', async () => {
+    const t = testDeps();
+    await withReport(t, { studentId: SID, fix: { revisionId: 'rev1', action: 'retirer', at: 'x' } });
+    await t.store.commit([{ item: { ...keys.job(SID, 'rev1'), state: 'echec' }, when: 'any' }]);
+    await rejects(validateReport(t.deps, parentCtx, 'rep1', 'valide'), 409);
+    expect((await validateReport(t.deps, parentCtx, 'rep1', 'rejete')).status).toBe('rejete');
+  });
   it('signalement d\'une autre famille, ou illisible: 404', async () => {
     const t = testDeps();
     await withReport(t);

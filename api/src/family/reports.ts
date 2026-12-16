@@ -23,7 +23,15 @@ export async function validateReport(deps: Deps, ctx: ParentCtx, reportId: strin
   const view = (status: ReportView['status']): ReportView => ({ reportId, docId: parsed.data.docId, ...(parsed.data.claimId ? { claimId: parsed.data.claimId } : {}), status });
   if (parsed.data.statut !== 'ouvert') throw conflict('Signalement déjà traité');
 
+  // #169: une correction appliquee (`fix`) se termine avant le paiement; on ne rejette pas un signalement dont la correction est en place (annuler d'abord).
+  const fix = first.fix as { revisionId?: string } | undefined;
+  const fixJob = async (sid: string) => (fix?.revisionId ? deps.store.get(keys.job(sid, fix.revisionId)) : undefined);
   if (decision === 'rejete') {
+    if (fix?.revisionId) {
+      const sid0 = typeof first.studentId === 'string' ? first.studentId : '';
+      const j = sid0 ? await fixJob(sid0) : undefined;
+      if (!j || !['echec', 'rejete', 'expire'].includes(String(j.state))) throw conflict('Une correction est appliquée: annule-la d’abord');
+    }
     if (!(await deps.store.commit([{ item: { ...first, statut: 'rejete' }, when: first.v ?? 'any' }]))) throw conflict('Réessaie');
     return view('rejete');
   }
@@ -48,6 +56,10 @@ export async function validateReport(deps: Deps, ctx: ParentCtx, reportId: strin
     return view('valide');
   }
   const sid = owner;
+  if (fix?.revisionId) {
+    const j = await fixJob(sid);
+    if (!j || j.state !== 'termine') throw conflict('La correction n’est pas terminée'); // pas d'XP pour une correction qui n'a pas eu lieu
+  }
   const { st, result } = await mutate(
     deps,
     ctx.familyId,
@@ -55,9 +67,11 @@ export async function validateReport(deps: Deps, ctx: ParentCtx, reportId: strin
     async (s) => {
       const cur = await deps.store.get(key); // relu a chaque essai: deux validations simultanees ne paient qu'une fois
       if (!cur || cur.statut !== 'ouvert') throw conflict('Signalement déjà traité');
+      const extra = [{ item: { ...cur, statut: 'valide', xpPaid: true }, when: cur.v ?? ('any' as const) }];
+      if (cur.xpPaid === true) return { extra, result: { streakBonus: false, badges: [] as ReturnType<typeof awardBadges> } }; // #169: deja paye (annulation puis nouvelle validation)
       s.profile.validReports += 1;
       const c = credit(s, XP.report, subject);
-      return { extra: [{ item: { ...cur, statut: 'valide' }, when: cur.v ?? 'any' }], result: { streakBonus: c.streakBonus, badges: awardBadges(s) } };
+      return { extra, result: { streakBonus: c.streakBonus, badges: awardBadges(s) } };
     },
     () => conflict('Réessaie'),
   );

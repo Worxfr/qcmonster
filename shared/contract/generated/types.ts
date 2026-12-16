@@ -677,6 +677,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/family/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Le parent liste les signalements de sa famille (#169, handler family-reports). Aucun texte de cours dans la liste. Ferme (404) tant que REPORTFIX_ENABLED n'est pas actif. */
+        get: operations["listReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail d'un signalement pour le parent (#169, handler reports-get): la SEULE phrase signalee du cours (jamais le reste du texte), l'empreinte a renvoyer a l'application, la proposition deja calculee et ce que la correction retirera. */
+        get: operations["getReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/{id}/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Proposition du modele (#169, handler reports-proposal): corriger, retirer ou rien, a partir de la SEULE phrase et du commentaire (donnee, jamais consigne). Calculee une fois et mise en cache; 20 par famille et par jour (429 `plafond_propositions`). Si le modele est indisponible la reponse est `aucune` avec `erreur`, le parent edite a la main. */
+        post: operations["proposeReportFix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Le parent applique la correction ou le retrait apres apercu (#169, handler reports-apply). Lance une modification de cours (machine M1): la phrase est relue comme une phrase lue, les anciennes questions sont retirees. Le signalement reste `ouvert` jusqu'a `POST /reports/{id}/validate` (XP verses une fois, apres la fin). 202; l'etat se lit par `GET /reports/{id}` (`fix.state`). */
+        post: operations["applyReportFix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Le parent annule une correction terminee (#169, handler reports-undo): l'ancienne phrase, ses affirmations et ses questions sont restaurees sans appel de modele. Les XP deja gagnes sont gardes. 409 si la phrase a change depuis ou si le cours est verrouille. */
+        post: operations["undoReportFix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/family/export": {
         parameters: {
             query?: never;
@@ -1087,10 +1172,10 @@ export interface components {
     schemas: {
         Error: {
             /**
-             * @description S1 #34 (1.12.0): `titre_refuse` (400): le titre d'un partage contient une donnee personnelle ou un mot refuse (message neutre); `questions_non_partageables` (409): une question choisie n'est pas partageable; `plafond_partages` (429): 5 liens actifs par eleve, 10 par famille ou 10 creations par jour; `lien_indisponible` (404, routes publiques): reponse unique pour tout lien inutilisable. M1 #90 (1.11.0): `fiche_trop_revisee` (409): la fiche a epuise ses numeros de questions ou d'affirmations, la supprimer et rescanner; `plafond_revisions` (429): 1 modification par cours et par jour, 2 par eleve et par jour, ou plafond mensuel de cout atteint (0,50 EUR par eleve, 1,50 EUR par famille). E1 (1.9.0, tous 409 sauf mention): `matiere_non_prevue` (maths et physique seulement), `plafond_exercices` (5 par fiche, 1 generation par fiche et par jour, 5 par jour), `fiche_trop_courte` (moins de 2 affirmations verifiees), `pas_encore` (solution pas encore disponible), `trop_tot` (copie rendue moins de 60 s apres l'ouverture), `deja_en_cours` (une correction a la fois), `quota_copies` (40 pages par mois, `resetDate`), `plafond_copies` (3 corrections par exercice, 5 par jour), `copie_deja_rendue` (etat `echec` d'une copie dont une page a deja ete corrigee), `solution_vue` (copie sans points), `en_correction` (suppression refusee pendant la correction). `pseudo_refuse` (400, ajoute en 1.8.0): surnom refuse (forme, mot de la liste, donnee personnelle); message neutre, le mot n'est jamais nomme. `pseudo_pris` (409, ajoute en 1.8.0): surnom deja porte par un autre eleve de la famille. `aucune_question` (409, ajoute en 1.7.0): `POST /practice/session` sans aucune question disponible. `cours_plein` (409, ajoute en 1.6.0): le cours depasserait 30 pages ou 20 sections; un client ancien lit le statut HTTP. `indisponible` (503, ajoute en 1.5.1): erreur de stockage reessayable, l'etat n'a pas change (confirmation avec figures). `dossier_nom_pris` (409) et `dossiers_limite` (400) ajoutes en 1.3 pour les dossiers; un client 1.2 qui ne les connait pas lit le statut HTTP.
+             * @description #169 (1.14.0): `phrase_introuvable` (409): le signalement ne designe plus une phrase du cours; `phrase_modifiee` (409): la phrase a change depuis l'apercu; `modification_impossible` (409): refus de la modification de cours (premiere phrase d'une partie, partie vide, texte trop court); `plafond_signalements` (429): 3 signalements ouverts par eleve et par fiche; `plafond_propositions` (429): 20 propositions par famille et par jour. S1 #34 (1.12.0): `titre_refuse` (400): le titre d'un partage contient une donnee personnelle ou un mot refuse (message neutre); `questions_non_partageables` (409): une question choisie n'est pas partageable; `plafond_partages` (429): 5 liens actifs par eleve, 10 par famille ou 10 creations par jour; `lien_indisponible` (404, routes publiques): reponse unique pour tout lien inutilisable. M1 #90 (1.11.0): `fiche_trop_revisee` (409): la fiche a epuise ses numeros de questions ou d'affirmations, la supprimer et rescanner; `plafond_revisions` (429): 1 modification par cours et par jour, 2 par eleve et par jour, ou plafond mensuel de cout atteint (0,50 EUR par eleve, 1,50 EUR par famille). E1 (1.9.0, tous 409 sauf mention): `matiere_non_prevue` (maths et physique seulement), `plafond_exercices` (5 par fiche, 1 generation par fiche et par jour, 5 par jour), `fiche_trop_courte` (moins de 2 affirmations verifiees), `pas_encore` (solution pas encore disponible), `trop_tot` (copie rendue moins de 60 s apres l'ouverture), `deja_en_cours` (une correction a la fois), `quota_copies` (40 pages par mois, `resetDate`), `plafond_copies` (3 corrections par exercice, 5 par jour), `copie_deja_rendue` (etat `echec` d'une copie dont une page a deja ete corrigee), `solution_vue` (copie sans points), `en_correction` (suppression refusee pendant la correction). `pseudo_refuse` (400, ajoute en 1.8.0): surnom refuse (forme, mot de la liste, donnee personnelle); message neutre, le mot n'est jamais nomme. `pseudo_pris` (409, ajoute en 1.8.0): surnom deja porte par un autre eleve de la famille. `aucune_question` (409, ajoute en 1.7.0): `POST /practice/session` sans aucune question disponible. `cours_plein` (409, ajoute en 1.6.0): le cours depasserait 30 pages ou 20 sections; un client ancien lit le statut HTTP. `indisponible` (503, ajoute en 1.5.1): erreur de stockage reessayable, l'etat n'a pas change (confirmation avec figures). `dossier_nom_pris` (409) et `dossiers_limite` (400) ajoutes en 1.3 pour les dossiers; un client 1.2 qui ne les connait pas lit le statut HTTP.
              * @enum {string}
              */
-            code: "requete_invalide" | "interdit" | "introuvable" | "etat_invalide" | "quota_epuise" | "budget_epuise" | "dossier_nom_pris" | "dossiers_limite" | "indisponible" | "cours_plein" | "aucune_question" | "pseudo_refuse" | "pseudo_pris" | "matiere_non_prevue" | "plafond_exercices" | "fiche_trop_courte" | "pas_encore" | "trop_tot" | "deja_en_cours" | "quota_copies" | "plafond_copies" | "copie_deja_rendue" | "solution_vue" | "en_correction" | "fiche_trop_revisee" | "plafond_revisions" | "titre_refuse" | "questions_non_partageables" | "plafond_partages" | "lien_indisponible";
+            code: "requete_invalide" | "interdit" | "introuvable" | "etat_invalide" | "quota_epuise" | "budget_epuise" | "dossier_nom_pris" | "dossiers_limite" | "indisponible" | "cours_plein" | "aucune_question" | "pseudo_refuse" | "pseudo_pris" | "matiere_non_prevue" | "plafond_exercices" | "fiche_trop_courte" | "pas_encore" | "trop_tot" | "deja_en_cours" | "quota_copies" | "plafond_copies" | "copie_deja_rendue" | "solution_vue" | "en_correction" | "fiche_trop_revisee" | "plafond_revisions" | "titre_refuse" | "questions_non_partageables" | "plafond_partages" | "lien_indisponible" | "phrase_introuvable" | "phrase_modifiee" | "modification_impossible" | "plafond_signalements" | "plafond_propositions";
             message: string;
             /**
              * Format: date
@@ -1660,6 +1745,7 @@ export interface components {
             claimId?: string;
             /** @enum {string} */
             status: "ouvert" | "valide" | "rejete";
+            fix?: components["schemas"]["FixState"];
         };
         /** @description Jamais de cle de reponse dans une question (test L3/L4). */
         Question: {
@@ -2079,6 +2165,57 @@ export interface components {
             summary: string;
             claims: components["schemas"]["Claim"][];
             questions: components["schemas"]["ExportQuestion"][];
+        };
+        FixState: {
+            /** @enum {string} */
+            state: "en_cours" | "termine" | "echec";
+            /** @enum {string} */
+            action: "corriger" | "retirer";
+            errorCode?: string;
+        };
+        ReportItem: {
+            reportId: string;
+            docId: string;
+            docTitle?: string;
+            studentId?: string;
+            studentName?: string;
+            claimId?: string;
+            /** @description Texte libre de l'eleve: a afficher echappe, jamais interprete. */
+            comment: string;
+            /** @enum {string} */
+            status: "ouvert" | "valide" | "rejete";
+            createdAt: string;
+            /** @description Vrai si le signalement designe une phrase du cours que l'on peut corriger ou retirer. */
+            hasSentence: boolean;
+            /** @enum {string} */
+            reason?: "phrase_deja_traitee";
+            fix?: components["schemas"]["FixState"];
+        };
+        ReportProposal: {
+            /** @enum {string} */
+            action: "corriger" | "retirer" | "aucune";
+            texte?: string;
+            raison?: string;
+            /** @description indisponible, sortie_invalide, texte_refuse ...: la proposition n'a pas pu etre faite, le parent edite a la main. */
+            erreur?: string;
+        };
+        ReportDetail: components["schemas"]["ReportItem"] & {
+            sentence?: {
+                text: string;
+            };
+            /** @description Empreinte de la phrase vue: a renvoyer a `apply` (409 `phrase_modifiee` si elle a change). */
+            previewHash?: string;
+            proposal?: components["schemas"]["ReportProposal"];
+            impact?: {
+                questionsRemoved: number;
+            };
+        };
+        ReportApplyRequest: {
+            /** @enum {string} */
+            action: "corriger" | "retirer";
+            /** @description Obligatoire pour `corriger`. Controle (longueur, sur, sans balise ni URL) puis relu par la verification comme une phrase lue. */
+            text?: string;
+            previewHash: string;
         };
         ReportExport: {
             reportId: string;
@@ -4684,6 +4821,207 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listReports: {
+        parameters: {
+            query?: {
+                status?: "ouvert" | "valide" | "rejete";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signalements, du plus recent au plus ancien (100 au plus) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "reportId": "01JEXAMPLE0RPT0000000000AA",
+                     *           "docId": "01JEXAMPLE0DOC0000000000AA",
+                     *           "docTitle": "La photosynthese",
+                     *           "studentId": "01JEXAMPLE0STU0000000000AA",
+                     *           "studentName": "Lila",
+                     *           "claimId": "02",
+                     *           "comment": "Il manque un mot",
+                     *           "status": "ouvert",
+                     *           "createdAt": "2026-12-01T10:00:00Z",
+                     *           "hasSentence": true
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        items: components["schemas"]["ReportItem"][];
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signalement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "reportId": "01JEXAMPLE0RPT0000000000AA",
+                     *       "docId": "01JEXAMPLE0DOC0000000000AA",
+                     *       "comment": "Il manque un mot",
+                     *       "status": "ouvert",
+                     *       "createdAt": "2026-12-01T10:00:00Z",
+                     *       "hasSentence": true,
+                     *       "sentence": {
+                     *         "text": "Elle se deroule dans les chloroplastes."
+                     *       },
+                     *       "previewHash": "0123456789abcdef",
+                     *       "impact": {
+                     *         "questionsRemoved": 2
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    proposeReportFix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Proposition */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "proposal": {
+                     *         "action": "corriger",
+                     *         "texte": "Elle se deroule dans les chloroplastes des cellules vegetales vertes.",
+                     *         "raison": "Mot manquant"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        proposal: components["schemas"]["ReportProposal"];
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    applyReportFix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "action": "corriger",
+                 *       "text": "Elle se deroule dans les chloroplastes des cellules vegetales vertes.",
+                 *       "previewHash": "0123456789abcdef"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ReportApplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Correction lancee */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "reportId": "01JEXAMPLE0RPT0000000000AA",
+                     *       "status": "ouvert",
+                     *       "fix": {
+                     *         "state": "en_cours",
+                     *         "action": "corriger"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    undoReportFix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correction annulee */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "reportId": "01JEXAMPLE0RPT0000000000AA",
+                     *       "status": "ouvert"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     exportFamily: {
