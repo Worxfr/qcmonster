@@ -235,3 +235,37 @@ describe('notes de version (web/src/release-notes.json)', () => {
     }
   });
 });
+
+describe('notes de version: aucune fonction fermee n\'est annoncee', () => {
+  // Une note ne decrit que ce qui est reellement ouvert, en dev ET en prod. Un interrupteur du site (web/src/env.ts) absent des deux jobs de
+  // deploy.yml est ferme: ses mots-cles sont interdits dans les notes. Ouvrir la fonction (VITE_..._ENABLED: 'true' dans les deux jobs) la permet.
+  const CLOSABLE: Record<string, RegExp> = {
+    VITE_BUGREPORT_ENABLED: /signal|probl[eè]me|bug/i,
+    VITE_REPORTFIX_ENABLED: /signal|valid|corrig|retir|phrase/i,
+    VITE_SHARE_ENABLED: /partag/i,
+    VITE_REVISE_ENABLED: /modifi/i,
+  };
+  const deploy = readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
+  const jobs = [deploy.split('  deploy-dev:')[1].split('  deploy-prod:')[0], deploy.split('  deploy-prod:')[1]];
+  const open = (flag: string) => jobs.every((j) => new RegExp(`^\\s*${flag}: 'true'\\s*$`, 'm').test(j));
+  const notes = JSON.parse(readFileSync(join(ROOT, 'web/src/release-notes.json'), 'utf8')) as { releases: { version: string; eleves: string[]; parents: string[] }[] };
+  const closed = Object.entries(CLOSABLE).filter(([flag]) => !open(flag));
+
+  it('les interrupteurs connus sont bien lus dans deploy.yml (partage et modification ouverts, signalement et correction fermes)', () => {
+    expect(open('VITE_SHARE_ENABLED')).toBe(true);
+    expect(open('VITE_REVISE_ENABLED')).toBe(true);
+    expect(open('VITE_BUGREPORT_ENABLED')).toBe(false);
+    expect(open('VITE_REPORTFIX_ENABLED')).toBe(false);
+  });
+  it('aucune note ne cite une fonction fermee', () => {
+    const bad: string[] = [];
+    for (const r of notes.releases) for (const t of [...r.eleves, ...r.parents]) {
+      for (const [flag, words] of closed) if (words.test(t)) bad.push(`${r.version}: « ${t} » cite une fonction fermee (${flag})`);
+    }
+    expect(bad).toEqual([]);
+  });
+  it('le detecteur attrape bien une note qui annonce le signalement', () => {
+    expect(CLOSABLE.VITE_BUGREPORT_ENABLED.test('Dans ton profil, « Signaler un problème » nous prévient.')).toBe(true);
+    expect(CLOSABLE.VITE_REPORTFIX_ENABLED.test('Un signalement validé corrige la phrase.')).toBe(true);
+  });
+});
