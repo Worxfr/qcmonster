@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { MB, big, setOutSize, stubBrowser } from './resize-support';
 
 // F10: ajout de pages a un cours. API simulee par un routeur local.
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
@@ -38,7 +39,7 @@ beforeEach(() => {
     return json({ code: 'introuvable', message: 'Introuvable' }, 404);
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 async function open(hash: string) {
   sessionStorage.setItem('qcm.mockRole', 'eleve');
@@ -67,7 +68,7 @@ describe('ajout de pages (F10)', () => {
     routes['POST https://s3.example/*'] = () => new Response(null, { status: 204 });
     await open('#/scan/ajout/C1');
     expect(await screen.findByText(/Tes nouvelles pages seront ajoutées à la/)).toBeInTheDocument();
-    const input = await screen.findByLabelText('Prendre ou choisir des photos');
+    const input = await screen.findByLabelText('Choisir des photos dans la galerie');
     const f = (n: number) => new File(['x'], `p${n}.jpg`, { type: 'image/jpeg' });
     await userEvent.upload(input, [f(1), f(2), f(3)]);
     expect(await screen.findByText(/2 pages au maximum pour cet ajout/)).toBeInTheDocument();
@@ -80,7 +81,7 @@ describe('ajout de pages (F10)', () => {
     routes['GET /cours/C1'] = () => json(cours(4));
     routes['POST /scans'] = () => json({ code: 'etat_invalide', message: 'Un autre ajout est en cours pour ce cours' }, 409);
     await open('#/scan/ajout/C1');
-    await userEvent.upload(await screen.findByLabelText('Prendre ou choisir des photos'), [new File(['x'], 'a.jpg', { type: 'image/jpeg' })]);
+    await userEvent.upload(await screen.findByLabelText('Choisir des photos dans la galerie'), [new File(['x'], 'a.jpg', { type: 'image/jpeg' })]);
     await userEvent.click(screen.getByRole('button', { name: /Ajouter 1 page au cours/ }));
     expect(await screen.findByText('Un autre ajout est en cours pour ce cours')).toBeInTheDocument();
     routes['POST /scans'] = () => json({ code: 'cours_plein', message: 'Ce cours est complet' }, 409);
@@ -111,7 +112,7 @@ describe('ajout de pages (F10)', () => {
     let m = 0;
     routes['POST /scans'] = () => (m++ === 0 ? json({ code: 'erreur', message: 'Erreur 500' }, 500) : json({ jobId: 'J9', upload: { url: 'https://s3.example/0', fields: {} }, uploads: [{ page: 1, url: 'https://s3.example/0', fields: {} }], expiresAt: T0, pagesRemaining: 9 }, 201));
     routes['POST https://s3.example/*'] = () => new Response(null, { status: 204 });
-    await userEvent.upload(await screen.findByLabelText('Prendre ou choisir des photos'), [new File(['x'], 'a.jpg', { type: 'image/jpeg' })]);
+    await userEvent.upload(await screen.findByLabelText('Choisir des photos dans la galerie'), [new File(['x'], 'a.jpg', { type: 'image/jpeg' })]);
     await userEvent.click(screen.getByRole('button', { name: /Ajouter 1 page au cours/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
     await waitFor(() => expect(window.location.hash).toBe('#/job/J9'));
@@ -122,5 +123,94 @@ describe('ajout de pages (F10)', () => {
     routes['GET /jobs/J9/transcription'] = () => json({ jobId: 'J9', docType: 'cours', photoUrls: ['https://s3.example/p'], photoUrlsExpireAt: '2026-12-01T10:05:00Z', context: [{ id: 'p4-s9', text: 'Fin.' }], pages: [{ page: 5, sentences: [{ id: 'p5-s1', text: 'mot '.repeat(45) }] }] });
     await open('#/job/J9');
     expect(await screen.findByText(/tant que tu n'as pas touché/)).toBeInTheDocument();
+  });
+
+  it("l'écran Scanner propose l'appareil photo (capture) et la galerie (multiple), comme l'ajout de pages", async () => {
+    await open('#/scan');
+    const cam = (await screen.findByLabelText("Prendre une photo avec l'appareil")) as HTMLInputElement;
+    const gal = screen.getByLabelText('Choisir des photos dans la galerie') as HTMLInputElement;
+    expect(cam).toHaveAttribute('capture', 'environment');
+    expect(cam.multiple).toBe(false);
+    expect(cam.accept).toBe('image/jpeg,image/png');
+    expect(gal.multiple).toBe(true);
+    expect(gal).not.toHaveAttribute('capture');
+    // une photo prise s'ajoute, puis une autre: les pages s'accumulent
+    await userEvent.upload(cam, new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+    await userEvent.upload(cam, new File(['y'], 'b.jpg', { type: 'image/jpeg' }));
+    expect(await screen.findByRole('button', { name: 'Envoyer 2 pages' })).toBeInTheDocument();
+  });
+
+  it("l'ajout de pages à un cours a aussi les deux champs", async () => {
+    routes['GET /cours/C1'] = () => json(cours(4));
+    await open('#/scan/ajout/C1');
+    expect(await screen.findByLabelText("Prendre une photo avec l'appareil")).toHaveAttribute('capture', 'environment');
+    expect(screen.getByLabelText('Choisir des photos dans la galerie')).toHaveAttribute('multiple');
+  });
+
+  it('une photo d\'appareil de 6 Mo passe après réduction (appareil photo et galerie)', async () => {
+    stubBrowser(4000, 3000);
+    await open('#/scan');
+    await userEvent.upload(await screen.findByLabelText("Prendre une photo avec l'appareil"), big(6, 'gros.jpg'));
+    expect(await screen.findByRole('button', { name: 'Envoyer 1 page' })).toBeInTheDocument();
+    await userEvent.upload(screen.getByLabelText('Choisir des photos dans la galerie'), big(7, 'autre.jpg'));
+    expect(await screen.findByRole('button', { name: 'Envoyer 2 pages' })).toBeInTheDocument();
+    expect(screen.queryByText(/trop lourde/)).toBeNull();
+  });
+
+  it("l'ajout de pages réduit aussi les photos", async () => {
+    stubBrowser(4000, 3000);
+    routes['GET /cours/C1'] = () => json(cours(4));
+    await open('#/scan/ajout/C1');
+    await userEvent.upload(await screen.findByLabelText('Choisir des photos dans la galerie'), big(6, 'gros.jpg'));
+    expect(await screen.findByRole('button', { name: /Ajouter 1 page au cours/ })).toBeInTheDocument();
+  });
+
+  it('si la réduction est impossible, le contrôle des 5 Mo s\'applique comme avant', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => { throw new Error('non'); }));
+    await open('#/scan');
+    await userEvent.upload(await screen.findByLabelText('Choisir des photos dans la galerie'), big(6, 'gros.jpg'));
+    expect(await screen.findByText(/« gros.jpg » est trop lourde \(5 Mo au maximum\)/)).toBeInTheDocument();
+  });
+
+  it('une photo qui reste au-dessus de 5 Mo après réduction est refusée', async () => {
+    stubBrowser(4000, 3000);
+    setOutSize(5.5 * MB);
+    await open('#/scan');
+    await userEvent.upload(await screen.findByLabelText('Choisir des photos dans la galerie'), big(9, 'enorme.jpg'));
+    expect(await screen.findByText(/« enorme.jpg » est trop lourde/)).toBeInTheDocument();
+    setOutSize(800 * 1024);
+  });
+
+  it("pendant la réduction: message annoncé, champs désactivés; tout revient ensuite", async () => {
+    stubBrowser(4000, 3000);
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const real = vi.mocked(createImageBitmap).getMockImplementation()!;
+    vi.stubGlobal('createImageBitmap', vi.fn(async (...a: unknown[]) => { await gate; return (real as (...x: unknown[]) => unknown)(...a); }));
+    await open('#/scan');
+    const cam = await screen.findByLabelText("Prendre une photo avec l'appareil");
+    const gal = screen.getByLabelText('Choisir des photos dans la galerie');
+    const up = userEvent.upload(cam, big(6, 'gros.jpg'));
+    const msg = await screen.findByText('Préparation des photos…');
+    expect(msg.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(cam).toBeDisabled();
+    expect(gal).toBeDisabled();
+    release();
+    await up;
+    expect(await screen.findByRole('button', { name: 'Envoyer 1 page' })).toBeEnabled();
+    expect(screen.queryByText('Préparation des photos…')).toBeNull();
+    expect(cam).toBeEnabled();
+    expect(gal).toBeEnabled();
+  });
+
+  it("si la réduction échoue, le message disparaît et les champs sont rétablis", async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => { throw new Error('non'); }));
+    await open('#/scan');
+    const cam = await screen.findByLabelText("Prendre une photo avec l'appareil");
+    await userEvent.upload(cam, big(6, 'gros.jpg'));
+    expect(await screen.findByText(/trop lourde/)).toBeInTheDocument();
+    expect(screen.queryByText('Préparation des photos…')).toBeNull();
+    expect(cam).toBeEnabled();
+    expect(screen.getByLabelText('Choisir des photos dans la galerie')).toBeEnabled();
   });
 });

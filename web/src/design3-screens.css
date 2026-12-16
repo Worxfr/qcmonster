@@ -312,3 +312,17 @@ h1, h2 { text-wrap: balance; }
 .hero-level { flex-wrap: wrap; gap: .1rem .5rem; align-items: baseline; }
 .hero-level > * { white-space: nowrap; }
 .hero-stage { display: inline-flex; align-items: center; gap: .25rem; margin: .4rem 0 0; padding: .1rem .7rem; border-radius: 999px; background: rgba(255, 255, 255, .16); color: #fff; font-weight: 900; font-size: .85rem; }
+
+/* Scanner: « Prendre une photo » (principal) et « Choisir dans la galerie » (secondaire) */
+.scan-btns { display: grid; gap: .5rem; margin: .4rem 0; }
+.scan-card-main .scan-btns .file-btn { margin: 0; }
+.scan-card-main .scan-btns .scan-camera { background: var(--brand); color: #fff; border: 0; box-shadow: 0 5px 0 var(--brand-dark); }
+.scan-card-main .scan-btns .scan-camera:hover { background: var(--brand); }
+.scan-card-main .scan-btns .scan-gallery { min-height: 56px; flex-direction: row; border-radius: 18px; border: 2px solid #9b83ee; background: #fff; font-size: 1rem; }
+@media (min-width: 720px) { .scan-btns { grid-template-columns: 2fr 1fr; align-items: stretch; } }
+
+/* Scanner: réduction des photos en cours */
+.scan-preparing { display: flex; align-items: center; gap: .6rem; margin: .4rem 0; padding: .7rem 1rem; border-radius: 16px; background: var(--brand-soft); color: var(--brand-dark); font-weight: 800; }
+.scan-spinner { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid #cbbcf7; border-top-color: var(--brand); }
+@media (prefers-reduced-motion: no-preference) { .scan-spinner { animation: scan-spin .8s linear infinite; } }
+@keyframes scan-spin { to { transform: rotate(360deg); } }

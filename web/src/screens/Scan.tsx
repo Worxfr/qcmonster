@@ -9,6 +9,7 @@ import { errMsg, useLoad } from '../hooks';
 import { plural, subjectLabel } from '../labels';
 import { go } from '../router';
 import { MyScans } from './MyScans';
+import { shrinkPhoto } from '../resize';
 
 export const MAX_PAGES = 10;
 /** Un cours tient 30 pages et 20 sections au plus (contrat 1.6). */
@@ -56,6 +57,7 @@ function ScanForm({ coursId, cours }: { coursId?: string; cours?: { pages: numbe
   const [error, setError] = useState<string | null>(null);
   const [folderId, setFolderId] = useState('');
   const [sent, setSent] = useState<number | null>(null);
+  const [preparing, setPreparing] = useState(false); // réduction des photos en cours
   const [retry, setRetry] = useState(false); // erreur reseau ou serveur: un nouvel essai peut reussir
   const { folders, add } = useFolders();
   const urls = useRef<string[]>([]);
@@ -65,15 +67,29 @@ function ScanForm({ coursId, cours }: { coursId?: string; cours?: { pages: numbe
   const busy = sent !== null;
   const tooMany = left !== undefined && pages.length > left;
 
-  function pick(e: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? []);
+  const pagesRef = useRef<Page[]>([]);
+  pagesRef.current = pages;
+
+  async function pick(e: ChangeEvent<HTMLInputElement>) {
+    const chosen = Array.from(e.target.files ?? []);
     e.target.value = '';
+    // Réduction avant le contrôle des 5 Mo (seulement pour les JPEG et PNG; le reste est refusé comme avant).
+    setPreparing(true);
+    let files: File[];
+    try {
+      files = await Promise.all(chosen.map((f) => (TYPES.includes(f.type) ? shrinkPhoto(f, MAX_BYTES) : f)));
+    } catch {
+      files = chosen; // shrinkPhoto ne lève pas; au cas où, les contrôles habituels s'appliquent
+    } finally {
+      setPreparing(false);
+    }
+    const have = pagesRef.current.length;
     const msgs: string[] = [];
     const ok: Page[] = [];
     for (const f of files) {
       if (!TYPES.includes(f.type)) msgs.push(`« ${f.name} » n'est pas une photo JPEG ou PNG.`);
       else if (f.size > MAX_BYTES) msgs.push(`« ${f.name} » est trop lourde (5 Mo au maximum).`);
-      else if (pages.length + ok.length >= maxPages) {
+      else if (have + ok.length >= maxPages) {
         if (!msgs.some((m) => m.includes('au maximum'))) msgs.push(`${maxPages} ${plural(maxPages, 'page', 'pages')} au maximum${cours ? ' pour cet ajout' : ''} : les photos en trop n'ont pas été ajoutées.`);
       } else {
         const url = URL.createObjectURL(f);
@@ -83,7 +99,10 @@ function ScanForm({ coursId, cours }: { coursId?: string; cours?: { pages: numbe
     }
     setMessages(msgs);
     setError(null);
-    if (ok.length) setPages((p) => [...p, ...ok]);
+    if (ok.length) {
+      pagesRef.current = [...pagesRef.current, ...ok];
+      setPages((p) => [...p, ...ok]);
+    }
   }
 
   const move = (i: number, d: number) => setPages((p) => {
@@ -156,10 +175,22 @@ function ScanForm({ coursId, cours }: { coursId?: string; cours?: { pages: numbe
           {pages.length > 0 ? `${pages.length} ${plural(pages.length, 'page', 'pages')}, il` : 'Il'} te reste {left} {plural(left, 'page', 'pages')} ce mois-ci
         </p>
       )}
-      {!full && <label className="btn btn-big file-btn">
-        {pages.length ? <><Icon name="plus" size={22} /> Ajouter une page</> : <><Icon name="scan" size={24} /> Prendre ou choisir des photos</>}
-        <input type="file" multiple accept="image/jpeg,image/png" onChange={pick} disabled={busy || pages.length >= maxPages} aria-label={pages.length ? 'Ajouter une page' : 'Prendre ou choisir des photos'} />
-      </label>}
+      {!full && (
+        <div className="scan-btns">
+          {/* Deux champs: avec capture, Android ouvre l'appareil photo; sans, il n'ouvre que le sélecteur de photos (Android 14+). */}
+          <label className="btn btn-big file-btn scan-camera">
+            {pages.length ? <><Icon name="scan" size={22} /> Photo de la page suivante</> : <><Icon name="scan" size={24} /> Prendre une photo</>}
+            <input type="file" accept="image/jpeg,image/png" capture="environment" onChange={pick} disabled={busy || preparing || pages.length >= maxPages} aria-label="Prendre une photo avec l'appareil" />
+          </label>
+          <label className="btn btn-ghost file-btn scan-gallery">
+            <Icon name="image" size={20} /> Choisir dans la galerie
+            <input type="file" multiple accept="image/jpeg,image/png" onChange={pick} disabled={busy || preparing || pages.length >= maxPages} aria-label="Choisir des photos dans la galerie" />
+          </label>
+        </div>
+      )}
+      <div role="status" aria-live="polite">
+        {preparing && <p className="scan-preparing"><span className="scan-spinner" aria-hidden="true" />Préparation des photos…</p>}
+      </div>
       {messages.map((m) => <p key={m} role="alert" className="error">{m}</p>)}
 
       {pages.length > 0 && (
@@ -185,7 +216,7 @@ function ScanForm({ coursId, cours }: { coursId?: string; cours?: { pages: numbe
               <Bar pct={Math.round(((sent ?? 0) / pages.length) * 100)} label="Envoi des pages" />
             </div>
           )}
-          <button type="button" className="btn btn-big" onClick={send} disabled={busy || tooMany} aria-busy={busy}>
+          <button type="button" className="btn btn-big" onClick={send} disabled={busy || preparing || tooMany} aria-busy={busy}>
             {busy ? 'Envoi en cours…' : cours ? `Ajouter ${pages.length} ${plural(pages.length, 'page', 'pages')} au cours` : `Envoyer ${pages.length} ${plural(pages.length, 'page', 'pages')}`}
           </button>
         </>

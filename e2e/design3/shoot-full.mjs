@@ -217,7 +217,7 @@ for (const [size, vp] of SIZES) {
   await step('scan', async () => {
     await p.goto(WEB + '/#/scan'); await snap(p, '60-scan');
     const files = await photos(p, 3);
-    await p.locator('input[type=file]').setInputFiles(files);
+    await p.locator('input[type=file][multiple]').setInputFiles(files);
     await p.waitForTimeout(500); await snap(p, '61-scan-photos');
     await post('/__test/suggest', { on: true });
     await p.getByRole('button', { name: /^Envoyer 3 pages?$/ }).click();
@@ -251,7 +251,7 @@ for (const [size, vp] of SIZES) {
   });
   await step('annule', async () => {
     await p.goto(WEB + '/#/scan');
-    const files = await photos(p, 1); await p.locator('input[type=file]').setInputFiles(files);
+    const files = await photos(p, 1); await p.locator('input[type=file][multiple]').setInputFiles(files);
     await p.getByRole('button', { name: /^Envoyer 1 page$/ }).click(); await p.waitForURL(/#\/job\//);
     await p.waitForSelector("text=Vérifie ce que j'ai lu", { timeout: 30000 });
     await p.getByRole('button', { name: 'Annuler et récupérer mes pages' }).click();
