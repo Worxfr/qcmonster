@@ -1,6 +1,8 @@
 import { Fragment, type ReactNode } from 'react';
 import policy from '../../../docs/legal/politique-confidentialite.md?raw';
-import { Card } from '../components/ui';
+import { Icon } from '../components/Icon';
+import { Logo } from '../components/Logo';
+import { PageHead } from '../components/ui';
 
 /** Texte légal unique: le fichier docs/legal est la source, cette page l'affiche (rendu minimal, sans HTML brut ni dépendance). */
 const inline = (t: string): ReactNode[] =>
@@ -40,12 +42,16 @@ export function renderPolicy(md: string): ReactNode[] {
 /** Page publique (#/politique): lisible sans être connecté, par le parent comme par l'élève. */
 export function Policy() {
   return (
-    <main className="page" id="contenu">
-      <Card title="Politique de confidentialité">
-        {renderPolicy(policy)}
-        <p><a className="btn btn-small" href="#/">Retour</a></p>
-      </Card>
-    </main>
+    <>
+      <header className="top"><Logo /><a className="link" href="#/">Retour</a></header>
+      <main className="page policy-page" id="contenu">
+        <PageHead icon="shield" title="Politique de confidentialité" sub="Ce que QCMonster garde, pourquoi, et comment tout effacer." tone="ok" />
+        <section className="card policy-text" aria-label="Texte de la politique">
+          {renderPolicy(policy)}
+          <p><a className="btn" href="#/"><Icon name="back" size={18} /> Retour</a></p>
+        </section>
+      </main>
+    </>
   );
 }
 

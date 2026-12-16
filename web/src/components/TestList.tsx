@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from './Icon';
 import { ErrorBox, Loading } from './ui';
 import { errMsg } from '../hooks';
 import { fmtShort, groupByYear, modeLabel, toneOf, yearLabel } from '../history';
@@ -78,7 +79,7 @@ export function TestList({ load, href, empty }: { load: (q: TestQuery) => Promis
       )}
       <ErrorBox message={error} />
       {state === 'loading' && <Loading />}
-      {state === 'ready' && !error && items.length === 0 && <p className="empty-tests">{empty}</p>}
+      {state === 'ready' && !error && items.length === 0 && <p className="empty-tests"><Icon name="tests" size={28} /> {empty}</p>}
       {groupByYear(items).map((g) => (
         <section key={g.year} aria-labelledby={`y-${g.year}`}>
           <h3 id={`y-${g.year}`} className="year-title">{yearLabel(g.year)} <span className="muted">· {g.items.length}{next && !year ? '+' : ''} {plural(g.items.length, 'test', 'tests')}</span></h3>
@@ -99,7 +100,7 @@ export function TestList({ load, href, empty }: { load: (q: TestQuery) => Promis
                       {t.status === 'incomplet' && <span className="pill pill-warn">Pas fini : {t.answered} sur {t.total}</span>}
                     </span>
                   </span>
-                  <span className="chev" aria-hidden="true">›</span>
+                  <Icon name="next" size={22} className="chev" />
                 </a>
               </li>
             ))}

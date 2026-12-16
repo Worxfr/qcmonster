@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '../api';
 import { getGroups, signOut } from '../auth';
+import { Icon } from '../components/Icon';
+import { Logo } from '../components/Logo';
 import { Mascot } from '../components/Mascot';
 import { Card, ErrorBox, Loading } from '../components/ui';
 import { errMsg } from '../hooks';
@@ -57,7 +59,7 @@ export function Admin() {
   return (
     <>
       <header className="top">
-        <span className="logo">QCMonster</span>
+        <Logo />
         <button className="link" onClick={signOut}>Déconnexion</button>
       </header>
       <main id="contenu" className="page" tabIndex={-1}>
@@ -71,7 +73,7 @@ export function Admin() {
         ) : (
           <>
             <Card title="Invitations">
-              <Mascot stage={2} size={96} label={false} />
+              <Mascot stage={2} size={110} label={false} mood="content" decorative />
               <p className="lead">Invite un parent : génère un code et transmets-le-lui.</p>
               <button className="btn btn-big" onClick={generate} disabled={busy}>{busy ? 'Génération…' : 'Générer un code'}</button>
               <ErrorBox message={error} />
@@ -79,14 +81,14 @@ export function Admin() {
             {created && (
               <Card title="Ton code d'invitation">
                 <p className="invite-code" data-testid="invite-code">{created.code}</p>
-                <button className="btn" onClick={copy}>{copied ? 'Copié ✔' : 'Copier le code'}</button>
+                <button className="btn" onClick={copy}><Icon name={copied ? 'check' : 'copy'} size={18} /> {copied ? 'Copié' : 'Copier le code'}</button>
                 <p role="status" className="muted">
                   Ce code ne peut servir qu'une seule fois et ne sera plus affiché ensuite : copie-le maintenant. Il est utilisé dès que le parent envoie son inscription.
                 </p>
                 <p className="muted">Il te reste {created.remainingToday} code{created.remainingToday > 1 ? 's' : ''} aujourd'hui.</p>
               </Card>
             )}
-            <a className="link" href="#/">Retour à l'accueil</a>
+            <a className="back" href="#/"><Icon name="back" size={18} />Retour à l'accueil</a>
           </>
         )}
       </main>

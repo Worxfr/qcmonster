@@ -3,7 +3,17 @@ import { createRoot } from 'react-dom/client';
 import { UpdateBanner } from './components/UpdateBanner';
 import { SHARE_ENABLED } from './env';
 import { dropShareFragment, isSharePath } from './share';
+import '@fontsource/nunito/latin-600.css';
+import '@fontsource/nunito/latin-700.css';
+import '@fontsource/nunito/latin-800.css';
+import '@fontsource/nunito/latin-900.css';
 import './style.css';
+import './screens/confirm/confirm.css';
+import './screens/exo.css';
+import './screens/share.css';
+import './design3.css';
+import './design3-screens.css';
+import './design3-fixes.css';
 
 // Page publique d'un QCM partage (/p#t=...): rendue SANS charger App ni auth.ts (aucun appel Cognito, aucun /me). Fermee par defaut.
 async function start() {

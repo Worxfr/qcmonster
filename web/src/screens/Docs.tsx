@@ -1,8 +1,10 @@
+import { Icon } from '../components/Icon';
+import { SubjectArt } from '../components/Mascot';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, api } from '../api';
 import { ExportMine } from '../components/ExportMine';
 import { FolderSelect } from '../components/FolderSelect';
-import { Card, ErrorBox, Loading } from '../components/ui';
+import { Card, ErrorBox, Loading, PageHead } from '../components/ui';
 import { errMsg } from '../hooks';
 import { fmtDay, plural, stageLabel, subjectClass, subjectLabel } from '../labels';
 import { go, useRoute } from '../router';
@@ -124,7 +126,8 @@ export function Docs({ studentId, pseudo }: { studentId?: string; pseudo?: strin
 
   return (
     <>
-      <Card title={readOnly ? `Les cours de ${pseudo ?? 'l\'élève'}` : 'Mes cours'}>
+      <PageHead icon="courses" title={readOnly ? `Les cours de ${pseudo ?? 'l\'élève'}` : 'Mes cours'} />
+      <Card>
         {readOnly && <p className="muted">Tu vois les cours en lecture seule: ni le texte, ni les photos.</p>}
         {gone && !params.folderId && <p className="notice" role="status">Ce dossier n'existe plus. Voici tous tes cours.</p>}
         {!readOnly && params.folderId && params.folderId !== 'none' && folders.some((f) => f.folderId === params.folderId) && (
@@ -136,7 +139,7 @@ export function Docs({ studentId, pseudo }: { studentId?: string; pseudo?: strin
             <button type="button" className={`btn btn-small${selecting ? '' : ' btn-ghost'}`} aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setPicked(new Set()); }}>
               {selecting ? 'Terminer' : 'Choisir des cours'}
             </button>
-            <a className="btn btn-small btn-ghost" href="#/folders">📁 Mes dossiers</a>
+            <a className="btn btn-small btn-ghost" href="#/folders"><Icon name="folder" size={18} /> Mes dossiers</a>
           </div>
         )}
       </Card>
@@ -195,7 +198,7 @@ function FolderHead({ folder, onChanged, onDeleted }: { folder: Folder; onChange
   }
   return (
     <div className="folder-head">
-      <p className="folder-head-title"><a className="link" href="#/folders">‹ Mes dossiers</a></p>
+      <p className="folder-head-title"><a className="back" href="#/folders"><Icon name="back" size={18} />Mes dossiers</a></p>
       {mode === 'rename' ? (
         <form className="btn-row" onSubmit={(e) => { e.preventDefault(); void run(() => api.renameFolder(folder.folderId, draft.trim()), onChanged); }}>
           <input aria-label="Nouveau nom du dossier" autoFocus value={draft} maxLength={60} onChange={(e) => setDraft(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
@@ -204,7 +207,7 @@ function FolderHead({ folder, onChanged, onDeleted }: { folder: Folder; onChange
         </form>
       ) : (
         <div className="folder-head-row">
-          <h2 className="folder-head-name"><span aria-hidden="true">📁</span> {folder.name}</h2>
+          <h2 className="folder-head-name"><Icon name="folderOpen" size={22} /> {folder.name}</h2>
           <div className="btn-row">
             <button type="button" className="btn btn-small" disabled={folder.scanCount === 0} onClick={() => go(`/entrainement?folderId=${encodeURIComponent(folder.folderId)}`)}>{trainLabel(folder.scanCount)}</button>
             <button ref={renameBtn} type="button" className="btn btn-small btn-ghost" onClick={() => { setDraft(folder.name); setMode('rename'); }}>Renommer le dossier</button>
@@ -237,7 +240,7 @@ function Toolbar({ params, setParams, list, folders, filtered }: { params: Param
           </select>
         </label>
         <button type="button" className={`btn btn-small${filtered ? '' : ' btn-ghost'}`} aria-expanded={open} aria-controls="filters" onClick={() => setOpen(!open)}>
-          Filtres{filtered ? ' •' : ''}
+          Filtres{filtered ? ' (actifs)' : ''}
         </button>
       </div>
       {open && (
@@ -269,19 +272,19 @@ function Toolbar({ params, setParams, list, folders, filtered }: { params: Param
 }
 
 function Empty({ filtered, folder, readOnly, clear }: { filtered: boolean; folder: boolean; readOnly: boolean; clear: () => void }) {
-  if (folder && !filtered) return <Card><p className="empty">📂 Ce dossier est vide.</p></Card>;
+  if (folder && !filtered) return <Card><p className="empty"><Icon name="folderOpen" size={28} /> Ce dossier est vide.</p></Card>;
   if (filtered) {
     return (
       <Card>
-        <p className="empty">🔍 Aucun cours ne correspond.</p>
+        <p className="empty"><Icon name="search" size={28} /> Aucun cours ne correspond.</p>
         <button type="button" className="btn" onClick={clear}>Effacer les filtres</button>
       </Card>
     );
   }
   return (
     <Card>
-      <p className="empty">📚 {readOnly ? 'Aucun cours pour le moment.' : 'Scanne ton premier cours !'}</p>
-      {!readOnly && <button type="button" className="btn btn-big" onClick={() => go('/scan')}>📷 Scanner un cours</button>}
+      <p className="empty"><Icon name="courses" size={28} /> {readOnly ? 'Aucun cours pour le moment.' : 'Scanne ton premier cours !'}</p>
+      {!readOnly && <button type="button" className="btn btn-big" onClick={() => go('/scan')}><Icon name="scan" size={22} /> Scanner un cours</button>}
     </Card>
   );
 }
@@ -310,7 +313,7 @@ function ChildRunning({ studentId }: { studentId: string }) {
   if (!items.length) return null;
   return (
     <section className="card running" aria-label="Scans en cours de l'élève">
-      <h2>⏳ Scans en cours</h2>
+      <h2><Icon name="hourglass" size={20} /> Scans en cours</h2>
       <ul className="list">
         {items.map((s) => (
           <li key={s.scanId} className="run-row">
@@ -357,10 +360,10 @@ function Groups({ items, sort, selecting, picked, toggle, startSelect, readOnly,
       {rows(items, sort).map((r) => {
         if (r.kind === 'head') return <li key={r.key} className={`grp-head l${r.level}`} role="presentation"><h3>{r.text}</h3></li>;
         if (r.kind === 'group') {
-          const inner = <><span aria-hidden="true">🗂️</span> Cours du {fmtDay(r.date)}, {r.count} fiches</>;
+          const inner = <><Icon name="folderOpen" size={18} /> Cours du {fmtDay(r.date)}, {r.count} fiches</>;
           return (
             <li key={r.key} className="scan-group" role="presentation">
-              {r.coursId && !readOnly ? <a href={`#/cours/${encodeURIComponent(r.coursId)}`}>{inner} <span aria-hidden="true">›</span></a> : <span>{inner}</span>}
+              {r.coursId && !readOnly ? <a href={`#/cours/${encodeURIComponent(r.coursId)}`}>{inner} <Icon name="next" size={16} /></a> : <span>{inner}</span>}
             </li>
           );
         }
@@ -383,6 +386,7 @@ function ScanCard({ s, selecting, picked, toggle, startSelect, readOnly, folder,
   };
   const body = (
     <>
+      <SubjectArt subject={s.subject} size={56} />
       <span className="grow">
         <strong className="scan-title">{title}</strong>
         <span className="scan-meta">
@@ -391,15 +395,15 @@ function ScanCard({ s, selecting, picked, toggle, startSelect, readOnly, folder,
         </span>
         <span className="muted scan-sub">
           {s.pages} {plural(s.pages, 'page', 'pages')} · {fmtDay(s.createdAt)}
-          {folder && <> · <span aria-label="dossier">📁 {folder}</span></>}
+          {folder && <> · <span aria-label="dossier"><Icon name="folder" size={14} /> {folder}</span></>}
           {grouped && s.sectionIndex !== undefined && <> · fiche {s.sectionIndex + 1} sur {s.sectionCount}</>}
         </span>
       </span>
-      {!selecting && target && <span aria-hidden="true" className="chev">›</span>}
+      {!selecting && target && <Icon name="next" size={22} className="chev" />}
     </>
   );
   return (
-    <li className={`scan-card${picked ? ' picked' : ''}${grouped ? ' in-group' : ''}`}>
+    <li className={`scan-card th-${s.subject ?? 'autre'}${picked ? ' picked' : ''}${grouped ? ' in-group' : ''}`}>
       {selecting && !readOnly && (
         <label className="pick-hit">
           <input type="checkbox" className="pick" checked={picked} disabled={!canPick} onChange={() => canPick && toggle(s.docId!)} aria-label={`Choisir ${title}`} />
@@ -474,10 +478,10 @@ function SelectionBar({ chosen, all, pickAll, folders, onCreated, onDone, setErr
       )}
       {!panel && (
         <div className="btn-row">
-          <button type="button" className="btn btn-small" disabled={!n || n > 10} onClick={() => go(`/entrainement?docIds=${chosen.map((s) => encodeURIComponent(s.docId!)).join(',')}`)}>🎮 S'entraîner sur {n > 1 ? `ces ${n} fiches` : 'cette fiche'}</button>
-          <button type="button" className="btn btn-small" disabled={!n} onClick={() => setPanel('move')}>📁 Ranger dans un dossier</button>
+          <button type="button" className="btn btn-small" disabled={!n || n > 10} onClick={() => go(`/entrainement?docIds=${chosen.map((s) => encodeURIComponent(s.docId!)).join(',')}`)}><Icon name="play" size={18} /> S'entraîner sur {n > 1 ? `ces ${n} fiches` : 'cette fiche'}</button>
+          <button type="button" className="btn btn-small" disabled={!n} onClick={() => setPanel('move')}><Icon name="folder" size={18} /> Ranger dans un dossier</button>
           <button type="button" className="btn btn-small btn-ghost" disabled={!inFolders.length || busy} onClick={out}>Sortir du dossier</button>
-          <button type="button" className="btn btn-small btn-ghost" disabled={!n} onClick={() => setPanel('delete')}>🗑 Supprimer</button>
+          <button type="button" className="btn btn-small btn-ghost" disabled={!n} onClick={() => setPanel('delete')}><Icon name="trash" size={16} /> Supprimer</button>
         </div>
       )}
     </div>

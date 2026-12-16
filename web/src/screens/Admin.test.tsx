@@ -38,7 +38,7 @@ describe('page Invitations (#/admin)', () => {
     expect(calls[0].url).toMatch(/\/admin\/invitations$/);
     await user.click(screen.getByRole('button', { name: 'Copier le code' }));
     expect(writeText).toHaveBeenCalledWith(CODE);
-    expect(await screen.findByRole('button', { name: 'Copié ✔' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Copié' })).toBeInTheDocument();
     const res = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
     expect(res.violations).toEqual([]);
     // Le code n'est jamais conserve dans le navigateur.

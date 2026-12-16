@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../api';
 import type { ExportArchive } from '../types';
@@ -55,7 +56,7 @@ export function ExportMine({ pollMs = POLL_MS }: { pollMs?: number }) {
         {phase === 'ready' && archive && (
           <div className="soft archive-ready" role="status">
             <p><strong>Ton archive est prête</strong> ({size(archive.sizeBytes)}{archive.courses !== undefined ? `, ${archive.courses} cours` : ''}{archive.figures ? `, ${archive.figures} images` : ''}).</p>
-            <p><a className="btn" href={archive.url} rel="noopener noreferrer" download>⬇ Télécharger l'archive</a></p>
+            <p><a className="btn" href={archive.url} rel="noopener noreferrer" download><Icon name="download" size={18} /> Télécharger l'archive</a></p>
             <p className="muted">Le lien est valable 10 minutes. Passé ce délai, demande-la de nouveau.</p>
             {archive.truncated && <p className="notice">Pour rester sous la taille maximale, les images des cours les plus anciens ne sont pas dans l'archive. Leur texte y est en entier.</p>}
           </div>

@@ -1,7 +1,8 @@
+import { AuthShell } from '../components/AuthShell';
 import { useState } from 'react';
 import { api } from '../api';
 import { signOut } from '../auth';
-import { Mascot } from '../components/Mascot';
+import { Icon } from '../components/Icon';
 import { ErrorBox } from '../components/ui';
 import { errMsg } from '../hooks';
 import { downloadExport } from './Parent';
@@ -53,10 +54,7 @@ export function PolicyAgain({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <main className="login">
-      <Mascot stage={3} size={120} label={false} />
-      <h1>La politique de confidentialité a changé</h1>
-      <p className="lead">Nous avons ajouté des nouveautés. Relis le nouveau texte pour continuer.</p>
+    <AuthShell stage={3} title="La politique de confidentialité a changé" lead="Nous avons ajouté des nouveautés. Relis le nouveau texte pour continuer." wide>
       <ul className="lead news">
         <li>Chaque élève peut garder des schémas de ses cours, un par un et seulement s'il le choisit.</li>
         <li>Les formules s'écrivent et s'affichent mieux, et on peut ajouter des pages à un cours.</li>
@@ -69,7 +67,7 @@ export function PolicyAgain({ onDone }: { onDone: () => void }) {
         <li>La modification d'un cours déjà confirmé.</li>
         <li>Le partage de questions par un lien, que tu actives élève par élève (désactivé tant que tu ne l'as pas fait).</li>
       </ul>
-      <p className="calm">📄 Lire la <PolicyLink /> (elle s'ouvre dans un nouvel onglet).</p>
+      <p className="calm"><Icon name="pages" size={18} /> Lire la <PolicyLink /> (elle s'ouvre dans un nouvel onglet).</p>
       <ErrorBox message={error} />
       <label className="check">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
@@ -81,10 +79,10 @@ export function PolicyAgain({ onDone }: { onDone: () => void }) {
         <h2 id="refuse-t">Tu ne veux pas accepter ?</h2>
         <p>Tu peux retirer ton accord : récupère d'abord tes données (le bouton ci-dessous donne l'export JSON de la famille, sans l'historique des tests ; l'archive complète est dans le tableau de bord, après acceptation), puis supprime la famille. Tous les comptes de la famille et leurs données seront effacés, sans retour possible.</p>
         <div className="btn-row">
-          <button className="btn btn-small btn-ghost" disabled={busy} onClick={() => void run(downloadExport)}>Télécharger mes données</button>
+          <button className="btn btn-small btn-ghost" disabled={busy} onClick={() => void run(downloadExport)}><Icon name="download" size={16} /> Télécharger mes données</button>
           <button className="btn btn-small btn-danger" disabled={busy} onClick={() => void remove()}>Supprimer la famille et les comptes</button>
         </div>
       </section>
-    </main>
+    </AuthShell>
   );
 }

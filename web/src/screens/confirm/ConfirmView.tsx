@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { memo, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { ApiError, api } from '../../api';
 import { FolderSelect, useFolders } from '../../components/FolderSelect';
@@ -101,13 +102,29 @@ function ConfirmBody({ id, tr, onDone, reloadPhotos, reloading, reloadError }: {
     const tabs = document.querySelector<HTMLElement>('.tabs');
     const el = rootEl.current;
     if (!tabs || !el) return;
-    const set = () => el.style.setProperty('--tabs-h', `${tabs.offsetHeight}px`);
+    // Barre du bas seulement: sur grand ecran le menu est a gauche (colonne haute), la barre d'action se pose alors tout en bas.
+    const set = () => el.style.setProperty('--tabs-h', tabs.offsetWidth >= window.innerWidth - 2 ? `${tabs.offsetHeight}px` : '0px');
     set();
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(set);
     ro.observe(tabs);
-    return () => ro.disconnect();
+    window.addEventListener('resize', set);
+    return () => { ro.disconnect(); window.removeEventListener('resize', set); };
   }, []);
+
+  // Hauteur reelle de la barre d'action sticky (varie avec son contenu: erreur, plan, blocage): la marge basse de la
+  // page la suit toujours, pour qu'elle ne masque jamais la derniere ligne, au defilement non plus.
+  useEffect(() => {
+    const el = rootEl.current;
+    const bar = el?.querySelector<HTMLElement>('.cf-actions');
+    if (!el || !bar) return;
+    const set = () => el.style.setProperty('--cf-actions-h', `${bar.offsetHeight}px`);
+    set();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(set);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  });
 
   useEffect(() => {
     if (first.current) {
@@ -284,7 +301,7 @@ function ConfirmBody({ id, tr, onDone, reloadPhotos, reloading, reloadError }: {
   const cutBar = (before: Sentence, boundary: boolean) => (
     <div className="cf-cutrow">
       <button type="button" id={`cf-cut-${before.id}`} className="cf-cut" disabled={atLimit} onClick={() => cut(before.id)} aria-label={`Couper ici${boundary ? ', entre deux pages' : ''}, avant la phrase ${(gIndex.get(before.id) ?? 0) + 1}`}>
-        <span aria-hidden="true">✂</span> {boundary ? 'Couper ici, entre les pages' : 'Couper ici'}
+        <Icon name="scissors" size={16} /> {boundary ? 'Couper ici, entre les pages' : 'Couper ici'}
       </button>
       {atLimit && <span className="cf-cutlimit">{limitText}</span>}
     </div>
@@ -360,7 +377,7 @@ function ConfirmBody({ id, tr, onDone, reloadPhotos, reloading, reloadError }: {
     return (
       <span className="cf-sw">
         <button type="button" id={`cf-s-${s.id}`} className={cls} onClick={() => setActive(s.id)}>
-          {state && <span className="cf-ico" aria-hidden="true">{isGone ? '✕' : mod ? '✎' : s.added ? '+' : '?'}</span>}
+          {state && <span className="cf-ico" aria-hidden="true"><Icon name={isGone ? 'cross' : mod ? 'edit' : s.added ? 'plus' : 'help'} size={14} /></span>}
           <Rich text={textOf(s)} formula={formula} />
           <span className="sr-only">{`. Phrase ${n}${state ? `, ${state.toLowerCase()}` : ''}${secs[si]?.ignore ? ', partie ignorée' : ''}.`}</span>
         </button>{' '}
@@ -376,23 +393,25 @@ function ConfirmBody({ id, tr, onDone, reloadPhotos, reloading, reloadError }: {
     <Card title={tr.context?.length ? "Vérifie les nouvelles pages" : "Vérifie ce que j'ai lu"}>
       <div className="confirm" ref={rootEl}>
         <header className="cf-head">
-          {tr.context?.length ? <p className="cf-append"><span aria-hidden="true">➕</span> Tu ajoutes ces pages à la <strong>fin</strong> de ton cours. Ce que tu as déjà ne change pas.</p> : null}
-          <p className="cf-summary" role="status" aria-live="polite">{summary}</p>
-          <p className="cf-words">{pl.words} {plural(pl.words, 'mot gardé', 'mots gardés')}</p>
-          {doubts > 0 && <p className="cf-doubts"><span aria-hidden="true">?</span> {doubts} {plural(doubts, 'passage douteux', 'passages douteux')} à relire</p>}
-          <ul className="cf-legend" aria-label="Couleurs de la relecture">
-            <li className="lg-doubt"><span aria-hidden="true">?</span> Lecture douteuse</li>
-            <li className="lg-mod"><span aria-hidden="true">✎</span> Corrigé</li>
-            <li className="lg-gone"><span aria-hidden="true">✕</span> Retiré</li>
-            <li className="lg-add"><span aria-hidden="true">+</span> Ajouté par toi</li>
-          </ul>
+          {tr.context?.length ? <p className="cf-append"><Icon name="plus" size={18} /> Tu ajoutes ces pages à la <strong>fin</strong> de ton cours. Ce que tu as déjà ne change pas.</p> : null}
+          <p className="cf-meta">
+            <span className="cf-summary" role="status" aria-live="polite">{summary}</span>
+            <span className="cf-words">{pl.words} {plural(pl.words, 'mot gardé', 'mots gardés')}</span>
+            {doubts > 0 && <span className="cf-doubts"><Icon name="help" size={18} /> {doubts} {plural(doubts, 'passage douteux', 'passages douteux')} à relire</span>}
+          </p>
+          {proposed.current && secs.length > 1 && <p className="notice">J'ai proposé {secs.length} fiches, change-les si besoin.</p>}
           <details className="cf-helpbox">
             <summary>Comment ça marche ?</summary>
+            <ul className="cf-legend" aria-label="Couleurs de la relecture">
+              <li className="lg-doubt"><Icon name="help" size={14} /> Lecture douteuse</li>
+              <li className="lg-mod"><Icon name="edit" size={14} /> Corrigé</li>
+              <li className="lg-gone"><Icon name="cross" size={14} /> Retiré</li>
+              <li className="lg-add"><Icon name="plus" size={14} /> Ajouté par toi</li>
+            </ul>
             <p className="cf-help">J'ai lu ta page, mais je peux me tromper. Touche une phrase pour la corriger à sa place, ou pour la retirer. Les passages en jaune sont ceux dont je ne suis pas sûr. Si une phrase est juste, ne touche à rien.</p>
             <p className="cf-help">J'ai oublié une phrase ? Touche la phrase qui la précède, puis « Ajouter une phrase après celle-ci ». Ta phrase est contrôlée comme les autres.</p>
             <p className="cf-help">Ton cours parle de plusieurs sujets ? Touche « Couper ici » entre deux passages : tu auras une fiche par sujet, et ton cours complet reste gardé.</p>
           </details>
-          {proposed.current && secs.length > 1 && <p className="notice">J'ai proposé {secs.length} fiches, change-les si besoin.</p>}
         </header>
 
         {pages.length > 1 && (
@@ -420,9 +439,9 @@ function ConfirmBody({ id, tr, onDone, reloadPhotos, reloading, reloadError }: {
           <div className="cf-texts" id="cf-panel" role={pages.length > 1 ? 'tabpanel' : undefined} aria-labelledby={pages.length > 1 ? `cf-tab-${idx}` : undefined}>
             {idx === 0 && tr.context && tr.context.length > 0 && (
               <section className="cf-context" aria-label="Fin de ton cours, déjà gardée">
-                <p className="cf-context-title"><span aria-hidden="true">🔒</span> La fin de ton cours (déjà gardée, tu ne peux pas la changer)</p>
+                <p className="cf-context-title"><Icon name="lock" size={16} /> La fin de ton cours (déjà gardée, tu ne peux pas la changer)</p>
                 {tr.context.map((s) => <p key={s.id} className="cf-context-s">{s.text}</p>)}
-                {pages[0]?.sentences[0]?.continuesId && <p className="cf-context-link"><span aria-hidden="true">↳</span> La première phrase ci-dessous continue cette fin.</p>}
+                {pages[0]?.sentences[0]?.continuesId && <p className="cf-context-link"><Icon name="next" size={14} /> La première phrase ci-dessous continue cette fin.</p>}
               </section>
             )}
             {all.length > 0 && (
@@ -508,7 +527,7 @@ export function SentenceEditor({ s, n, text, formula, removed, changed, canCut, 
   if (removed) {
     return (
       <span className="cf-edit cf-edit-gone" ref={wrap}>
-        <span className="cf-gone-text"><span aria-hidden="true">✕ </span><Rich text={text} formula={formula} /></span>
+        <span className="cf-gone-text"><Icon name="cross" size={14} /> <Rich text={text} formula={formula} /></span>
         <span className="cf-edit-actions">
           <button type="button" id={`cf-in-${s.id}`} className="btn btn-ghost btn-small" onClick={onRestore}>Remettre cette phrase<span className="sr-only"> ({n})</span></button>
           <button type="button" className="cf-link" onClick={onCancel}>Fermer</button>
@@ -526,7 +545,7 @@ export function SentenceEditor({ s, n, text, formula, removed, changed, canCut, 
         <button type="button" className="btn btn-small" disabled={!!problem} onClick={() => done(true)}>Valider<span className="sr-only"> la phrase {n}</span></button>
         <button type="button" className="btn btn-ghost btn-small" onClick={onCancel}>Annuler</button>
         {changed && <button type="button" className="cf-undo" onClick={onReset}>Remettre la version lue<span className="sr-only"> pour la phrase {n}</span></button>}
-        {canCut && <button type="button" className="cf-undo" onClick={onCut}><span aria-hidden="true">✂ </span>Couper avant cette phrase<span className="sr-only"> ({n})</span></button>}
+        {canCut && <button type="button" className="cf-undo" onClick={onCut}><Icon name="scissors" size={14} /> Couper avant cette phrase<span className="sr-only"> ({n})</span></button>}
         <button type="button" className="cf-undo" disabled={!!addNote} onClick={() => { if (!problem) onCommit(clean, false); onAdd(); }}><span aria-hidden="true">+ </span>Ajouter une phrase après celle-ci<span className="sr-only"> ({n})</span></button>
         <button type="button" className="cf-undo cf-danger" onClick={onRemove}>{s.added ? 'Supprimer cette phrase ajoutée' : 'Retirer cette phrase'}<span className="sr-only"> ({n})</span></button>
       </span>

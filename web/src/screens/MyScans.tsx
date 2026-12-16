@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api } from '../api';
 import { useApp } from '../app-context';
@@ -64,7 +65,7 @@ export function MyScans() {
   if (!items?.length && !error) return null;
   return (
     <section className="card running" aria-label="Mes scans en cours">
-      <h2>⏳ Mes scans</h2>
+      <h2><Icon name="hourglass" size={20} /> Mes scans</h2>
       <p className="muted">Ces scans ne sont pas encore des cours. Tu peux en supprimer un quand tu veux : ta photo est effacée et tes pages te sont rendues.</p>
       <ErrorBox message={error} />
       <ul className="list">
@@ -96,7 +97,7 @@ export function MyScans() {
                 <span className="btn-row" style={{ display: 'flex', gap: '.4rem' }}>
                   {review && <button type="button" className="btn btn-small" onClick={() => go(`/job/${encodeURIComponent(s.scanId)}`)}>Vérifier<span className="sr-only"> le scan</span></button>}
                   {!review && !failed && <button type="button" className="btn btn-small btn-ghost" onClick={() => go(`/job/${encodeURIComponent(s.scanId)}`)}>Suivre<span className="sr-only"> le scan</span></button>}
-                  {canDelete && <button type="button" className="btn btn-small btn-ghost" onClick={() => setAsking(s.scanId)}>🗑 Supprimer<span className="sr-only"> ce scan</span></button>}
+                  {canDelete && <button type="button" className="btn btn-small btn-ghost" onClick={() => setAsking(s.scanId)}><Icon name="trash" size={16} /> Supprimer<span className="sr-only"> ce scan</span></button>}
                 </span>
               )}
             </li>

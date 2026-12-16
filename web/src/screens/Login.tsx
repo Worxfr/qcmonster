@@ -1,7 +1,7 @@
+import { AuthShell } from '../components/AuthShell';
 import { useState, type FormEvent } from 'react';
 import { signIn, mockSignIn, mockAdminSignIn, type MockRole } from '../auth';
 import { CONFIG_ERROR, MOCK_AUTH, SIGNUP_ENABLED } from '../env';
-import { Mascot } from '../components/Mascot';
 import { ErrorBox } from '../components/ui';
 import { errMsg } from '../hooks';
 import { takeRememberedLoginId } from '../activation';
@@ -41,10 +41,7 @@ export function Login({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <main className="login">
-      <Mascot stage={2} size={140} label={false} />
-      <h1>QCMonster</h1>
-      <p className="lead">Scanne ton cours, deviens plus fort.</p>
+    <AuthShell stage={2} title="QCMonster" lead="Scanne ton cours, deviens plus fort.">
       {CONFIG_ERROR ? (
         <p role="alert" className="error">{CONFIG_ERROR}</p>
       ) : MOCK_AUTH ? (
@@ -82,6 +79,6 @@ export function Login({ onDone }: { onDone: () => void }) {
         </p>
       )}
       <p className="muted"><a href="#/politique">Politique de confidentialité</a></p>
-    </main>
+    </AuthShell>
   );
 }

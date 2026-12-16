@@ -1,0 +1,119 @@
+/* Design v3, corrections apres relecture independante (PR #144). Charge en dernier. */
+
+/* Quiz: grand vide sous les reponses du QCM et sous le champ a trous (l'ecran paraissait vide et desequilibre).
+   "justify-content: center" sur .quiz n'a aucun effet tant que .choices/.gap-form restent en "flex: 1 1 auto"
+   (ils remplissent deja tout l'espace, vide compris): on agrandit plutot leur CONTENU (tuiles de reponse, mascotte,
+   question, champ) pour qu'il occupe reellement la hauteur, sur mobile comme a 320px. */
+/* Sur mobile la barre d'onglets est cachee pendant le quiz (design3.css): le padding de 9rem prevu pour elle
+   est inutile et pousse tout le contenu vers le haut, creusant le vide sous les reponses/le champ. */
+@media (max-width: 959px) { .quiz { padding-bottom: 2rem; } }
+.q-ask { margin-bottom: .6rem; }
+.q-ask .mascot { width: 140px !important; }
+.q-ask .prompt { font-size: 1.6rem; padding: 1.5rem 1.6rem 1.7rem; }
+.choices { justify-content: center; gap: 1.3rem; }
+.choices li { min-height: 104px; max-height: 11rem; }
+.btn-choice { font-size: 1.3rem; padding: 1.3rem 1.3rem; gap: 1.1rem; }
+.choice-key { width: 50px; height: 50px; font-size: 1.15rem; }
+/* Texte a trous: champ et bouton bien plus grands. Le groupe {champ, bouton} est centre, mais reste compact entre
+   eux (le bouton juste sous le champ, pas un grand vide au milieu), le vide restant se repartit en haut et en bas. */
+.gap-form { display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 1.2rem; }
+.gap-form label { font-size: 1.3rem; }
+.gap-form input { font-size: 2.1rem; padding: 2.2rem; min-height: 8rem; overflow-wrap: anywhere; }
+.gap-form .btn-big { margin-top: 0; min-height: 76px; font-size: 1.35rem; }
+@media (max-width: 359px) {
+  .q-ask .mascot { width: 110px !important; }
+  .q-ask .prompt { font-size: 1.35rem; }
+  .choices li { min-height: 80px; }
+  .btn-choice { font-size: 1.12rem; }
+  /* Champ plus sobre a 320px: le texte tape ne doit jamais toucher ni deborder sous la banniere de retour. */
+  .gap-form input { font-size: 1.4rem; padding: .9rem 1.2rem; min-height: 4rem; }
+  .gap-form .btn-big { min-height: 60px; font-size: 1.1rem; }
+}
+
+/* Confettis: seulement autour de la mascotte, jamais sur le texte (la zone s'arrete au-dessus du titre) et toujours derriere. */
+.confetti { inset: 0 0 auto 0; height: 15rem; overflow: hidden; z-index: 0; }
+.result > .mascot, .result > h2, .result > p, .result > ul { position: relative; z-index: 1; }
+
+/* Quiz « trous »: une fois la reponse donnee, le bouton Valider grise est masque (la banniere de retour prend la place). */
+.gap-form.is-answered .btn-big { display: none; }
+
+/* Relecture: marge basse qui suit la hauteur REELLE de la barre d'action (mesuree en JS dans --cf-actions-h, elle varie
+   avec son contenu: erreur, plan, blocage) + 1.5rem de respiration, pour qu'elle ne masque jamais la derniere ligne,
+   au defilement non plus. Photo et texte plus grands sur PC. */
+.page:has(.confirm) { padding-bottom: calc(var(--tabs-h) + var(--cf-actions-h, 9rem) + 1.5rem + env(safe-area-inset-bottom)); }
+@media (min-width: 960px) {
+  .page:has(.confirm) { padding-bottom: calc(var(--cf-actions-h, 4rem) + 1.5rem); }
+  .cf-layout { grid-template-columns: minmax(380px, 4fr) 6fr; gap: 1.6rem; }
+  .cf-photo .cf-stage { height: calc(100vh - 17rem); min-height: 420px; }
+  .confirm .cf-texts { font-size: 1.1rem; }
+  .confirm .cf-summary { font-size: 1.3rem; }
+}
+
+/* Carte eleve (parent): mascotte + nom sur une ligne en haut (petite mascotte, pas de colonne etroite et de vide a
+   cote d'elle), puis identifiant/niveau/pages/boutons en PLEINE LARGEUR en dessous. ".grow" devient "contents" pour
+   que ses enfants (h3, puis le reste) rejoignent la grille du parent, sans toucher au JSX de Parent.tsx. */
+.student .hero-row { display: grid; grid-template-columns: 64px 1fr; column-gap: .9rem; row-gap: .3rem; align-items: center; }
+.student .hero-row > .mascot { grid-column: 1; grid-row: 1; width: 64px !important; margin: 0; }
+.student .hero-row > .grow { display: contents; }
+.student .hero-row > .grow > h3 { grid-column: 2; grid-row: 1; margin: 0; }
+.student .hero-row > .grow > :not(h3) { grid-column: 1 / -1; }
+.student h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+@media (min-width: 640px) {
+  /* Assez de largeur: on revient a une mascotte plus grande a cote de tout le bloc de texte, comme avant. */
+  .student .hero-row { grid-template-columns: 96px minmax(0, 1fr); align-items: start; }
+  .student .hero-row > .mascot { width: 96px !important; justify-self: center; align-self: center; }
+  .student .hero-row > .grow { display: block; }
+  .student .hero-row > .grow > h3 { margin: 0 0 .2rem; }
+}
+
+/* Les confettis restent en position absolue (la regle ci-dessus ne vise que les blocs de contenu). */
+.result > .result-actions { position: relative; z-index: 1; }
+.result > .confetti { position: absolute; }
+
+/* Badges verrouilles: chaque icone garde sa COULEUR PROPRE (attenuee), au lieu d'un fond et d'une icone gris identiques
+   pour tous. Les 5 badges de matiere reprennent la couleur de leur matiere (deja definie pour les pastilles .sart-*),
+   les 6 autres ont une teinte assortie a leur icone. Le cadenas (ajoute dans Game.tsx) reste gris, lui. */
+.todo .badge-ico { box-shadow: none; opacity: .7; }
+.todo[data-badge='premier_scan'] .badge-ico { background: #dbe6ff; color: #1d4ed8; }
+.todo[data-badge='serie_7'] .badge-ico { background: #ffe4cb; color: #c2410c; }
+.todo[data-badge='serie_30'] .badge-ico { background: #ede9fe; color: #6d28d9; }
+.todo[data-badge='cent_bonnes_reponses'] .badge-ico { background: #fef3c7; color: #b45309; }
+.todo[data-badge='serie_parfaite_x5'] .badge-ico { background: #fef9c3; color: #a16207; }
+.todo[data-badge='chasseur_d_erreurs'] .badge-ico { background: #dcfce7; color: #15803d; }
+.todo[data-badge='explorateur'] .badge-ico { background: #cffafe; color: #0e7490; }
+.todo[data-badge='maitre_maths'] .badge-ico { --sc: #1d4ed8; --sc-soft: #dbe6ff; background: var(--sc-soft); color: var(--sc); }
+.todo[data-badge='maitre_physique'] .badge-ico { --sc: #0e7490; --sc-soft: #cdf3fb; background: var(--sc-soft); color: var(--sc); }
+.todo[data-badge='maitre_svt'] .badge-ico { --sc: #15803d; --sc-soft: #d3f5dd; background: var(--sc-soft); color: var(--sc); }
+.todo[data-badge='maitre_histoire_geo'] .badge-ico { --sc: #c2410c; --sc-soft: #ffe1cb; background: var(--sc-soft); color: var(--sc); }
+.todo[data-badge='maitre_francais'] .badge-ico { --sc: #be185d; --sc-soft: #ffdcec; background: var(--sc-soft); color: var(--sc); }
+.badge-lock { position: absolute; right: -.2rem; bottom: -.2rem; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: #4b5563; color: #fff; opacity: 1; box-shadow: 0 0 0 2px #fff; }
+.badge-ico { position: relative; }
+
+/* Stades du monstre a venir: couleurs gardees mais plus pales (desaturees), au lieu du gris complet (grayscale). */
+.stages li.locked .stage-pic { filter: saturate(.35) brightness(1.05); opacity: .85; }
+
+/* Relecture: resume, mots gardes et doutes regroupes sur une seule ligne compacte (au lieu de 3 blocs empiles),
+   la legende des couleurs deplacee dans « Comment ca marche ? » (elle ne sert qu'une fois le principe compris). */
+.cf-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; margin: 0; }
+.cf-meta .cf-summary, .cf-meta .cf-words, .cf-meta .cf-doubts { margin: 0; }
+.cf-meta .cf-doubts { display: inline-flex; align-items: center; gap: .3rem; font-weight: 800; color: #7c2d12; background: #fef3c7; border-radius: 999px; padding: .15rem .7rem .15rem .5rem; }
+.cf-meta .cf-doubts svg { flex: none; }
+.cf-helpbox .cf-legend { margin: 0 0 .4rem; }
+
+/* Titre de fiche: "hyphens: auto" coupait un mot entier en deux ("La photo- / synthese") des 390px. On ne coupe plus les mots (overflow-wrap seul, dernier recours si un mot depasse a lui seul), avec une taille qui reduit un peu plus tot. */
+.doc-hero h1 { hyphens: none; overflow-wrap: break-word; font-size: clamp(1.25rem, 5.5vw, 1.6rem); }
+
+/* Partage public: la mascotte en grand (170px) montrait des mains trop roses par rapport aux autres ecrans. Meme image, legere correction de teinte. */
+.share-hero .mascot img { filter: saturate(.92) hue-rotate(-6deg); }
+
+/* 320 px: cartes plus serrees, boutons de taille et reponses qui ne depassent jamais de la carte. */
+.train > *, .card > *, .paper > * { min-width: 0; }
+@media (max-width: 359px) {
+  .card { padding: 1rem .85rem; }
+  .size-picker .btn-row { gap: .35rem; }
+  .size-picker .btn { min-width: 0; padding-inline: 0; }
+  .q-ask .mascot { width: 72px !important; }
+  .q-ask .prompt { font-size: 1.15rem; padding: 1rem .9rem 1.1rem; }
+  .btn-choice { padding: .6rem .7rem; gap: .6rem; }
+  .stat-tiles li { overflow-wrap: anywhere; }
+}

@@ -64,7 +64,7 @@ test.describe('Dossiers', () => {
     await page.getByRole('region', { name: /Actions/ }).getByLabel('Dossier').selectOption({ label: 'Brevet blanc' });
     await shot(page, '2-ranger');
     await page.getByRole('button', { name: 'Ranger ici' }).click();
-    await expect(page.getByText('📁 Brevet blanc')).toHaveCount(3);
+    await expect(page.locator('[aria-label="dossier"]', { hasText: 'Brevet blanc' })).toHaveCount(3);
 
     // une seule fiche part dans un autre dossier (la fiche du milieu de liste: « Les fractions »)
     await page.getByRole('button', { name: 'Choisir des cours', exact: true }).click();
@@ -73,14 +73,14 @@ test.describe('Dossiers', () => {
     await page.getByRole('region', { name: /Actions/ }).getByLabel('Dossier').selectOption({ label: 'Contrôle de juin' });
     await expect(page.getByText(/1 cours sera déplacé/)).toBeVisible();
     await page.getByRole('button', { name: 'Ranger ici' }).click();
-    await expect(page.locator('.scan-card', { hasText: 'Les fractions' })).toContainText('📁 Contrôle de juin');
-    await expect(page.locator('.scan-card', { hasText: 'La photosynthèse' })).toContainText('📁 Brevet blanc');
+    await expect(page.locator('.scan-card', { hasText: 'Les fractions' }).locator('[aria-label="dossier"]')).toContainText('Contrôle de juin');
+    await expect(page.locator('.scan-card', { hasText: 'La photosynthèse' }).locator('[aria-label="dossier"]')).toContainText('Brevet blanc');
 
     // la sortir du dossier
     await page.getByRole('button', { name: 'Choisir des cours', exact: true }).click();
     await page.getByRole('checkbox', { name: /Choisir Les fractions/ }).check();
     await page.getByRole('button', { name: 'Sortir du dossier' }).click();
-    await expect(page.locator('.scan-card', { hasText: 'Les fractions' })).not.toContainText('📁');
+    await expect(page.locator('.scan-card', { hasText: 'Les fractions' }).locator('[aria-label="dossier"]')).toHaveCount(0);
 
     await page.goto('/#/folders');
     await expect(page.locator('.folder-card', { hasText: 'Brevet blanc' })).toContainText('2 cours');
@@ -126,7 +126,7 @@ test.describe('Dossiers', () => {
     await page.getByRole('button', { name: 'Oui, supprimer le dossier' }).click();
     await expect(page).toHaveURL(/#\/docs$/);
     await expect(cards(page)).toHaveCount(2);
-    await expect(list(page).getByText('📁')).toHaveCount(0);
+    await expect(list(page).locator('[aria-label="dossier"]')).toHaveCount(0);
     await page.goto('/#/folders');
     await expect(page.locator('.folder-list strong')).toHaveText(['Contrôle de juin']);
   });

@@ -1,6 +1,6 @@
+import { AuthShell } from '../components/AuthShell';
 import { useRef, useState, type FormEvent } from 'react';
 import { clearPendingSignup, confirmSignUpParent, mockSignIn, pendingSignup, resendSignUpCode, signIn, signUpParent } from '../auth';
-import { Mascot } from '../components/Mascot';
 import { ErrorBox } from '../components/ui';
 import { MOCK_AUTH } from '../env';
 import { errMsg } from '../hooks';
@@ -91,9 +91,7 @@ export function Signup({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <main className="login">
-      <Mascot stage={1} size={140} label={false} />
-      <h1>Créer mon compte parent</h1>
+    <AuthShell stage={1} title="Créer mon compte parent">
       {username ? (
         <form className="stack" onSubmit={submitCode}>
           <p className="lead">Regarde tes e-mails !</p>
@@ -131,6 +129,6 @@ export function Signup({ onDone }: { onDone: () => void }) {
         </form>
       )}
       <p className="muted"><a href="#/">J'ai déjà un compte</a></p>
-    </main>
+    </AuthShell>
   );
 }

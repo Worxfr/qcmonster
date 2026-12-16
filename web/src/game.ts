@@ -1,3 +1,4 @@
+import type { IconName } from './components/Icon';
 import type { Claim, JobState } from './types';
 
 /** Seuil cumule du niveau n (design-v2 section 7): 25 x n x (n + 1) XP, soit 50, 150, 300, 500, 750. */
@@ -20,10 +21,10 @@ export const STAGES = [
 
 export const stageName = (stage: number) => STAGES[Math.min(5, Math.max(1, stage)) - 1].name;
 
-export const CLAIM_LABEL: Record<Claim['status'], { text: string; icon: string; cls: string } | null> = {
-  verifiee: { text: 'Vérifié', icon: '✓', cls: 'pill-ok' },
-  erreur: { text: 'Erreur', icon: '✗', cls: 'pill-bad' },
-  non_verifiable: { text: 'Non vérifiable', icon: '?', cls: 'pill-warn' },
+export const CLAIM_LABEL: Record<Claim['status'], { text: string; icon: IconName; cls: string } | null> = {
+  verifiee: { text: 'Vérifié', icon: 'check', cls: 'pill-ok' },
+  erreur: { text: 'Erreur', icon: 'cross', cls: 'pill-bad' },
+  non_verifiable: { text: 'Non vérifiable', icon: 'help', cls: 'pill-warn' },
   non_factuelle: null,
 };
 
@@ -42,19 +43,19 @@ export const JOB_FINAL: JobState[] = ['termine', 'rejete', 'echec', 'expire'];
  * Catalogue des badges (identifiants de docs/game-rules.md section 4). shortcut: copie locale tant que le serveur
  * (L3) ne publie pas son catalogue; un identifiant inconnu s'affiche quand meme (repli sur l'identifiant lisible).
  */
-export const BADGES: { id: string; icon: string; label: string; hint: string }[] = [
-  { id: 'premier_scan', icon: '📷', label: 'Premier scan', hint: "Lis ta première fiche jusqu'au bout" },
-  { id: 'serie_7', icon: '🔥', label: 'Série de 7 jours', hint: 'Reviens 7 jours de suite' },
-  { id: 'serie_30', icon: '🌋', label: 'Série de 30 jours', hint: 'Reviens 30 jours de suite' },
-  { id: 'cent_bonnes_reponses', icon: '💯', label: '100 bonnes réponses', hint: 'Réponds juste 100 fois' },
-  { id: 'serie_parfaite_x5', icon: '🎯', label: 'Cinq séries parfaites', hint: 'Fais 5 séries sans faute' },
-  { id: 'chasseur_d_erreurs', icon: '🔎', label: "Chasseur d'erreurs", hint: 'Un signalement validé par ton parent' },
-  { id: 'explorateur', icon: '🧭', label: 'Explorateur', hint: 'Travaille 5 matières dans le mois' },
-  { id: 'maitre_maths', icon: '➗', label: 'Maître des maths', hint: '500 XP en maths' },
-  { id: 'maitre_physique', icon: '⚗️', label: 'Maître de la physique', hint: '500 XP en physique-chimie' },
-  { id: 'maitre_svt', icon: '🌱', label: 'Maître des SVT', hint: '500 XP en SVT' },
-  { id: 'maitre_histoire_geo', icon: '🗺️', label: "Maître de l'histoire-géo", hint: '500 XP en histoire-géo' },
-  { id: 'maitre_francais', icon: '📚', label: 'Maître du français', hint: '500 XP en français' },
+export const BADGES: { id: string; icon: IconName; label: string; hint: string }[] = [
+  { id: 'premier_scan', icon: 'scan', label: 'Premier scan', hint: "Lis ta première fiche jusqu'au bout" },
+  { id: 'serie_7', icon: 'flame', label: 'Série de 7 jours', hint: 'Reviens 7 jours de suite' },
+  { id: 'serie_30', icon: 'rocket', label: 'Série de 30 jours', hint: 'Reviens 30 jours de suite' },
+  { id: 'cent_bonnes_reponses', icon: 'zap', label: '100 bonnes réponses', hint: 'Réponds juste 100 fois' },
+  { id: 'serie_parfaite_x5', icon: 'star', label: 'Cinq séries parfaites', hint: 'Fais 5 séries sans faute' },
+  { id: 'chasseur_d_erreurs', icon: 'search', label: "Chasseur d'erreurs", hint: 'Un signalement validé par ton parent' },
+  { id: 'explorateur', icon: 'compass', label: 'Explorateur', hint: 'Travaille 5 matières dans le mois' },
+  { id: 'maitre_maths', icon: 'maths', label: 'Maître des maths', hint: '500 XP en maths' },
+  { id: 'maitre_physique', icon: 'physique', label: 'Maître de la physique', hint: '500 XP en physique-chimie' },
+  { id: 'maitre_svt', icon: 'svt', label: 'Maître des SVT', hint: '500 XP en SVT' },
+  { id: 'maitre_histoire_geo', icon: 'histoire', label: "Maître de l'histoire-géo", hint: '500 XP en histoire-géo' },
+  { id: 'maitre_francais', icon: 'francais', label: 'Maître du français', hint: '500 XP en français' },
 ];
 export const badgeLabel = (id: string) => BADGES.find((b) => b.id === id)?.label ?? id.replace(/_/g, ' ');
 

@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { api } from '../api';
 import { Rich } from '../components/Math';
@@ -40,7 +41,7 @@ export function buildParas(doc: Pick<Doc, 'body' | 'claims' | 'summary'>): Para[
   return out;
 }
 
-const MARK = { verifiee: '✓', non_verifiable: '?', erreur: '✗' } as const;
+const MARK = { verifiee: 'check', non_verifiable: 'help', erreur: 'cross' } as const;
 const SR = { verifiee: 'vérifié', non_verifiable: 'non vérifiable', erreur: 'erreur' } as const;
 type Marked = keyof typeof MARK;
 const isMarked = (s: Claim['status']): s is Marked => s in MARK;
@@ -115,9 +116,9 @@ export function FicheText({ doc, docId, focusClaimId }: { doc: Doc; docId: strin
   return (
     <div className="fiche-doc" ref={root}>
       <p className="fiche-legend muted">
-        <span className="seg-mark seg-mark-verifiee" aria-hidden="true">✓</span> vérifié{' '}
+        <span className="seg-mark seg-mark-verifiee" aria-hidden="true"><Icon name="check" size={12} /></span> vérifié{' '}
         <span className="seg-mark seg-mark-non_verifiable" aria-hidden="true">?</span> non vérifiable{' '}
-        <span className="seg-mark seg-mark-erreur" aria-hidden="true">✗</span> erreur.
+        <span className="seg-mark seg-mark-erreur" aria-hidden="true"><Icon name="cross" size={12} /></span> erreur.
         {' '}Touche une phrase colorée pour voir les sources.
       </p>
       <div className="fiche-body">
@@ -144,7 +145,7 @@ export function FicheText({ doc, docId, focusClaimId }: { doc: Doc; docId: strin
                       onClick={() => toggle(key, c)}
                       onKeyDown={(e) => onKey(e, key, c)}
                     >
-                      <Rich text={c.text} tail={<><sup className={`seg-mark seg-mark-${c.status}`} aria-hidden="true">{MARK[c.status]}</sup><span className="sr-only">({SR[c.status]}, ouvrir les sources)</span></>} />
+                      <Rich text={c.text} tail={<><sup className={`seg-mark seg-mark-${c.status}`} aria-hidden="true"><Icon name={MARK[c.status]} size={12} /></sup><span className="sr-only">({SR[c.status]}, ouvrir les sources)</span></>} />
                     </span>
                   </span>
                 );
@@ -200,9 +201,9 @@ function Pop({ claim, docId, sent, onSent, onClose, onLeave }: { claim: Claim; d
     >
       <div className="fiche-pop-head">
         <Pill status={claim.status} />
-        <button type="button" className="fiche-pop-close" onClick={onClose} aria-label="Fermer">✕</button>
+        <button type="button" className="fiche-pop-close" onClick={onClose} aria-label="Fermer"><Icon name="cross" size={18} /></button>
       </div>
-      {claim.aRisque && <p className="muted">⚠ Sujet sensible : demande aussi à ton professeur.</p>}
+      {claim.aRisque && <p className="muted"><Icon name="alert" size={16} /> Sujet sensible : demande aussi à ton professeur.</p>}
       {claim.sources.length > 0 ? (
         <ul className="sources">
           {claim.sources.map((s) => {

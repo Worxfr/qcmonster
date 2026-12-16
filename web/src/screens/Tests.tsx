@@ -1,7 +1,9 @@
 import { api } from '../api';
 import { Rich } from '../components/Math';
 import { ScoreBadge, TestList } from '../components/TestList';
-import { Card, ErrorBox, Loading } from '../components/ui';
+import { Icon } from '../components/Icon';
+import { Mascot } from '../components/Mascot';
+import { Back, Card, Chip, ErrorBox, Loading, PageHead } from '../components/ui';
 import { encouragement, fmtWhen, KIND_LABEL, lineLabel, modeLabel, verdict } from '../history';
 import { useLoad } from '../hooks';
 import { subjectClass, subjectLabel } from '../labels';
@@ -11,10 +13,7 @@ import type { TestDetail } from '../types';
 export function Tests() {
   return (
     <>
-      <Card>
-        <h1>📝 Mes tests</h1>
-        <p className="lead">Tous tes tests, du plus récent au plus ancien. Touche un test pour revoir tes réponses.</p>
-      </Card>
+      <PageHead icon="tests" title="Mes tests" sub="Tous tes tests, du plus récent au plus ancien. Touche un test pour revoir tes réponses." tone="cyan" />
       <Card>
         <TestList
           load={(q) => api.myTests(q)}
@@ -32,11 +31,11 @@ type Question = TestDetail['questions'][number];
 export function TestDetailView({ id }: { id: string }) {
   const d = useLoad(() => api.myTest(id), [id]);
   if (d.loading) return <Loading />;
-  if (!d.data) return (<><p><a className="link" href="#/tests">‹ Mes tests</a></p><ErrorBox message={d.error} /></>);
+  if (!d.data) return (<><Back href="#/tests">Mes tests</Back><ErrorBox message={d.error} /></>);
   const t = d.data;
   return (
     <>
-      <p><a className="link" href="#/tests">‹ Mes tests</a></p>
+      <Back href="#/tests">Mes tests</Back>
       <Card>
         <div className="hero-row">
           <ScoreBadge pct={t.scorePct} size="l" />
@@ -46,11 +45,14 @@ export function TestDetailView({ id }: { id: string }) {
             <p className="muted">{fmtWhen(t.startedAt)}</p>
           </div>
         </div>
-        <p className="lead">{encouragement(t.scorePct)}</p>
-        <p>
-          <span className="chip">✅ {t.correct} juste{t.correct > 1 ? 's' : ''} sur {t.total}</span>
-          <span className="chip">⚡ {t.firstTry} du premier coup</span>
-          <span className="chip">⭐ {t.xpGained} XP</span>
+        <div className="test-mood">
+          <Mascot stage={3} mood={t.scorePct >= 80 ? 'fete' : t.scorePct >= 40 ? 'content' : 'triste'} size={84} label={false} decorative />
+          <p className="lead">{encouragement(t.scorePct)}</p>
+        </div>
+        <p className="chips">
+          <Chip icon="ok">{t.correct} juste{t.correct > 1 ? 's' : ''} sur {t.total}</Chip>
+          <Chip icon="zap">{t.firstTry} du premier coup</Chip>
+          <Chip icon="star">{t.xpGained} XP</Chip>
         </p>
         {t.status === 'incomplet' && <p className="notice">Test pas fini : {t.answered} question{t.answered > 1 ? 's' : ''} sur {t.total}. Tu peux le reprendre quand tu veux.</p>}
       </Card>
@@ -72,11 +74,11 @@ function QuestionCard({ q }: { q: Question }) {
       <p className="q-head">
         <span className="q-num">{lineLabel(q)}</span>
         <span className="muted">{KIND_LABEL[q.kind] ?? ''}</span>
-        <span className={`pill ${v.cls}`}><span aria-hidden="true">{v.icon}</span> {v.text}</span>
+        <span className={`pill ${v.cls}`}><Icon name={v.icon} size={14} /> {v.text}</span>
         {q.kind === 'exo' && <span className="muted">{q.xpGained} XP</span>}
       </p>
       {q.kind !== 'exo' && <p className="prompt">{q.prompt === undefined ? "Cette question n'existe plus dans la fiche." : <Rich text={q.prompt} />}</p>}
-      {q.retired && <p className="q-retired"><span aria-hidden="true">🗑️</span> Question retirée après une correction du cours</p>}
+      {q.retired && <p className="q-retired"><Icon name="trash" size={14} /> Question retirée après une correction du cours</p>}
       {q.choices && q.choices.length > 0 ? (
         <ul className="q-choices" aria-label="Les choix">
           {q.choices.map((c) => {

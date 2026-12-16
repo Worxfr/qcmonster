@@ -1,6 +1,6 @@
+import { AuthShell } from '../components/AuthShell';
 import { useState, type FormEvent } from 'react';
 import { requestPasswordReset, resetPassword } from '../auth';
-import { Mascot } from '../components/Mascot';
 import { ErrorBox } from '../components/ui';
 import { errMsg } from '../hooks';
 import { passwordProblem } from './Activate';
@@ -32,9 +32,7 @@ export function ForgotPassword() {
   }
 
   return (
-    <main className="login">
-      <Mascot stage={1} size={140} label={false} />
-      <h1>Mot de passe oublié</h1>
+    <AuthShell stage={1} title="Mot de passe oublié">
       {step === 'email' && (
         <form className="stack" onSubmit={(e) => run(e, () => requestPasswordReset(email.trim()), 'code')}>
           <p className="muted">Pour les comptes parents. Un élève demande à son parent de lui créer un nouveau lien d'activation.</p>
@@ -68,6 +66,6 @@ export function ForgotPassword() {
         </div>
       )}
       {step !== 'done' && <p className="muted"><a href="#/">Retour à la connexion</a></p>}
-    </main>
+    </AuthShell>
   );
 }

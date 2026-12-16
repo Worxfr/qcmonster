@@ -154,7 +154,7 @@ test.describe('Banque de questions et entraînement multi-fiches', () => {
       }
     }
     expect(sawNotice).toBe(true);
-    await expect(page.getByRole('heading', { name: 'Bravo !' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Bravo !|Bien joué !|Bien essayé !/ })).toBeVisible();
   });
 
   test('une fiche déjà à 50 XP: le test continue, le message s\'affiche et les points ne bougent plus', async ({ page }) => {

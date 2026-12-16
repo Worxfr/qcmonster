@@ -1,13 +1,14 @@
 import { api } from '../api';
+import { Icon } from '../components/Icon';
 import { Mascot } from '../components/Mascot';
 import { ScoreBadge, TestList } from '../components/TestList';
-import { Bar, Card, ErrorBox, Loading } from '../components/ui';
+import { Back, Bar, Card, Chip, ErrorBox, Loading } from '../components/ui';
 import { toneOf, fmtWhen, KIND_LABEL, lineLabel, modeLabel, verdict } from '../history';
 import { useLoad } from '../hooks';
 import { plural, stageLabel, subjectClass, subjectLabel } from '../labels';
 import type { ScanStage } from '../types';
 
-const back = <p><a className="link" href="#/">‹ Tableau de bord</a></p>;
+const back = <Back href="#/">Tableau de bord</Back>;
 const weekNo = (w: string) => w.split('-W')[1] ?? w;
 
 /** Vue parent, lecture seule: avancement d'un élève. Jamais de texte de question ni de réponse de l'élève. */
@@ -22,7 +23,7 @@ export function Suivi({ sid }: { sid: string }) {
       {back}
       <Card>
         <div className="hero-row">
-          <Mascot stage={p.stage} size={96} label={false} />
+          <Mascot stage={p.stage} size={110} label={false} mood={p.stage >= 2 ? 'content' : undefined} />
           <div className="grow">
             <h1>Suivi de {s.displayName}</h1>
             <p className="muted">Niveau {p.level} · {p.xp} XP · série de {p.streakDays} jour{p.streakDays > 1 ? 's' : ''} · {s.schoolLevel}</p>
@@ -103,11 +104,11 @@ export function SuiviTest({ sid, testId }: { sid: string; testId: string }) {
   const d = useLoad(() => api.studentTest(sid, testId), [sid, testId]);
   const to = `#/suivi/${encodeURIComponent(sid)}`;
   if (d.loading) return <Loading />;
-  if (!d.data) return (<><p><a className="link" href={to}>‹ Suivi</a></p><ErrorBox message={d.error} /></>);
+  if (!d.data) return (<><Back href={to}>Suivi</Back><ErrorBox message={d.error} /></>);
   const t = d.data;
   return (
     <>
-      <p><a className="link" href={to}>‹ Suivi</a></p>
+      <Back href={to}>Suivi</Back>
       <Card>
         <div className="hero-row">
           <ScoreBadge pct={t.scorePct} size="l" />
@@ -117,10 +118,10 @@ export function SuiviTest({ sid, testId }: { sid: string; testId: string }) {
             <p className="muted">{fmtWhen(t.startedAt)}</p>
           </div>
         </div>
-        <p>
-          <span className="chip">✅ {t.correct} juste{t.correct > 1 ? 's' : ''} sur {t.total}</span>
-          <span className="chip">⚡ {t.firstTry} du premier coup</span>
-          <span className="chip">⭐ {t.xpGained} XP</span>
+        <p className="chips">
+          <Chip icon="ok">{t.correct} juste{t.correct > 1 ? 's' : ''} sur {t.total}</Chip>
+          <Chip icon="zap">{t.firstTry} du premier coup</Chip>
+          <Chip icon="star">{t.xpGained} XP</Chip>
         </p>
         {t.status === 'incomplet' && <p className="notice">Test pas fini : {t.answered} question{t.answered > 1 ? 's' : ''} sur {t.total}.</p>}
       </Card>
@@ -132,7 +133,7 @@ export function SuiviTest({ sid, testId }: { sid: string; testId: string }) {
               <li key={q.questionId} className={`q-card q-row ${q.correct ? 'q-ok' : 'q-ko'}`}>
                 <span className="q-num">{lineLabel(q)}</span>
                 <span className="muted">{KIND_LABEL[q.kind] ?? ''}</span>
-                <span className={`pill ${v.cls}`}><span aria-hidden="true">{v.icon}</span> {v.text}</span>
+                <span className={`pill ${v.cls}`}><Icon name={v.icon} size={14} /> {v.text}</span>
                 <span className="muted">{q.xpGained} XP</span>
               </li>
             );

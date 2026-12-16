@@ -1,7 +1,8 @@
+import { Icon, type IconName } from '../components/Icon';
 import { useState } from 'react';
 import { ApiError, api } from '../api';
 import { Rich } from '../components/Math';
-import { Card, ErrorBox, Loading } from '../components/ui';
+import { Back, Card, ErrorBox, Loading } from '../components/ui';
 import { errMsg, useLoad } from '../hooks';
 import { fmtDay, plural, subjectLabel } from '../labels';
 import { REVISE_ENABLED } from '../env';
@@ -16,9 +17,9 @@ type Choice = 'garder' | 'supprimer' | null;
 
 /** Resultat de verification d'une phrase (apres la confirmation). Jamais la couleur seule: icone et mot. */
 const MARK = {
-  verifiee: { text: 'Vérifié', icon: '✓' },
-  erreur: { text: 'Erreur trouvée', icon: '✗' },
-  non_verifiable: { text: 'Non vérifiable', icon: '?' },
+  verifiee: { text: 'Vérifié', icon: 'check' as IconName },
+  erreur: { text: 'Erreur trouvée', icon: 'cross' as IconName },
+  non_verifiable: { text: 'Non vérifiable', icon: 'help' as IconName },
 } as const;
 
 /** Cours complet (lecture seule): texte mis en forme, figures gardees, resultat de la verification phrase par phrase. */
@@ -57,21 +58,21 @@ export function Cours({ id }: { id: string }) {
   return (
     <>
       <Card title="Cours complet">
-        <p className="muted">Du {fmtDay(cours.createdAt)} · {cours.pages} {plural(cours.pages, 'page', 'pages')} · {all.length} {plural(all.length, 'phrase', 'phrases')}{nFig > 0 ? ` · ${nFig} ${plural(nFig, 'image', 'images')}` : ''}</p>
-        <p><a className="link" href="#/docs">‹ Mes cours</a></p>
+        <p className="muted cours-meta"><Icon name="calendar" size={16} /> Du {fmtDay(cours.createdAt)} · {cours.pages} {plural(cours.pages, 'page', 'pages')} · {all.length} {plural(all.length, 'phrase', 'phrases')}{nFig > 0 ? ` · ${nFig} ${plural(nFig, 'image', 'images')}` : ''}</p>
+        <Back href="#/docs">Mes cours</Back>
         {cours.pages >= MAX_COURS_PAGES || cours.sections.length >= MAX_COURS_SECTIONS ? (
-          <p className="cours-add cours-add-full" role="status"><span aria-hidden="true">✅</span> Ce cours est complet ({MAX_COURS_PAGES} pages et {MAX_COURS_SECTIONS} parties au plus).</p>
+          <p className="cours-add cours-add-full" role="status"><Icon name="ok" size={20} /> Ce cours est complet ({MAX_COURS_PAGES} pages et {MAX_COURS_SECTIONS} parties au plus).</p>
         ) : (
           <div className="cours-add">
-            <a className="btn btn-big" href={`#/scan/ajout/${encodeURIComponent(cours.coursId)}`}><span aria-hidden="true">➕</span> Ajouter des pages</a>
+            <a className="btn btn-big" href={`#/scan/ajout/${encodeURIComponent(cours.coursId)}`}><Icon name="plus" size={22} /> Ajouter des pages</a>
             <span className="muted">Tu as oublié une page ? Elle sera ajoutée à la fin de ce cours ({MAX_COURS_PAGES - cours.pages} {plural(MAX_COURS_PAGES - cours.pages, 'page possible', 'pages possibles')}).</span>
           </div>
         )}
         {cours.revision ? (
-          <p className="cours-edit cours-edit-open" role="status"><span aria-hidden="true">⏳</span> Une modification de ton cours est en cours. <a className="link" href={`#/cours/${encodeURIComponent(cours.coursId)}/modifier`}>Voir où ça en est</a></p>
+          <p className="cours-edit cours-edit-open" role="status"><Icon name="hourglass" size={18} /> Une modification de ton cours est en cours. <a className="link" href={`#/cours/${encodeURIComponent(cours.coursId)}/modifier`}>Voir où ça en est</a></p>
         ) : REVISE_ENABLED && (
           <div className="cours-edit">
-            <a className="btn btn-big" href={`#/cours/${encodeURIComponent(cours.coursId)}/modifier`}><span aria-hidden="true">✏️</span> Modifier ce cours</a>
+            <a className="btn btn-big" href={`#/cours/${encodeURIComponent(cours.coursId)}/modifier`}><Icon name="edit" size={22} /> Modifier ce cours</a>
             <span className="muted">Une faute, une phrase en trop ou oubliée ? Corrige-la ici. Tes points gagnés restent.</span>
           </div>
         )}
@@ -101,9 +102,9 @@ export function Cours({ id }: { id: string }) {
             </label>
             {showMarks && (
               <ul className="cf-legend marks-legend" aria-label="Couleurs de la vérification">
-                <li className="mk-verifiee"><span aria-hidden="true">✓</span> Vérifié</li>
-                <li className="mk-erreur"><span aria-hidden="true">✗</span> Erreur trouvée</li>
-                <li className="mk-non_verifiable"><span aria-hidden="true">?</span> Non vérifiable</li>
+                <li className="mk-verifiee"><Icon name="check" size={14} /> Vérifié</li>
+                <li className="mk-erreur"><Icon name="cross" size={14} /> Erreur trouvée</li>
+                <li className="mk-non_verifiable"><Icon name="help" size={14} /> Non vérifiable</li>
               </ul>
             )}
           </div>
@@ -131,7 +132,7 @@ export function Cours({ id }: { id: string }) {
               <span className={`cs${m ? ` mk-${m.status}` : ''}${ign ? ' ign' : ''}`}>
                 <Rich text={x.text} formula={block.kind === 'formule'} />
                 {m && <>{'\u2060'}<a className={`mk mk-${m.status}`} href={`#/doc/${encodeURIComponent(m.docId)}/${encodeURIComponent(m.claimId)}`} aria-label={`${MARK[m.status].text} : voir l'affirmation dans la fiche`}>
-                    <span aria-hidden="true">{MARK[m.status].icon}</span><span className="mk-t"> {MARK[m.status].text}</span>
+                    <Icon name={MARK[m.status].icon} size={14} /><span className="mk-t"> {MARK[m.status].text}</span>
                   </a></>}{' '}
               </span>
             );

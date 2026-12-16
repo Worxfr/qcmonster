@@ -69,7 +69,7 @@ test.describe('Parcours complet: scan, relecture, fiches, jeu, dossiers, parent,
     await expect(page.getByRole('dialog').getByText('Vérifié')).toBeVisible();
     await expect(page.getByRole('dialog').getByRole('link', { name: /Page de test|\(/ }).first()).toBeVisible();
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: "✓ J'ai tout lu" }).click();
+    await page.getByRole('button', { name: "J'ai tout lu" }).click();
     await expect(page.getByRole('status').filter({ hasText: /Bien lu|C'est noté/ })).toBeVisible();
     if (isMock) await expect(page.getByRole('status').filter({ hasText: '+10 XP' })).toBeVisible();
   });
@@ -114,7 +114,7 @@ test.describe('Parcours complet: scan, relecture, fiches, jeu, dossiers, parent,
     await page.getByLabel('Nom du nouveau dossier').fill('Contrôle de juin');
     await page.getByRole('button', { name: 'Créer', exact: true }).click();
     await page.getByRole('button', { name: 'Ranger ici' }).click();
-    await expect(page.getByText('📁 Contrôle de juin')).toBeVisible();
+    await expect(page.locator('[aria-label="dossier"]', { hasText: 'Contrôle de juin' })).toBeVisible();
 
     await page.goto('/#/folders');
     await expect(page.getByText('1 cours')).toBeVisible();
@@ -155,7 +155,7 @@ test.describe('Parcours complet: scan, relecture, fiches, jeu, dossiers, parent,
     test.skip(!isMock && !creds.parent.user, 'E2E_PARENT_USER non fourni');
     await logout(page);
     await login(page, 'parent');
-    await page.getByRole('link', { name: /^📚 Les cours de / }).click();
+    await page.getByRole('link', { name: /^Les cours de / }).click();
     await expect(page.getByText('en lecture seule: ni le texte, ni les photos')).toBeVisible();
     const list = page.getByRole('region', { name: 'Liste des cours' });
     await expect(list.getByText('La photosynthèse').first()).toBeVisible();

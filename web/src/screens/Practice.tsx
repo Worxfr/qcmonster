@@ -1,6 +1,7 @@
+import { Icon } from '../components/Icon';
 import { useState } from 'react';
 import { ApiError, api } from '../api';
-import { Card, ErrorBox } from '../components/ui';
+import { ErrorBox, PageHead } from '../components/ui';
 import { errMsg } from '../hooks';
 import { plural } from '../labels';
 import { go } from '../router';
@@ -59,12 +60,14 @@ export function Practice({ docIds, folderId }: { docIds?: string[]; folderId?: s
   }
   const n = docIds?.length ?? 0;
   return (
-    <Card title="S'entraîner">
-      <p>{folderId ? 'On pose des questions sur les fiches de ce dossier, à parts égales.' : `On pose des questions sur tes ${n} ${plural(n, 'fiche', 'fiches')}, à parts égales.`}</p>
-      <SizePicker value={size} onChange={setSize} />
-      <ErrorBox message={error} />
-      <button className="btn btn-big" disabled={busy || (!folderId && n === 0)} onClick={() => void start()}>🎮 Commencer</button>
-      <p><button type="button" className="link" onClick={() => go(folderId ? '/folders' : '/docs')}>‹ Retour</button></p>
-    </Card>
+    <div className="practice">
+      <p className="back-row"><button type="button" className="back" onClick={() => go(folderId ? '/folders' : '/docs')}><Icon name="back" size={18} />Retour</button></p>
+      <PageHead icon="play" title="S'entraîner" tone="ok" sub={folderId ? 'On pose des questions sur les fiches de ce dossier, à parts égales.' : `On pose des questions sur tes ${n} ${plural(n, 'fiche', 'fiches')}, à parts égales.`} />
+      <section className="card train">
+        <SizePicker value={size} onChange={setSize} />
+        <ErrorBox message={error} />
+        <button className="btn btn-big btn-play" disabled={busy || (!folderId && n === 0)} onClick={() => void start()}><Icon name="play" size={22} /> Commencer</button>
+      </section>
+    </div>
   );
 }

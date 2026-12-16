@@ -1,6 +1,7 @@
+import { Icon } from '../components/Icon';
 import { useState, type FormEvent } from 'react';
 import { ApiError, api } from '../api';
-import { Card, ErrorBox, Loading } from '../components/ui';
+import { Card, ErrorBox, Loading, Back } from '../components/ui';
 import { errMsg, useLoad } from '../hooks';
 import { plural } from '../labels';
 import { go } from '../router';
@@ -15,7 +16,7 @@ export function folderError(e: unknown): string {
 }
 
 /** « S'entraîner sur ce dossier »; au-dela de 10 fiches, le serveur prend les 10 les moins travaillees (Q1 P7). */
-export const trainLabel = (n: number): string => (n > 10 ? `🎮 S'entraîner (10 fiches parmi ${n})` : "🎮 S'entraîner sur ce dossier");
+export const trainLabel = (n: number): string => (n > 10 ? `S'entraîner (10 fiches parmi ${n})` : "S'entraîner sur ce dossier");
 
 export function Folders() {
   const f = useLoad(() => api.folders(), []);
@@ -43,7 +44,7 @@ export function Folders() {
   return (
     <>
       <Card title="Mes dossiers">
-        <p><a className="link" href="#/docs">‹ Mes cours</a></p>
+        <Back href="#/docs">Mes cours</Back>
         <form onSubmit={create} className="folder-new">
           <label>Nouveau dossier
             <input value={name} maxLength={60} placeholder="Ex. Contrôle de juin" onChange={(e) => setName(e.target.value)} />
@@ -54,7 +55,7 @@ export function Folders() {
         <ErrorBox message={error ?? f.error} />
       </Card>
       {f.loading && !f.data && <Loading />}
-      {f.data && items.length === 0 && <Card><p className="empty">📁 Pas encore de dossier. Crée le premier pour ranger tes cours.</p></Card>}
+      {f.data && items.length === 0 && <Card><p className="empty"><Icon name="folder" size={28} /> Pas encore de dossier. Crée le premier pour ranger tes cours.</p></Card>}
       <ul className="list folder-list">
         {items.map((d) => (
           <li key={d.folderId} className="card folder-card">
@@ -67,9 +68,9 @@ export function Folders() {
             ) : (
               <>
                 <button type="button" className="folder-open" onClick={() => go(`/docs?folderId=${encodeURIComponent(d.folderId)}`)}>
-                  <span className="folder-ico" aria-hidden="true">📁</span>
+                  <span className="folder-ico" aria-hidden="true"><Icon name="folder" size={30} /></span>
                   <span className="grow"><strong>{d.name}</strong><br /><span className="muted">{d.scanCount} {plural(d.scanCount, 'cours', 'cours')}</span></span>
-                  <span aria-hidden="true">›</span>
+                  <Icon name="next" size={22} className="chev" />
                 </button>
                 {deleting === d.folderId ? (
                   <div className="selpanel">

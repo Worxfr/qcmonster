@@ -1,10 +1,10 @@
+import { AuthShell } from '../components/AuthShell';
 import { useState, type FormEvent } from 'react';
 import { ApiError, api } from '../api';
 import { leaveActivation, rememberLoginId, takeActivationToken } from '../activation';
 import { nicknameFormOk } from '../../../shared/pseudo-rules';
 import { LoginIdCard } from '../components/LoginIdCard';
 import type { ActivationResponse } from '../types';
-import { Mascot } from '../components/Mascot';
 import { ErrorBox } from '../components/ui';
 
 // Meme regle que le pool (docs/api-security.md): 12 caracteres, majuscule, minuscule, chiffre. Le serveur reste juge.
@@ -57,9 +57,7 @@ export function Activate({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <main className="login">
-      <Mascot stage={1} size={140} label={false} />
-      <h1>Bienvenue sur QCMonster !</h1>
+    <AuthShell stage={1} title="Bienvenue sur QCMonster !">
       {done ? (
         <div className="stack" role="status">
           <p className="lead">C'est prêt ! Ton compte est activé.</p>
@@ -104,6 +102,6 @@ export function Activate({ onDone }: { onDone: () => void }) {
           <button className="btn btn-big" disabled={busy || !ready}>{busy ? 'Un instant…' : 'Activer mon compte'}</button>
         </form>
       )}
-    </main>
+    </AuthShell>
   );
 }

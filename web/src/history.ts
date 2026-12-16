@@ -1,4 +1,5 @@
 // Aides d'affichage de l'historique des tests (H1-W). Dates en heure de Paris, comme l'annee scolaire du serveur.
+import type { IconName } from './components/Icon';
 import { ApiError } from './api';
 import { exoLineLabel } from './exo';
 import type { TestSummary } from './types';
@@ -40,8 +41,8 @@ export function groupByYear(items: TestSummary[]): { year: string; items: TestSu
 }
 
 export const verdict = (q: { correct: boolean; attempts: number; firstTry: boolean; kind?: string }) =>
-  q.kind === 'exo' ? (q.correct ? { icon: '✅', text: 'Juste', cls: 'pill-ok' } : { icon: '❌', text: 'À revoir', cls: 'pill-warn' }) :
-  q.correct ? (q.firstTry ? { icon: '✅', text: 'Juste du premier coup', cls: 'pill-ok' } : { icon: '✅', text: 'Juste au 2e essai', cls: 'pill-ok' }) : { icon: '❌', text: q.attempts > 1 ? 'À revoir (2 essais)' : 'À revoir', cls: 'pill-warn' };
+  q.kind === 'exo' ? (q.correct ? { icon: 'ok' as IconName, text: 'Juste', cls: 'pill-ok' } : { icon: 'bad' as IconName, text: 'À revoir', cls: 'pill-warn' }) :
+  q.correct ? (q.firstTry ? { icon: 'ok' as IconName, text: 'Juste du premier coup', cls: 'pill-ok' } : { icon: 'ok' as IconName, text: 'Juste au 2e essai', cls: 'pill-ok' }) : { icon: 'bad' as IconName, text: q.attempts > 1 ? 'À revoir (2 essais)' : 'À revoir', cls: 'pill-warn' };
 
 /** Message pour l'export en archive: 429 `quota_epuise` (3 par heure et par famille) ou limite de débit de la route. */
 export function archiveError(e: unknown): string {

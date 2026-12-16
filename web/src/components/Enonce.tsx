@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useMemo } from 'react';
 import { isBigFormula, parseEnonce, type Sentence } from '../enonce';
 import { Formula, Rich } from './Math';
@@ -37,7 +38,7 @@ export function Enonce({ text }: { text: string }) {
       {e.contexte.length > 0 && <div className="enonce-ctx">{e.contexte.map((s, i) => <Phrase key={i} s={s} />)}</div>}
       {e.donnees.length > 0 && (
         <section className="enonce-data" aria-labelledby="enonce-data-h">
-          <h2 id="enonce-data-h" className="enonce-h"><span aria-hidden="true">📐</span> Données</h2>
+          <h2 id="enonce-data-h" className="enonce-h"><Icon name="layers" size={20} /> Données</h2>
           <dl>
             {e.donnees.map((d, i) => (
               <div key={i} className="enonce-datum">
@@ -50,7 +51,7 @@ export function Enonce({ text }: { text: string }) {
       )}
       {e.questions.length > 0 && (
         <section className="enonce-q" aria-labelledby="enonce-q-h">
-          <h2 id="enonce-q-h" className="enonce-h"><span aria-hidden="true">❓</span> {e.questions.length > 1 ? 'Questions' : 'Question'}</h2>
+          <h2 id="enonce-q-h" className="enonce-h"><Icon name="help" size={20} /> {e.questions.length > 1 ? 'Questions' : 'Question'}</h2>
           <ol className={e.questions.length > 1 ? 'enonce-qs' : 'enonce-qs enonce-q1'}>
             {e.questions.map((s, i) => (
               <li key={i}>{e.questions.length > 1 && <span className="enonce-qn" aria-hidden="true">{i + 1}</span>}<div><Phrase s={s} /></div></li>

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../api';
+import { Icon } from '../components/Icon';
 import { Mascot } from '../components/Mascot';
-import { Bar, Card, ErrorBox, Loading } from '../components/ui';
+import { Bar, Card, Chip, ErrorBox, Loading, PageHead } from '../components/ui';
 import { badgeLabel } from '../game';
 import { archiveError } from '../history';
 import { errMsg, useLoad } from '../hooks';
@@ -59,9 +60,10 @@ export function Parent() {
   };
 
   return (
-    <>
+    <div className="parentpage">
+      <PageHead icon="users" title="Ma famille" sub="Le suivi de tes enfants, sans jamais voir le texte de leurs cours." tone="sun" />
       <Card title="Pages de la famille">
-        <p>{used} page{used > 1 ? 's' : ''} utilisée{used > 1 ? 's' : ''} sur {dash.familyPagesLimit} ce mois-ci.</p>
+        <p className="pages-used"><Icon name="pages" size={22} /> <span>{used} page{used > 1 ? 's' : ''} utilisée{used > 1 ? 's' : ''} sur {dash.familyPagesLimit} ce mois-ci.</span></p>
         <Bar pct={pct} label="Pages utilisées par la famille" />
       </Card>
       <ErrorBox message={error} />
@@ -85,19 +87,22 @@ export function Parent() {
           {dash.students.map(({ student: s, progress: p }) => (
             <li key={s.studentId} className="student">
               <div className="hero-row">
-                <Mascot stage={p.stage} size={72} label={false} />
+                <Mascot stage={p.stage} size={96} label={false} mood={p.stage >= 2 ? 'content' : undefined} />
                 <div className="grow">
                   <h3>{s.displayName} {s.status === 'suspendu' && <span className="pill pill-warn">Suspendu</span>}</h3>
                   <p className="muted">Identifiant : <strong data-testid={`login-${s.studentId}`}>{s.loginId}</strong></p>
-                  <p className="muted">Niveau {p.level} · {p.xp} XP · série {p.streakDays} j</p>
+                  <p className="chips">
+                    <Chip icon="star">Niveau {p.level} · {p.xp} XP</Chip>
+                    <Chip icon="flame">série {p.streakDays} j</Chip>
+                  </p>
                   <p>Pages restantes ce mois-ci : {p.pagesRemaining} sur {p.pagesLimit} (quota de l'élève : {s.pageQuota})</p>
                   <p className="btn-row">
-                    <a className="btn btn-small" href={`#/suivi/${encodeURIComponent(s.studentId)}`}>📈 Suivi de {s.displayName}</a>
-                    <a className="btn btn-small btn-ghost" href={`#/eleve/${encodeURIComponent(s.studentId)}`}>📚 Les cours de {s.displayName}</a>
+                    <a className="btn btn-small" href={`#/suivi/${encodeURIComponent(s.studentId)}`}><Icon name="chart" size={18} /> Suivi de {s.displayName}</a>
+                    <a className="btn btn-small btn-ghost" href={`#/eleve/${encodeURIComponent(s.studentId)}`}><Icon name="courses" size={18} /> Les cours de {s.displayName}</a>
                   </p>
                   {(p.badges?.length ?? 0) > 0 && (
                     <ul className="badges" aria-label={`Badges de ${s.displayName}`}>
-                      {p.badges!.map((b) => <li key={b} className="got"><span aria-hidden="true">🏅</span> {badgeLabel(b)}</li>)}
+                      {p.badges!.map((b) => <li key={b} className="got"><span className="badge-ico"><Icon name="award" size={22} /></span><span className="badge-name">{badgeLabel(b)}</span></li>)}
                     </ul>
                   )}
                 </div>
@@ -149,7 +154,7 @@ export function Parent() {
       </Card>
       <Card title="Tes données">
         <p>Tu peux récupérer toutes les données de ta famille (comptes, fiches, résultats, signalements) dans un fichier lisible. Lis aussi la <PolicyLink />.</p>
-        <button className="btn btn-small" onClick={() => void act(downloadExport)}>Télécharger les données</button>
+        <button className="btn btn-small" onClick={() => void act(downloadExport)}><Icon name="download" size={18} /> Télécharger les données</button>
       </Card>
       <ArchiveCard />
       <Invite onCreated={(l) => { setLink(l); d.reload(); }} />
@@ -157,12 +162,12 @@ export function Parent() {
         <Card title={`Classement · ${lb.data.week}`}>
           <ol className="board">
             {[...lb.data.entries].sort((a, b) => b.xp - a.xp).map((e, i) => (
-              <li key={e.studentId}><span className="rank">{i + 1}</span><span className="grow">{e.pseudo}</span><strong>{e.xp} XP</strong></li>
+              <li key={e.studentId}><span className={`rank rank-${i + 1}`}>{i === 0 ? <Icon name="crown" size={18} /> : i + 1}</span><span className="grow">{e.pseudo}</span><Chip icon="zap">{e.xp} XP</Chip></li>
             ))}
           </ol>
         </Card>
       )}
-    </>
+    </div>
   );
 }
 
@@ -255,7 +260,7 @@ function ArchiveCard() {
       {a && (
         <div className="soft archive-ready" role="status">
           <p><strong>Ton archive est prête</strong> ({size(a.sizeBytes)}, {a.tests} test{a.tests > 1 ? 's' : ''}, {a.students} élève{a.students > 1 ? 's' : ''}).</p>
-          <p><a className="btn" href={a.url} rel="noopener noreferrer" download>⬇ Télécharger l'archive</a></p>
+          <p><a className="btn" href={a.url} rel="noopener noreferrer" download><Icon name="download" size={18} /> Télécharger l'archive</a></p>
           <p className="muted">Le lien expire à {new Date(a.expiresAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}. Passé ce délai, prépare une nouvelle archive.</p>
           {a.truncated && <p className="notice">L'archive est limitée aux 50 000 tests les plus récents : les années les plus anciennes n'y sont pas.</p>}
         </div>

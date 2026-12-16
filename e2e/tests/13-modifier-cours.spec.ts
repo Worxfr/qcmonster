@@ -87,7 +87,9 @@ for (const [label, viewport] of [['PC', { width: 1280, height: 900 }], ['mobile'
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       const send = await page.getByRole('button', { name: 'Enregistrer la modification' }).boundingBox();
       const bar = await page.locator('nav.tabs').boundingBox();
-      expect(send && bar && send.y + send.height <= bar.y).toBe(true);
+      // Le bouton n'est jamais recouvert par la barre d'onglets (en bas sur telephone, a gauche sur PC): les deux rectangles ne se chevauchent pas.
+      const overlap = !!send && !!bar && send.x < bar.x + bar.width && send.x + send.width > bar.x && send.y < bar.y + bar.height && send.y + send.height > bar.y;
+      expect(send && bar && !overlap).toBeTruthy();
       await page.getByRole('button', { name: 'Enregistrer la modification' }).click();
       await expect(page.getByRole('heading', { name: 'Modification en cours' })).toBeVisible();
       await expect(page.getByText(/Je prépare tes changements/)).toBeVisible();

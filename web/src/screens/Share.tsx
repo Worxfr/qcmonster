@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError, api } from '../api';
 import { Rich } from '../components/Math';
-import { Card, ErrorBox, Loading } from '../components/ui';
+import { Icon } from '../components/Icon';
+import { PlayerMascot } from '../components/Mascot';
+import { Back, Card, Chip, ErrorBox, Loading, PageHead } from '../components/ui';
 import { errMsg, useLoad } from '../hooks';
 import { plural } from '../labels';
 import { LIMITS, dayLabel, shareUrl } from '../share';
@@ -48,7 +50,7 @@ export function ShareCreate({ docId }: { docId: string }) {
   const [copied, setCopied] = useState<'ok' | 'ko' | null>(null);
 
   if (list.loading) return <Loading />;
-  if (!list.data) return <Card title="Partager des questions"><p role="alert" className="error">{list.error}</p><a className="link" href={`#/doc/${encodeURIComponent(docId)}`}>‹ Retour à la fiche</a></Card>;
+  if (!list.data) return <Card title="Partager des questions"><p role="alert" className="error">{list.error}</p><a className="back" href={`#/doc/${encodeURIComponent(docId)}`}><Icon name="back" size={18} />Retour à la fiche</a></Card>;
 
   const qs = list.data.questions;
   const ok = qs.filter((q) => q.shareable);
@@ -75,23 +77,26 @@ export function ShareCreate({ docId }: { docId: string }) {
     const url = shareUrl(made.token);
     return (
       <>
-        <Card title="Ton lien est prêt 🎉">
+        <section className="card share-ready" aria-labelledby="share-ready-h">
+          <PlayerMascot mood="fete" size={150} label={false} decorative />
+          <h2 id="share-ready-h">Ton lien est prêt !</h2>
           <p>« {made.title} » est partagé jusqu’au <strong>{dayLabel(made.expiresAt)}</strong>.</p>
           <p><input readOnly aria-label="Lien à partager" value={url} onFocus={(e) => e.target.select()} /></p>
-          <button className="btn" onClick={() => { void (navigator.clipboard?.writeText(url) ?? Promise.reject(new Error('indisponible'))).then(() => setCopied('ok'), () => setCopied('ko')); }}>{copied === 'ok' ? '✓ Copié' : 'Copier le lien'}</button>
+          <button className="btn" onClick={() => { void (navigator.clipboard?.writeText(url) ?? Promise.reject(new Error('indisponible'))).then(() => setCopied('ok'), () => setCopied('ko')); }}><Icon name={copied === 'ok' ? 'check' : 'copy'} size={18} /> {copied === 'ok' ? 'Copié' : 'Copier le lien'}</button>
           {copied === 'ko' && <p role="status" className="notice">La copie n’a pas marché. Sélectionne le lien ci-dessus et copie-le à la main.</p>}
           <p className="notice">Copie-le maintenant : on ne peut pas te le montrer une deuxième fois. Pour partager à nouveau, crée un nouveau lien.</p>
           <p className="muted">Celui qui a le lien joue sans compte et ne gagne aucun point. Tu peux supprimer le lien quand tu veux.</p>
-        </Card>
-        <p className="btn-row"><a className="btn btn-ghost" href="#/partages">Mes liens</a><a className="btn btn-ghost" href={`#/doc/${encodeURIComponent(docId)}`}>Retour à la fiche</a></p>
+        </section>
+        <p className="btn-row"><a className="btn btn-ghost" href="#/partages"><Icon name="link" size={18} /> Mes liens</a><a className="btn btn-ghost" href={`#/doc/${encodeURIComponent(docId)}`}>Retour à la fiche</a></p>
       </>
     );
   }
 
   return (
     <>
-      <p><a className="link" href={`#/doc/${encodeURIComponent(docId)}`}>‹ Retour à la fiche</a></p>
-      <Card title="Partager des questions">
+      <Back href={`#/doc/${encodeURIComponent(docId)}`}>Retour à la fiche</Back>
+      <PageHead icon="share" title="Partager des questions" tone="rose" />
+      <section className="card">
         <p>Choisis de {LIMITS.min} à {LIMITS.max} questions que tu as jouées (ou toute la fiche une fois tes 50 points obtenus). Tu obtiens un lien : la personne qui l’ouvre s’entraîne sans compte, sans point.</p>
         {ok.length < LIMITS.min ? (
           <><p className="notice">Il te faut au moins {LIMITS.min} questions réussies sur cette fiche pour la partager. Tu en as {ok.length}. Entraîne-toi encore un peu !</p><p id="share-rule">{SHARE_RULE}</p></>
@@ -122,10 +127,10 @@ export function ShareCreate({ docId }: { docId: string }) {
               ))}
             </fieldset>
             <ErrorBox message={error} />
-            <button className="btn btn-big" disabled={busy || !titleOk || !countOk}>{busy ? 'Un instant…' : '🔗 Créer le lien'}</button>
+            <button className="btn btn-big" disabled={busy || !titleOk || !countOk}>{busy ? 'Un instant…' : <><Icon name="link" size={20} /> Créer le lien</>}</button>
           </form>
         )}
-      </Card>
+      </section>
     </>
   );
 }
@@ -160,7 +165,9 @@ export function MyShares() {
   }
 
   return (
-    <Card title="Mes liens de partage">
+    <div className="myshares">
+    <PageHead icon="share" title="Mes liens de partage" tone="rose" />
+    <Card>
       <ErrorBox message={error} />
       {l.data.shares.length === 0 ? (
         <p className="muted">Tu n’as aucun lien. Ouvre une fiche et choisis « Partager des questions » pour en créer un.</p>
@@ -170,15 +177,16 @@ export function MyShares() {
             <li key={s.shareId} className="share-row">
               <div className="grow">
                 <h3>{s.title}</h3>
-                <p><span className={stateClass(s)}>{stateLabel(s)}</span> <span className="chip">{s.count} questions</span></p>
+                <p><span className={stateClass(s)}>{stateLabel(s)}</span> <Chip icon="help">{s.count} questions</Chip></p>
                 <p className="muted">Créé le {dayLabel(s.createdAt)} · jusqu’au {dayLabel(s.expiresAt)} · {s.reads} {plural(s.reads, 'lecture', 'lectures')} · {s.reports} {plural(s.reports, 'signalement', 'signalements')}</p>
                 {s.outdated && <p className="notice">La fiche a été corrigée depuis : refais un lien.</p>}
               </div>
-              <button className="btn btn-small btn-ghost" disabled={busy === s.shareId} onClick={() => void revoke(s)}>Supprimer le lien</button>
+              <button className="btn btn-small btn-ghost" disabled={busy === s.shareId} onClick={() => void revoke(s)}><Icon name="trash" size={16} /> Supprimer le lien</button>
             </li>
           ))}
         </ul>
       )}
     </Card>
+    </div>
   );
 }

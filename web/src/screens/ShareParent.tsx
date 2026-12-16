@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api';
+import { Icon } from '../components/Icon';
 import { ErrorBox, Loading } from '../components/ui';
 import { useLoad } from '../hooks';
 import { plural } from '../labels';
@@ -50,7 +51,7 @@ export function ShareParent({ student: s }: { student: Student }) {
   const shares = l.data?.shares ?? [];
   return (
     <section className="share-parent" aria-label={`Partage de QCM de ${s.displayName}`}>
-      <h4>🔗 Partage de QCM</h4>
+      <h4><Icon name="link" size={18} /> Partage de QCM</h4>
       <label className="check">
         <input type="checkbox" role="switch" checked={on} disabled={busy} onChange={(e) => turn(e.target.checked)} />
         <span>{on ? `${s.displayName} peut partager des QCM par lien` : `Partage fermé pour ${s.displayName}`}</span>
@@ -78,7 +79,7 @@ export function ShareParent({ student: s }: { student: Student }) {
                   <strong>{x.title}</strong> <span className={stateClass(x)}>{stateLabel(x)}</span>
                   <p className="muted">{x.count} questions · créé le {dayLabel(x.createdAt)} · jusqu’au {dayLabel(x.expiresAt)} · {x.reads} {plural(x.reads, 'lecture', 'lectures')} · {x.reports} {plural(x.reports, 'signalement', 'signalements')}</p>
                 </div>
-                <button className="btn btn-small btn-ghost" disabled={busy} onClick={() => revoke(x.shareId, x.title)} aria-label={`Supprimer le lien ${x.title}`}>Supprimer</button>
+                <button className="btn btn-small btn-ghost" disabled={busy} onClick={() => revoke(x.shareId, x.title)} aria-label={`Supprimer le lien ${x.title}`}><Icon name="trash" size={16} /> Supprimer</button>
               </li>
             ))}
           </ul>

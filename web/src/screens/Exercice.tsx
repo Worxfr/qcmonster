@@ -1,8 +1,10 @@
+import { Icon } from '../components/Icon';
+import { PlayerMascot } from '../components/Mascot';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { api, uploadScan } from '../api';
 import { Enonce } from '../components/Enonce';
 import { Rich } from '../components/Math';
-import { Bar, Card, ErrorBox, Loading } from '../components/ui';
+import { Back, Bar, Card, ErrorBox, Loading } from '../components/ui';
 import { checkPhoto, exoError, EXO_WAIT_MS, MAX_PAGES_COPIE, pointsLeft, triesText } from '../exo';
 import { go } from '../router';
 import type { Exercice as Exo } from '../types';
@@ -39,7 +41,7 @@ export function Exercice({ id }: { id: string }) {
       <Card title="Ton exercice arrive">
         {timedOut
           ? <p role="alert" className="error">Ça prend plus de temps que prévu. Reviens dans un moment.</p>
-          : <p role="status" className="exo-wait">⏳ Je prépare ton exercice, ça prend quelques secondes…</p>}
+          : <div role="status" className="exo-wait"><PlayerMascot mood="neutre" size={150} label={false} decorative /><p>Je prépare ton exercice, ça prend quelques secondes…</p></div>}
         <a className="btn btn-ghost" href={`#/exercices/${encodeURIComponent(exo.docId)}`}>Retour à la liste</a>
       </Card>
     );
@@ -96,13 +98,13 @@ function Body({ exo, setExo }: { exo: Exo; setExo: (e: Exo) => void }) {
   }
 
   return (
-    <>
-      <p><a className="link" href={`#/exercices/${encodeURIComponent(exo.docId)}`}>‹ Mes exercices</a></p>
+    <div className="exopage">
+      <Back href={`#/exercices/${encodeURIComponent(exo.docId)}`}>Mes exercices</Back>
       <Card>
         <h1 className="exo-title">{exo.titre ?? 'Exercice'}</h1>
         <p>
-          <span className="chip">⭐ {exo.solutionVue ? 'Plus de points (solution vue)' : `Jusqu'à ${now} points`}</span>
-          <span className="chip chip-soft">📝 {triesText(exo.copiesRestantes)}</span>
+          <span className="chip"><Icon name="star" size={16} /> {exo.solutionVue ? 'Plus de points (solution vue)' : `Jusqu'à ${now} points`}</span>
+          <span className="chip chip-soft"><Icon name="tests" size={16} /> {triesText(exo.copiesRestantes)}</span>
         </p>
         <Enonce text={exo.enonce ?? ''} />
       </Card>
@@ -115,8 +117,8 @@ function Body({ exo, setExo }: { exo: Exo; setExo: (e: Exo) => void }) {
         )}
         {exo.indicesVus < exo.indicesTotal && !exo.solutionVue ? (
           <>
-            <button className="btn btn-alt" onClick={hint} disabled={hintBusy}>💡 Un indice</button>
-            <p className="notice" role="note">⚠️ Chaque indice retire des points : avec le prochain, tu pourras gagner {next} points au plus (au lieu de {now}).</p>
+            <button className="btn btn-alt" onClick={hint} disabled={hintBusy}><Icon name="bulb" size={20} /> Un indice</button>
+            <p className="notice" role="note"><Icon name="alert" size={18} /> Chaque indice retire des points : avec le prochain, tu pourras gagner {next} points au plus (au lieu de {now}).</p>
           </>
         ) : exo.indicesVus >= exo.indicesTotal ? <p className="muted">Tu as vu les {exo.indicesTotal} indices.</p> : null}
         <ErrorBox message={hintErr} />
@@ -141,7 +143,7 @@ function Body({ exo, setExo }: { exo: Exo; setExo: (e: Exo) => void }) {
         )}
         <ErrorBox message={solErr} />
       </Card>
-    </>
+    </div>
   );
 }
 
@@ -209,11 +211,11 @@ function Rendre({ exo, onSent }: { exo: Exo; onSent: (copieId: string) => void }
       {photos.length < MAX_PAGES_COPIE && !busy && (
         <div className="exo-photo-btns">
           <label className="btn btn-big file-btn exo-camera">
-            {photos.length ? '📷 Photo de la page suivante' : '📷 Prendre ma copie en photo'}
+            {photos.length ? <><Icon name="scan" size={22} /> Photo de la page suivante</> : <><Icon name="scan" size={22} /> Prendre ma copie en photo</>}
             <input type="file" accept="image/jpeg,image/png" capture="environment" onChange={pick} aria-label="Prendre une photo avec l'appareil" />
           </label>
           <label className="btn btn-ghost file-btn exo-gallery">
-            🖼️ Choisir dans mes photos
+            <Icon name="image" size={20} /> Choisir dans mes photos
             <input type="file" accept="image/jpeg,image/png" multiple onChange={pick} aria-label="Choisir des photos dans la galerie" />
           </label>
         </div>

@@ -1,69 +1,47 @@
+import { useApp } from '../app-context';
 import { stageName } from '../game';
+import { Icon, subjectIcon } from './Icon';
 
-interface Props { stage: number; size?: number; sleeping?: boolean; label?: boolean }
+/** Images illustrees (rendu 3D doux, generees en local, detourees, webp). Voir docs/DESIGN3-assets.md pour la fabrication. */
+const FILES = import.meta.glob('../assets/art/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const art = (name: string): string | undefined => FILES[`../assets/art/${name}.webp`];
+
+export type Mood = 'neutre' | 'content' | 'triste' | 'fete';
+const MOOD_LABEL: Record<Mood, string> = { neutre: 'calme', content: 'content', triste: 'un peu triste', fete: 'en fête' };
+
+interface Props { stage: number; size?: number; sleeping?: boolean; label?: boolean; mood?: Mood; decorative?: boolean }
 
 /**
- * Mascotte en SVG, 5 stades. shortcut: illustration provisoire a valider par le proprietaire
- * (design-v2 10.3): elle peut etre remplacee par des visuels commandes sans toucher aux ecrans.
+ * Mascotte: un personnage illustre. 5 stades d'evolution (image par stade) et 4 expressions (neutre, content, triste, fete) a chaque stade
+ * (a partir du stade 2: l'œuf n'a pas de visage).
  */
-export function Mascot({ stage, size = 160, sleeping = false, label = true }: Props) {
+export function Mascot({ stage, size = 160, sleeping = false, label = true, mood, decorative = false }: Props) {
   const s = Math.min(5, Math.max(1, stage));
-  const body = ['#fde68a', '#86efac', '#5eead4', '#a78bfa', '#f472b6'][s - 1];
-  const dark = ['#b45309', '#15803d', '#0f766e', '#6d28d9', '#be185d'][s - 1];
-  const r = [0, 62, 70, 78, 84][s - 1];
-  const eyes = sleeping ? (
-    <g stroke="#2b2150" strokeWidth="5" strokeLinecap="round" fill="none">
-      <path d="M72 100 q10 8 20 0" />
-      <path d="M108 100 q10 8 20 0" />
-    </g>
-  ) : (
-    <g>
-      <circle cx="82" cy="98" r="11" fill="#fff" />
-      <circle cx="118" cy="98" r="11" fill="#fff" />
-      <circle cx="84" cy="100" r="5.5" fill="#2b2150" />
-      <circle cx="120" cy="100" r="5.5" fill="#2b2150" />
-    </g>
-  );
+  // Expression: une image par stade (stage-N-<mood>), le stade 3 (jeune monstre) a les images de base (mood-<mood>); « content » (et « fete » hors stade 3) = l'image du stade, deja souriante.
+  const moodSrc = mood && mood !== 'content' && s >= 2 ? (s === 3 ? art(`mood-${mood}`) : art(`stage-${s}-${mood}`)) : undefined;
+  const src = moodSrc ?? art(`stage-${s}`);
+  const alt = `Mascotte : ${stageName(s)}${mood ? `, ${MOOD_LABEL[mood]}` : ''}${sleeping ? ', endormie' : ''}`;
   return (
-    <figure className="mascot" style={{ width: size }}>
-      <svg viewBox="0 0 200 200" width={size} height={size} role="img" aria-label={`Mascotte : ${stageName(s)}${sleeping ? ', endormie' : ''}`}>
-        {s === 5 && (
-          <g aria-hidden="true">
-            <circle cx="100" cy="110" r="96" fill="#fde047" opacity="0.35" />
-            <circle cx="100" cy="110" r="88" fill="none" stroke="#f59e0b" strokeWidth="3" strokeDasharray="6 8" />
-          </g>
-        )}
-        {s === 4 && <path d="M40 130 q-18 50 10 62 l50-24 50 24 q28-12 10-62 z" fill="#ef4444" aria-hidden="true" />}
-        {s === 1 ? (
-          <g>
-            <ellipse cx="100" cy="115" rx="52" ry="68" fill={body} stroke={dark} strokeWidth="5" />
-            <path d="M52 105 l16 -16 l16 16 l16 -16 l16 16 l16 -16 l16 16 l14 -14" fill="none" stroke={dark} strokeWidth="5" strokeLinejoin="round" />
-            <g fill={dark} opacity="0.5"><circle cx="80" cy="150" r="7" /><circle cx="120" cy="140" r="5" /><circle cx="105" cy="165" r="4" /></g>
-            {sleeping ? null : <g><circle cx="88" cy="128" r="6" fill="#2b2150" /><circle cx="112" cy="128" r="6" fill="#2b2150" /></g>}
-          </g>
-        ) : (
-          <g>
-            <ellipse cx="100" cy="190" rx={r * 0.7} ry="7" fill="#2b2150" opacity="0.12" />
-            <path d={`M${100 - r} 130 a${r} ${r} 0 0 1 ${2 * r} 0 v14 a${r} 22 0 0 1 -${2 * r} 0 z`} fill={body} stroke={dark} strokeWidth="5" />
-            <path d="M62 62 l-8 -22 l22 12 z M138 62 l8 -22 l-22 12 z" fill={dark} />
-            {eyes}
-            <ellipse cx="68" cy="122" rx="9" ry="5" fill="#fb7185" opacity="0.6" />
-            <ellipse cx="132" cy="122" rx="9" ry="5" fill="#fb7185" opacity="0.6" />
-            <path d="M84 126 q16 18 32 0 z" fill="#2b2150" stroke="#2b2150" strokeWidth="3" strokeLinejoin="round" />
-            <path d="M92 127 l4 7 l4 -7 M102 127 l4 7 l4 -7" fill="#fff" stroke="#fff" strokeWidth="1" />
-            {s >= 3 && (
-              <g aria-hidden="true">
-                <circle cx="82" cy="98" r="17" fill="none" stroke="#2b2150" strokeWidth="4" />
-                <circle cx="118" cy="98" r="17" fill="none" stroke="#2b2150" strokeWidth="4" />
-                <path d="M99 98 h2" stroke="#2b2150" strokeWidth="4" />
-              </g>
-            )}
-            {s === 5 && <path d="M70 52 l10 -18 l10 12 l10 -18 l10 18 l10 -12 l10 18 z" fill="#facc15" stroke="#b45309" strokeWidth="3" strokeLinejoin="round" aria-hidden="true" />}
-          </g>
-        )}
-        {sleeping && <text x="150" y="60" fontSize="26" fontWeight="700" fill="#6d28d9" aria-hidden="true">z z</text>}
-      </svg>
+    <figure data-stage={s} className={`mascot${sleeping ? ' mascot-sleep' : ''}${mood ? ` mascot-${mood}` : ''}`} style={{ width: size }}>
+      {src ? <img src={src} width={size} height={size} alt={decorative ? '' : alt} decoding="async" /> : <span role={decorative ? undefined : 'img'} aria-label={decorative ? undefined : alt} aria-hidden={decorative || undefined}><Icon name="sparkles" size={size / 2} /></span>}
       {label && <figcaption>{stageName(s)}</figcaption>}
     </figure>
   );
+}
+
+/** Pastille d'une matiere: illustration 3D si elle existe, sinon l'icone Lucide, sur la couleur de la matiere. */
+export function SubjectArt({ subject, size = 56 }: { subject?: string; size?: number }) {
+  const key = subject && ['maths', 'physique', 'svt', 'histoire_geo', 'francais'].includes(subject) ? subject : 'autre';
+  const src = art(`subject-${key}`);
+  return (
+    <span className={`sart sart-${key}`} style={{ width: size, height: size }} aria-hidden="true">
+      {src ? <img src={src} width={size} height={size} alt="" decoding="async" loading="lazy" /> : <Icon name={subjectIcon(subject)} size={size * 0.5} />}
+    </span>
+  );
+}
+
+/** Mascotte au stade de l'eleve connecte (du stade 2 au 5: l'œuf n'a pas de visage, on le remplace par le bebe pour les expressions). */
+export function PlayerMascot(props: Omit<Props, 'stage'>) {
+  const { progress } = useApp();
+  return <Mascot {...props} stage={Math.max(2, Math.min(5, progress?.stage ?? 3))} />;
 }
