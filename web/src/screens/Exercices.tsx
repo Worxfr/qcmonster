@@ -1,5 +1,5 @@
 import { Icon } from '../components/Icon';
-import { Mascot } from '../components/Mascot';
+import { PlayerMascot } from '../components/Mascot';
 import { useState } from 'react';
 import { api } from '../api';
 import { Back, Card, ErrorBox, Loading, PageHead } from '../components/ui';
@@ -68,7 +68,7 @@ export function Exercices({ docId }: { docId: string }) {
             })}
           </ul>
         )}
-        {waiting.length > 0 && !timedOut && <div role="status" className="exo-wait"><Mascot stage={3} mood="neutre" size={110} label={false} decorative /><p>Je prépare ton exercice, ça prend quelques secondes…</p></div>}
+        {waiting.length > 0 && !timedOut && <div role="status" className="exo-wait"><PlayerMascot mood="neutre" size={110} label={false} decorative /><p>Je prépare ton exercice, ça prend quelques secondes…</p></div>}
         {timedOut && <p role="alert" className="error">Ça prend plus de temps que prévu. Reviens dans un moment, ton exercice sera peut-être prêt.</p>}
         <ErrorBox message={error} />
         {full ? <p className="muted">Tu as déjà {MAX_EXERCICES} exercices sur cette fiche : c'est le maximum.</p> : (

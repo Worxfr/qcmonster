@@ -1,5 +1,5 @@
 import { Icon } from '../components/Icon';
-import { Mascot } from '../components/Mascot';
+import { PlayerMascot } from '../components/Mascot';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../app-context';
@@ -151,7 +151,7 @@ export function JobView({ id }: { id: string }) {
     return (
       <Card title={kind.title}>
         <div role="status" className="calm job-fail">
-          <Mascot stage={3} mood="triste" size={130} label={false} decorative />
+          <PlayerMascot mood="triste" size={130} label={false} decorative />
           <p className="job-fail-label"><Icon name={kind.label === 'Annulé' ? 'undo' : 'lifebuoy'} size={22} /> {kind.label}</p>
           <p>{msg}</p>
           <p className="muted">Tes pages ont été rendues.</p>
@@ -178,7 +178,7 @@ export function JobView({ id }: { id: string }) {
         ))}
       </ol>
       <div className="job-wait" aria-hidden="true">
-        <Mascot stage={3} mood={done ? 'fete' : 'neutre'} size={150} label={false} decorative />
+        <PlayerMascot mood={done ? 'fete' : 'neutre'} size={150} label={false} decorative />
       </div>
       <div role="status" className="job-info">
         {showPages && (

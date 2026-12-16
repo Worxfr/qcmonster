@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ApiError, api } from '../api';
 import { Rich } from '../components/Math';
 import { Icon } from '../components/Icon';
-import { Mascot } from '../components/Mascot';
+import { PlayerMascot } from '../components/Mascot';
 import { Back, Card, Chip, ErrorBox, Loading, PageHead } from '../components/ui';
 import { errMsg, useLoad } from '../hooks';
 import { plural } from '../labels';
@@ -78,7 +78,7 @@ export function ShareCreate({ docId }: { docId: string }) {
     return (
       <>
         <section className="card share-ready" aria-labelledby="share-ready-h">
-          <Mascot stage={3} mood="fete" size={150} label={false} decorative />
+          <PlayerMascot mood="fete" size={150} label={false} decorative />
           <h2 id="share-ready-h">Ton lien est prêt !</h2>
           <p>« {made.title} » est partagé jusqu’au <strong>{dayLabel(made.expiresAt)}</strong>.</p>
           <p><input readOnly aria-label="Lien à partager" value={url} onFocus={(e) => e.target.select()} /></p>

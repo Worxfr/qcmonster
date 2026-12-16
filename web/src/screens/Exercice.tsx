@@ -1,5 +1,5 @@
 import { Icon } from '../components/Icon';
-import { Mascot } from '../components/Mascot';
+import { PlayerMascot } from '../components/Mascot';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { api, uploadScan } from '../api';
 import { Enonce } from '../components/Enonce';
@@ -41,7 +41,7 @@ export function Exercice({ id }: { id: string }) {
       <Card title="Ton exercice arrive">
         {timedOut
           ? <p role="alert" className="error">Ça prend plus de temps que prévu. Reviens dans un moment.</p>
-          : <div role="status" className="exo-wait"><Mascot stage={3} mood="neutre" size={150} label={false} decorative /><p>Je prépare ton exercice, ça prend quelques secondes…</p></div>}
+          : <div role="status" className="exo-wait"><PlayerMascot mood="neutre" size={150} label={false} decorative /><p>Je prépare ton exercice, ça prend quelques secondes…</p></div>}
         <a className="btn btn-ghost" href={`#/exercices/${encodeURIComponent(exo.docId)}`}>Retour à la liste</a>
       </Card>
     );

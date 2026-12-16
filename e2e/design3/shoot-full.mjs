@@ -13,7 +13,8 @@ const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const post = (p, b) => fetch(`${API}${p}`, { method: 'POST', body: JSON.stringify(b ?? {}) });
 mkdirSync(out, { recursive: true });
 mkdirSync('/tmp/d3photos', { recursive: true });
-const SIZES = [['390', { width: 390, height: 844 }], ['1280', { width: 1280, height: 800 }]];
+const ALL_SIZES = [['320', { width: 320, height: 640 }], ['390', { width: 390, height: 844 }], ['1280', { width: 1280, height: 800 }]];
+const SIZES = process.env.SIZES ? ALL_SIZES.filter(([n]) => process.env.SIZES.split(',').includes(n)) : ALL_SIZES;
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization,content-type', 'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS' };
 const ok = (body, status = 200) => ({ status, contentType: 'application/json', headers: CORS, body: body === undefined ? '' : JSON.stringify(body) });
 
@@ -24,7 +25,10 @@ const snap = async (page, name, keepScroll = false) => {
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${out}/${name}-${SIZE}.png` });
   const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  if (ov > 0) console.log(`OVERFLOW ${name}-${SIZE}: +${ov}px`);
+  if (ov > 0) {
+    const off = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1 && getComputedStyle(e).position !== 'fixed').slice(0, 6).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}(${Math.round(e.getBoundingClientRect().right)})`));
+    console.log(`OVERFLOW ${name}-${SIZE}: +${ov}px ${off.join(' ')}`);
+  }
   if (process.env.AXE) {
     await page.addScriptTag({ path: new URL('../../node_modules/axe-core/axe.min.js', import.meta.url).pathname });
     const r = await page.evaluate(() => axe.run(document, { runOnly: ['color-contrast'] }));

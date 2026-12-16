@@ -1,0 +1,24 @@
+/* Design v3, corrections apres relecture independante (PR #144). Charge en dernier. */
+
+/* Confettis: seulement autour de la mascotte, jamais sur le texte (la zone s'arrete au-dessus du titre) et toujours derriere. */
+.confetti { inset: 0 0 auto 0; height: 15rem; overflow: hidden; z-index: 0; }
+.result > .mascot, .result > h2, .result > p, .result > ul, .result > div { position: relative; z-index: 1; }
+
+/* Quiz « trous »: une fois la reponse donnee, le bouton Valider grise est masque (la banniere de retour prend la place). */
+.gap-form.is-answered .btn-big { display: none; }
+
+/* Relecture: marge basse pour que la barre d'action ne cache jamais la derniere ligne; photo et texte plus grands sur PC. */
+.page:has(.confirm) { padding-bottom: calc(var(--tabs-h) + 9rem + env(safe-area-inset-bottom)); }
+@media (min-width: 960px) {
+  .page:has(.confirm) { padding-bottom: 7rem; }
+  .cf-layout { grid-template-columns: minmax(380px, 4fr) 6fr; gap: 1.6rem; }
+  .cf-photo .cf-stage { height: calc(100vh - 17rem); min-height: 420px; }
+  .confirm .cf-texts { font-size: 1.1rem; }
+  .confirm .cf-summary { font-size: 1.3rem; }
+}
+
+/* Carte eleve (parent): la mascotte est a cote du nom, en haut; disposition stable. */
+.student .hero-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: .3rem 1rem; align-items: start; }
+.student .hero-row > .mascot { grid-row: 1; width: 96px !important; margin: 0; }
+.student .hero-row > .grow { min-width: 0; }
+.student h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }

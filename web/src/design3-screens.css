@@ -287,3 +287,28 @@ h1, h2 { text-wrap: balance; }
   .auth-hero { position: sticky; top: 0; height: 100dvh; align-self: start; }
 }
 .card > figure.mascot { margin-inline: auto; }
+
+/* ---- 320 px: rien ne deborde ---- */
+.docpage { grid-template-columns: minmax(0, 1fr); }
+.doc-grid > *, .doc-hero .grow, .hero-text, .hero-top > * { min-width: 0; }
+.btn-big { white-space: normal; text-align: center; min-width: 0; }
+.doc-hero h1 { overflow-wrap: anywhere; hyphens: auto; }
+@media (max-width: 359px) {
+  .doc-hero { padding: .9rem; gap: .7rem; }
+  .doc-hero .sart { width: 60px !important; height: 60px !important; }
+  .doc-hero h1 { font-size: 1.3rem; }
+  .hero { padding: 1rem .9rem; }
+  .hero h1 { font-size: 1.45rem; }
+  .hero-top .mascot { width: 110px !important; margin-right: -.8rem; }
+  .hero-stats li { padding: .5rem .55rem; column-gap: .4rem; }
+  .hero-stats strong { font-size: 1.2rem; }
+  .hero-stats span { white-space: normal; font-size: .75rem; }
+  .stat-tiles { gap: .35rem; }
+  .stat-tiles li { padding: .6rem .15rem; font-size: .75rem; }
+  .stat-tiles strong { font-size: 1.1rem; }
+  .result { padding: 1rem .8rem 1.2rem; }
+  .result h2 { font-size: 2.1rem; }
+}
+.hero-level { flex-wrap: wrap; gap: .1rem .5rem; align-items: baseline; }
+.hero-level > * { white-space: nowrap; }
+.hero-stage { display: inline-flex; align-items: center; gap: .25rem; margin: .4rem 0 0; padding: .1rem .7rem; border-radius: 999px; background: rgba(255, 255, 255, .16); color: #fff; font-weight: 900; font-size: .85rem; }

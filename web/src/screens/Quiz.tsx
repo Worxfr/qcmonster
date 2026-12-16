@@ -37,7 +37,8 @@ export function Quiz({ docId, size }: { docId: string; size?: number }) {
  * jamais en boucle. Une question dont la fiche a ete supprimee (404) est sautee.
  */
 export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Draw; reopen: () => Promise<Draw>; multi: boolean; back: { label: string; path: string }; notice?: string }) {
-  const { setProgress, addBadges } = useApp();
+  const { setProgress, addBadges, progress } = useApp();
+  const stage = Math.max(2, Math.min(5, progress?.stage ?? 3)); // la mascotte garde le stade du joueur (le stade 1 est un œuf, sans visage)
   const [qs, setQs] = useState<Question[]>(initial.questions);
   const [short, setShort] = useState(initial.short === true);
   const [available, setAvailable] = useState(initial.available ?? initial.questions.length);
@@ -81,7 +82,7 @@ export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Dra
     return (
       <section className={`result result-${mood}`} aria-labelledby="res-h">
         {mood === 'fete' && <div className="confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, k) => <i key={k} />)}</div>}
-        <Mascot stage={3} mood={mood} size={220} label={false} />
+        <Mascot stage={stage} mood={mood} size={220} label={false} />
         <h2 id="res-h">{mood === 'fete' ? 'Bravo !' : mood === 'content' ? 'Bien joué !' : 'Bien essayé !'}</h2>
         <p className="result-line" role="status">{good} bonne{good > 1 ? 's' : ''} réponse{good > 1 ? 's' : ''} sur {done}, +{xp} XP. {line}</p>
         <ul className="stat-tiles">
@@ -160,7 +161,7 @@ export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Dra
       {info && <p className="notice" role="status">{info}</p>}
       {multi && q.docTitle && <p className="muted from-doc"><Icon name="courses" size={16} /> {q.docTitle}</p>}
       <div className="q-ask">
-        <Mascot stage={3} mood={result ? (result.correct ? 'content' : 'triste') : 'neutre'} size={96} label={false} decorative />
+        <Mascot stage={stage} mood={result ? (result.correct ? 'content' : 'triste') : 'neutre'} size={96} label={false} />
         <p className="prompt"><Rich text={q.prompt} /></p>
       </div>
       {q.kind === 'qcm' ? (
@@ -181,7 +182,7 @@ export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Dra
           })}
         </ul>
       ) : (
-        <form className="stack gap-form" onSubmit={(e: FormEvent) => { e.preventDefault(); void answer(gap); }}>
+        <form className={`stack gap-form${result ? ' is-answered' : ''}`} onSubmit={(e: FormEvent) => { e.preventDefault(); void answer(gap); }}>
           <label>Ta réponse
             <input value={gap} maxLength={300} autoComplete="off" disabled={!!result} onChange={(e) => setGap(e.target.value)} />
           </label>

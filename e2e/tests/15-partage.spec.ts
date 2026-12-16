@@ -40,7 +40,13 @@ for (const dev of [
     test('page publique: sans compte, jeton retire, joue sans rien envoyer, signalement', async ({ page }) => {
       await page.addInitScript(() => { Math.random = () => 0.999999; }); // mélange des choix = ordre d'origine
       const seen: string[] = [];
-      page.on('request', (r) => { if (!r.url().startsWith('data:') && !/\.(js|ts|tsx|css|woff2?|png|svg|webp)(\?|$)|\/@|node_modules/.test(r.url())) seen.push(`${r.method()} ${new URL(r.url()).pathname}`); });
+      page.on('request', (r) => {
+        if (r.url().startsWith('data:')) return;
+        const u = new URL(r.url());
+        // seules les images .webp du site lui-meme (127.0.0.1 ou localhost) sont ignorees: une image vers un autre domaine reste une requete a signaler
+        const ownImage = /\.webp$/.test(u.pathname) && ['127.0.0.1', 'localhost'].includes(u.hostname);
+        if (!ownImage && !/\.(js|ts|tsx|css|woff2?|png|svg)(\?|$)|\/@|node_modules/.test(r.url())) seen.push(`${r.method()} ${u.pathname}`);
+      });
       let reported: unknown = null;
       await page.route('**/shares/open', (r) => (r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: CORS }) : r.fulfill(ok(QUIZ))));
       await page.route('**/shares/report', (r) => {

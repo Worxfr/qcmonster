@@ -1,3 +1,4 @@
+import { useApp } from '../app-context';
 import { stageName } from '../game';
 import { Icon, subjectIcon } from './Icon';
 
@@ -37,4 +38,10 @@ export function SubjectArt({ subject, size = 56 }: { subject?: string; size?: nu
       {src ? <img src={src} width={size} height={size} alt="" decoding="async" loading="lazy" /> : <Icon name={subjectIcon(subject)} size={size * 0.5} />}
     </span>
   );
+}
+
+/** Mascotte au stade de l'eleve connecte (du stade 2 au 5: l'œuf n'a pas de visage, on le remplace par le bebe pour les expressions). */
+export function PlayerMascot(props: Omit<Props, 'stage'>) {
+  const { progress } = useApp();
+  return <Mascot {...props} stage={Math.max(2, Math.min(5, progress?.stage ?? 3))} />;
 }

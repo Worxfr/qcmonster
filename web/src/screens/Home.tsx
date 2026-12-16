@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../app-context';
 import { Icon } from '../components/Icon';
-import { Mascot, SubjectArt } from '../components/Mascot';
+import { Mascot, PlayerMascot, SubjectArt } from '../components/Mascot';
 import { ErrorBox, Loading } from '../components/ui';
 import { levelProgress, stageName } from '../game';
 import { useLoad } from '../hooks';
@@ -24,11 +24,12 @@ export function Home() {
             <h1>Salut {me.displayName ?? me.pseudo ?? 'toi'} !</h1>
             {progress && lp ? (
               <>
-                <p className="hero-level"><strong>Niveau {progress.level}</strong> <span>{progress.xp} XP</span></p>
+                <p className="hero-level"><strong>Niveau {progress.level}</strong><span aria-hidden="true">·</span><span>{progress.xp} XP</span></p>
                 <div className="xpbar" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuemin={0} aria-valuemax={100} aria-valuenow={lp.pct}>
                   <div className="xpbar-fill" style={{ width: `${Math.max(lp.pct, 6)}%` }} />
                 </div>
-                <p className="hero-next">Encore {lp.remaining} XP pour devenir {progress.level + 1}. {stageName(progress.stage)}.</p>
+                <p className="hero-next">Encore {lp.remaining} XP pour passer au niveau {progress.level + 1}.</p>
+                <p className="hero-stage"><Icon name="sparkles" size={14} /> {stageName(progress.stage)}</p>
               </>
             ) : (
               <Loading />
@@ -89,7 +90,7 @@ export function Home() {
           <ErrorBox message={docs.error} />
           {docs.data && docs.data.items.length === 0 && (
             <div className="empty-art">
-              <Mascot stage={3} mood="neutre" size={140} label={false} />
+              <PlayerMascot mood="neutre" size={140} label={false} />
               <p>Pas encore de cours. Scanne ta première page !</p>
             </div>
           )}

@@ -1,5 +1,5 @@
 import { Icon } from '../components/Icon';
-import { Mascot } from '../components/Mascot';
+import { PlayerMascot } from '../components/Mascot';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../app-context';
@@ -62,7 +62,7 @@ export function Copie({ id }: { id: string }) {
           </>
         ) : (
           <div className="exo-wait-card" role="status">
-            <Mascot stage={3} mood="neutre" size={150} label={false} decorative />
+            <PlayerMascot mood="neutre" size={150} label={false} decorative />
             <p className="lead">Je lis ta copie, ça prend entre 10 et 40 secondes…</p>
             <div className="exo-dots" aria-hidden="true"><span /><span /><span /></div>
           </div>
@@ -75,7 +75,7 @@ export function Copie({ id }: { id: string }) {
   if (end) {
     return (
       <Card title={copie.etat === 'illisible' ? (copie.motif === 'hors_sujet' ? 'Ce n\'est pas la bonne copie' : 'Je n\'arrive pas à lire') : 'Pas de correction cette fois'}>
-        <div className="exo-end-mascot"><Mascot stage={3} mood={copie.etat === 'illisible' ? 'neutre' : 'triste'} size={130} label={false} decorative /></div>
+        <div className="exo-end-mascot"><PlayerMascot mood={copie.etat === 'illisible' ? 'neutre' : 'triste'} size={130} label={false} decorative /></div>
         <p className={copie.etat === 'illisible' ? 'exo-illisible' : 'notice'} role="status">{end}</p>
         <a className="btn btn-big" href={back}>{copie.etat === 'illisible' ? (copie.motif === 'hors_sujet' ? <><Icon name="scan" size={22} /> Renvoyer ma copie</> : <><Icon name="scan" size={22} /> Reprendre en photo</>) : 'Retour à l\'exercice'}</a>
       </Card>
@@ -124,7 +124,7 @@ function Retour({ copie, exo, back }: { copie: CopieT; exo: Exercice | null; bac
     <div className="retourpage">
       <Back href={back}>Retour à l'exercice</Back>
       <Card>
-        <Mascot stage={3} mood={copie.xpGagne !== undefined && copie.xpGagne > 0 ? 'fete' : 'content'} size={120} label={false} decorative />
+        <PlayerMascot mood={copie.xpGagne !== undefined && copie.xpGagne > 0 ? 'fete' : 'content'} size={120} label={false} decorative />
         <h1 className="exo-title">Voilà ton retour !</h1>
         <p className="exo-bilan">{bilanOf(copie)}</p>
         {copie.xpGagne !== undefined && (
