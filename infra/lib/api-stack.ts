@@ -122,10 +122,13 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
   { route: 'DELETE /students/{sid}/shares/{shareId}', handler: 'shares-parent-delete', owner: 'game', throttle: { rate: 2, burst: 5 } },
   { route: 'POST /shares/open', handler: 'shares-open', owner: 'game', public: true, throttle: { rate: 3, burst: 6 } },
   { route: 'POST /shares/report', handler: 'shares-report', owner: 'game', public: true, throttle: { rate: 1, burst: 3 } },
+  // contract-v1.13 (support): signalement d'un probleme (compte connecte) et liste du jour (groupe `admin`, verifie par le handler). Fermes par BUGREPORT_ENABLED.
+  { route: 'POST /me/bug-reports', handler: 'bugreport-post', owner: 'game', throttle: { rate: 1, burst: 3 } },
+  { route: 'GET /admin/bug-reports', handler: 'bugreport-list', owner: 'game', throttle: { rate: 2, burst: 5 } },
 ];
 
 /** Lot qui fournira chaque handler (information; `owner` reste `skeleton` tant que le lot n'a pas fusionne). */
-export const HANDLER_LOT: Record<string, 'L2a' | 'L3' | 'FEAT-A' | 'R1-A' | 'E1' | 'M1' | 'S1'> = {
+export const HANDLER_LOT: Record<string, 'L2a' | 'L3' | 'FEAT-A' | 'R1-A' | 'E1' | 'M1' | 'S1' | 'BR'> = {
   'scans-create': 'L2a', 'jobs-get': 'L2a', 'jobs-transcription': 'L2a', 'jobs-confirm': 'L2a', 'jobs-cancel': 'L2a',
   'docs-read': 'L2a', 'docs-delete': 'L2a', 'docs-report': 'L2a',
   'session-get': 'L3', 'answers-post': 'L3', 'practice-post': 'L3', 'me-get': 'L3', 'students-create': 'L3', 'students-link': 'L3', 'students-update': 'L3', 'students-login-id-post': 'L3',
@@ -135,6 +138,7 @@ export const HANDLER_LOT: Record<string, 'L2a' | 'L3' | 'FEAT-A' | 'R1-A' | 'E1'
   'exo-list': 'E1', 'exo-post': 'E1', 'exo-get': 'E1', 'exo-hint-post': 'E1', 'exo-solution-post': 'E1', 'copies-create': 'E1', 'copies-submit': 'E1', 'copie-get': 'E1', 'copie-delete': 'E1',
   'revise-create': 'M1', 'revise-get': 'M1', 'revise-cancel': 'M1',
   'shares-shareable': 'S1', 'shares-create': 'S1', 'shares-list': 'S1', 'shares-delete': 'S1', 'shares-parent-list': 'S1', 'shares-parent-delete': 'S1', 'shares-open': 'S1', 'shares-report': 'S1',
+  'bugreport-post': 'BR', 'bugreport-list': 'BR',
 };
 
 /** Limite par defaut (par route) pour une route sans limite propre. Pas de plafond global ni par utilisateur: le quota de pages s'en charge (design 4.8). */

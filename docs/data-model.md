@@ -32,6 +32,9 @@ Cle de partition `PK`, cle de tri `SK`. **Chaque type d'element a un seul lot qu
 | Compteur de cout | `COST#<env>` | `MONTH#<aaaa-mm>` et `TOTAL` | `micros` (micro-euros entiers), `pages`. `TOTAL` = cumul depuis le debut de la phase dev (plafond d'essais 100 EUR) | `shared/cost.ts` (L1); lu par L2a, L2b |
 | Invitation | `INVITE#<hache>` | `META` | `utilisee`, `utiliseeLe`, `creeLe` | `scripts/create-invite.ts`, `api/src/admin/invitations.ts` (A1) + `api/src/auth/pre-signup.ts` (L1) |
 | Audit d'invitation (A1) | `INVITE#AUDIT#<auteur>#<aaaa-mm-jj>` | `N#01`..`N#20` | `evenement`, `actor`, `creeLe`, `ttl` | `api/src/admin/invitations.ts` (compteur quotidien et audit, sans code) |
+| Signalement de probleme (support, 1.13.0) | `BUGREPORT#<aaaa-mm-jj>` | `<heure ISO>#<ref>` | `ref`, `role`, `at`, `errorCode`, `status`, `screen`, `appVersion`, `requestId`, `browser`, `clientAt`, `comment` (adresses, numeros et liens masques), `family` (SHA-256 tronque), `ttl` 90 jours. Jamais de photo, de texte de cours, de reponse, de `sub` ni d'identifiant de famille | `api/src/support/bugreport.ts` (`bugreport-post`); lu par `bugreport-list` (admin) |
+| Compteur de signalements du jour | `BUGCOUNT#<hache du sub, 16>` | `D#<aaaa-mm-jj>` | `n` (plafond 5), `ttl` 2 jours | `bugreport-post` |
+| Fenetre d'e-mail du support | `BUGMAIL#<env>` | `LAST` | `at` (secondes), `pending` (signalements regroupes) | `bugreport-post` |
 | Activation | `ACTIVATION#<hache>` | `META` | `sid`, expiration. TTL 24 h | L3 |
 
 Index secondaire `GSI1`: `GSI1PK = FAMILY#<fid>`, `GSI1SK = DOC#<date>` pour lister les fiches de la famille cote parent (sans le texte du cours). Pas d'autre index en v1. Pas de PITR (suppression effective immediatement). Facturation a la demande. Attribut TTL: `ttl` (secondes epoch), pose sur Job, Transcription, Passage, Verdict en cache et Activation (pas sur les passages de test `TEST#`).

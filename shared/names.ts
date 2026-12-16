@@ -37,6 +37,9 @@ export const copieQuotaDefaults = (env: Env) => {
 /** Noms des fonctions Lambda par handler (design-v2 section 6). */
 export const fn = (env: Env, handler: string) => `qcm-${env}-${handler}`;
 
+/** Sujet SNS d'alerte (budget-stack), abonne a ALERT_EMAIL. Aussi utilise pour les signalements de probleme (pas de ressource en plus). */
+export const alertTopicName = (env: Env) => `qcm-${env}-cost-alerts`;
+
 /** Quotas par defaut (decision le propriétaire): 20 pages/eleve/mois et 50/famille en prod, x10 en dev. */
 export const quotaDefaults = (env: Env) => {
   const k = env === 'prod' ? 1 : 10;
