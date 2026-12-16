@@ -102,7 +102,7 @@ for (const dev of [
       await sec.scrollIntoViewIfNeeded();
       // une affirmation
       await sec.getByRole('button', { name: 'Valider' }).first().click();
-      await expect(sec.getByText(/Validé par toi/)).toBeVisible();
+      await expect(sec.getByText(/Validé par toi, le 17 déc/)).toBeVisible();
       expect(f.st.bodies.at(-1)).toEqual({ claimIds: ['02'] });
       // tout valider: confirmation d'abord
       f.st.claims.find((c) => c.claimId === '02')!.validation = undefined;
