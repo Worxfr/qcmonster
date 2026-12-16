@@ -1,0 +1,9 @@
+# Notes automatiques des releases (--generate-notes): titres des PR fusionnees depuis la release precedente.
+changelog:
+  exclude:
+    authors:
+      - dependabot[bot]
+  categories:
+    - title: Changements
+      labels:
+        - '*'
