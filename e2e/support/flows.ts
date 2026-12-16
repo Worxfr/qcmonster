@@ -8,7 +8,7 @@ export const SLOW = isMock ? 15_000 : 300_000; // attente de la lecture et de la
 export async function sendPhotos(page: Page, n: number, folderName?: string): Promise<string> {
   const files = await makePhotos(page, n);
   await page.goto('/#/scan');
-  await page.locator('input[type=file]').setInputFiles(files);
+  await page.locator('input[type=file][multiple]').setInputFiles(files);
   await expect(page.getByRole('list', { name: /Pages à envoyer/ }).getByRole('listitem')).toHaveCount(n);
   if (folderName) await page.getByLabel('Ranger dans un dossier (facultatif)').selectOption({ label: folderName });
   await page.getByRole('button', { name: new RegExp(`^Envoyer ${n} pages?$`) }).click();

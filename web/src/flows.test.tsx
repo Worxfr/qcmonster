@@ -83,7 +83,7 @@ describe('parcours eleve contre l\'API simulee', () => {
   it('scan: envoi d\'une photo puis suivi du traitement', async () => {
     const { user, view } = await enter('eleve');
     await goTo('/scan');
-    const input = await screen.findByLabelText(/Prendre ou choisir des photos/i);
+    const input = await screen.findByLabelText(/Choisir des photos dans la galerie/i);
     await user.upload(input, new File(['x'], 'cours.jpg', { type: 'image/jpeg' }));
     await user.click(screen.getByRole('button', { name: /Envoyer 1 page/ }));
     await waitFor(() => expect(window.location.hash).toMatch(/^#\/job\//));
@@ -96,7 +96,7 @@ describe('parcours eleve contre l\'API simulee', () => {
   it('refuse un fichier d\'un mauvais type sans appeler l\'API', async () => {
     const { view } = await enter('eleve');
     await goTo('/scan');
-    const input = await screen.findByLabelText(/Prendre ou choisir des photos/i);
+    const input = await screen.findByLabelText(/Choisir des photos dans la galerie/i);
     await act(async () => {
       const f = new File(['x'], 'a.gif', { type: 'image/gif' });
       Object.defineProperty(input, 'files', { value: [f], configurable: true });
