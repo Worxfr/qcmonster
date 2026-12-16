@@ -3,6 +3,7 @@ import { getToken, signOut } from './auth';
 import type {
   AnswerResult, PracticeRequest, PracticeSession, Dashboard, Doc, DocSummary, Job, Leaderboard, Me, Progress, ReadResult, ScanCreateResponse, Session,
   Student, ActivationResponse, FamilyCreateRequest, InvitationCreated, StudentCreateRequest, StudentCreateResponse, Transcription, Sentence,
+  BugReportRequest, BugReportCreated, BugReportList,
   ScanList, Cours, Folder, ConfirmSection, ScanQuery, Subject,
   TestPage, TestDetail, TestParentDetail, StudentProgressView, ExportArchive, TestQuery, ConfirmFigure, AddedSentence, ExportState, ReviseRequest, Revision,
   ShareableList, ShareCreateRequest, ShareCreated, MyShare, StudentShareList,
@@ -131,6 +132,10 @@ export const api = {
   studentShares: (sid: string) => call<StudentShareList>('GET', `/students/${e(sid)}/shares`),
   deleteStudentShare: (sid: string, shareId: string) => call<void>('DELETE', `/students/${e(sid)}/shares/${e(shareId)}`),
   deleteStudentShares: (sid: string) => call<void>('DELETE', `/students/${e(sid)}/shares`),
+  /** Support (1.13.0): signalement d'un probleme, contexte minimal. 404 tant que la fonction est fermee. */
+  createBugReport: (b: BugReportRequest) => call<BugReportCreated>('POST', '/me/bug-reports', b),
+  /** Administrateur seulement. */
+  bugReports: (day?: string) => call<BugReportList>('GET', `/admin/bug-reports${day ? `?day=${e(day)}` : ''}`),
   deleteCopie: (copieId: string) => call<void>('DELETE', `/copies/${e(copieId)}`),
 };
 

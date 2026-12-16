@@ -14,6 +14,8 @@ export interface Described {
   actions: ErrorAction[];
   /** Identifiant de requete complet (support); absent si la requete n'a pas atteint le serveur. */
   requestId?: string;
+  /** Statut HTTP de la reponse (0: pas de reponse); absent si l'erreur ne vient pas de l'API. */
+  status?: number;
 }
 
 interface Entry {
@@ -135,7 +137,7 @@ export function describeError(e: unknown, opts: DescribeOptions = {}): Described
   const { entry: en, err, requestId } = resolve(e, opts);
   let message = typeof en.message === 'function' ? (err ? en.message(err) : '') : en.message;
   if (err && SERVER_MESSAGE_CODES.has(err.code) && err.message && !GENERIC_SERVER_MESSAGES.has(err.message) && err.message.length <= 200 && !/^Erreur \d{3}$/.test(err.message) && !/^[A-Za-z ]*(too many|forbidden|unauthorized|not found|bad request)/i.test(err.message)) message = err.message;
-  return { code: en.code, message, actions: en.actions, ...(requestId ? { requestId } : {}) };
+  return { code: en.code, message, actions: en.actions, ...(requestId ? { requestId } : {}), ...(e instanceof ApiError ? { status: e.status } : {}) };
 }
 
 /** Forme courte pour l'ecran et le support: 8 premiers caracteres de l'identifiant de requete, en minuscules. */

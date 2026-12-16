@@ -10,6 +10,7 @@ import type { ExportArchive, Student } from '../types';
 import { POLICY_VERSION } from '../../../shared/policy';
 import { PolicyLink } from './Policy';
 import { LoginIdCard } from '../components/LoginIdCard';
+import { ReportProblem } from '../components/ReportProblem';
 import { SHARE_ENABLED } from '../env';
 import { ShareParent } from './ShareParent';
 import { nicknameFormOk } from '../../../shared/pseudo-rules';
@@ -167,6 +168,10 @@ export function Parent() {
           </ol>
         </Card>
       )}
+      <Card title="Un problème ?">
+        <p className="muted">Quelque chose ne marche pas ? Dis-le-nous, nous lisons chaque message.</p>
+        <ReportProblem label="Signaler un problème" />
+      </Card>
     </div>
   );
 }

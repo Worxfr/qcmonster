@@ -563,10 +563,20 @@ const server = createServer(async (req, res) => {
   if (p === '/__test/policy') { S.policyOutdated = b.outdated !== false; return send(res, 200, { ok: true }); }
   if (p === '/__test/exo') return send(res, 200, exoTest(b));
   if (p === '/__test/fail') { S.fail = b.mode ?? null; return send(res, 200, { ok: true }); }
+  if (p === '/__test/bugreports') return send(res, 200, { items: S.bugReports ?? [] });
   if (p === '/__test/state') return send(res, 200, { jobs: S.jobs.length, docs: S.docs.length, cours: S.cours.length, pagesRemaining: S.pagesLimit - used(), uploadedBytes: S.jobs.reduce((a, j) => a + j.bytes, 0) });
   const parent = S.role === 'parent';
   const seg = p.split('/');
   const ID = seg[2] ? decodeURIComponent(seg[2]) : '';
+  // Support (1.13.0): signalements gardes en memoire, lisibles par /__test/bugreports.
+  if (m === 'POST' && p === '/me/bug-reports') {
+    (S.bugReports ??= []).push(b);
+    return send(res, 201, { ref: 'r-test01' });
+  }
+  if (m === 'GET' && p === '/me' && S.fail === 'me') {
+    res.writeHead(500, { 'content-type': 'application/json', 'x-request-id': 'MockReq12345=', 'access-control-expose-headers': 'x-request-id', ...CORS });
+    return res.end(JSON.stringify({ code: 'erreur_interne', message: 'Erreur interne', requestId: 'MockReq12345=' }));
+  }
   if (m === 'GET' && p === '/me') {
     if (parent) return S.family ? send(res, 200, { userId: 'u-parent', role: 'parent', familyId: S.family.familyId, ...(S.policyOutdated ? { policyOutdated: true } : {}) }) : err(res, 404, 'introuvable', 'Introuvable');
     const s = S.students[0];
