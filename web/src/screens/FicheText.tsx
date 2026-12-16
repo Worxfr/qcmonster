@@ -6,6 +6,7 @@ import { ErrorBox, Pill } from '../components/ui';
 import { safeUrl } from '../game';
 import { errMsg } from '../hooks';
 import type { Claim, Doc } from '../types';
+import { VALIDATED_LABEL, VALIDATED_NOTE, shownStatus, whoWhen } from '../validated';
 
 /**
  * La fiche comme un document: des paragraphes de texte continu, chaque affirmation est un segment colore
@@ -41,10 +42,10 @@ export function buildParas(doc: Pick<Doc, 'body' | 'claims' | 'summary'>): Para[
   return out;
 }
 
-const MARK = { verifiee: 'check', non_verifiable: 'help', erreur: 'cross' } as const;
-const SR = { verifiee: 'vérifié', non_verifiable: 'non vérifiable', erreur: 'erreur' } as const;
+const MARK = { verifiee: 'check', non_verifiable: 'help', erreur: 'cross', validee: 'user' } as const;
+const SR = { verifiee: 'vérifié', non_verifiable: 'non vérifiable', erreur: 'erreur', validee: 'validé, non vérifié' } as const;
 type Marked = keyof typeof MARK;
-const isMarked = (s: Claim['status']): s is Marked => s in MARK;
+const isMarked = (s: string): s is Marked => s in MARK;
 
 export function FicheText({ doc, docId, focusClaimId }: { doc: Doc; docId: string; focusClaimId?: string }) {
   const paras = buildParas(doc);
@@ -118,7 +119,8 @@ export function FicheText({ doc, docId, focusClaimId }: { doc: Doc; docId: strin
       <p className="fiche-legend muted">
         <span className="seg-mark seg-mark-verifiee" aria-hidden="true"><Icon name="check" size={12} /></span> vérifié{' '}
         <span className="seg-mark seg-mark-non_verifiable" aria-hidden="true">?</span> non vérifiable{' '}
-        <span className="seg-mark seg-mark-erreur" aria-hidden="true"><Icon name="cross" size={12} /></span> erreur.
+        <span className="seg-mark seg-mark-erreur" aria-hidden="true"><Icon name="cross" size={12} /></span> erreur
+        {doc.claims.some((c) => shownStatus(c) === 'validee') && <>{' '}<span className="seg-mark seg-mark-validee" aria-hidden="true"><Icon name="user" size={12} /></span> validé, non vérifié</>}.
         {' '}Touche une phrase colorée pour voir les sources.
       </p>
       <div className="fiche-body">
@@ -129,14 +131,15 @@ export function FicheText({ doc, docId, focusClaimId }: { doc: Doc; docId: strin
               {p.plain !== undefined ? <Rich text={p.plain} /> : p.claims.map((c, i) => {
                 const key = `${p.key}-${c.claimId}`;
                 const sep = i > 0 ? ' ' : '';
-                if (!isMarked(c.status)) return <span key={key}>{sep}<Rich text={c.text} /></span>;
+                const sh = shownStatus(c);
+                if (!isMarked(sh)) return <span key={key}>{sep}<Rich text={c.text} /></span>;
                 const isOpen = open?.key === key;
                 return (
                   <span key={key}>
                     {sep}
                     <span
                       id={`seg-${key}`}
-                      className={`seg seg-${c.status}${isOpen ? ' seg-open' : ''}`}
+                      className={`seg seg-${sh}${isOpen ? ' seg-open' : ''}`}
                       role="button"
                       tabIndex={0}
                       aria-expanded={isOpen}
@@ -145,7 +148,7 @@ export function FicheText({ doc, docId, focusClaimId }: { doc: Doc; docId: strin
                       onClick={() => toggle(key, c)}
                       onKeyDown={(e) => onKey(e, key, c)}
                     >
-                      <Rich text={c.text} tail={<><sup className={`seg-mark seg-mark-${c.status}`} aria-hidden="true"><Icon name={MARK[c.status]} size={12} /></sup><span className="sr-only">({SR[c.status]}, ouvrir les sources)</span></>} />
+                      <Rich text={c.text} tail={<><sup className={`seg-mark seg-mark-${sh}`} aria-hidden="true"><Icon name={MARK[sh]} size={12} /></sup><span className="sr-only">({SR[sh]}, ouvrir les sources)</span></>} />
                     </span>
                   </span>
                 );
@@ -193,16 +196,17 @@ function Pop({ claim, docId, sent, onSent, onClose, onLeave }: { claim: Claim; d
     <div
       id="fiche-pop"
       ref={box}
-      className={`fiche-pop fiche-pop-${claim.status}`}
+      className={`fiche-pop fiche-pop-${shownStatus(claim)}`}
       role="dialog"
       tabIndex={-1}
-      aria-label={`Sources de l'affirmation (${SR[claim.status as Marked] ?? ''})`}
+      aria-label={`Sources de l'affirmation (${SR[shownStatus(claim) as Marked] ?? ''})`}
       onBlur={(e) => { if (!box.current?.contains(e.relatedTarget as Node | null) && !(e.relatedTarget instanceof Element && e.relatedTarget.closest('.seg'))) onLeave(); }}
     >
       <div className="fiche-pop-head">
-        <Pill status={claim.status} />
+        <Pill status={claim.status} validated={!!claim.validation} />
         <button type="button" className="fiche-pop-close" onClick={onClose} aria-label="Fermer"><Icon name="cross" size={18} /></button>
       </div>
+      {claim.validation && claim.status === 'non_verifiable' && <p className="validated-note"><strong>{VALIDATED_LABEL}.</strong> {whoWhen(claim.validation, 'eleve')}. {VALIDATED_NOTE}</p>}
       {claim.aRisque && <p className="muted"><Icon name="alert" size={16} /> Sujet sensible : demande aussi à ton professeur.</p>}
       {claim.sources.length > 0 ? (
         <ul className="sources">

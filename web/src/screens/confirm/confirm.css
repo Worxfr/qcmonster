@@ -257,16 +257,18 @@
 .seg-verifiee { background: #dcfce7; text-decoration: underline solid #16a34a; }
 .seg-non_verifiable { background: #ffedd5; text-decoration: underline dashed #c2410c; }
 .seg-erreur { background: #fee2e2; text-decoration: underline wavy #b91c1c; }
+.seg-validee { background: #dbeafe; text-decoration: underline dotted #1d4ed8; }
 .seg:hover, .seg-open { filter: saturate(1.6) brightness(.96); }
 .seg:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 .seg-mark { display: inline-block; font-size: .72em; font-weight: 800; line-height: 1; margin-left: .15em; vertical-align: baseline; }
 sup.seg-mark { vertical-align: super; font-size: .85em; font-weight: 900; margin-left: .2em; }
 .fiche-legend .seg-mark { font-size: 1em; }
 .fiche-doc + .recall, .fiche-body + .recall, .recall { margin-top: 1rem; }
-.seg-mark-verifiee { color: #166534; } .seg-mark-non_verifiable { color: #9a3412; } .seg-mark-erreur { color: #991b1b; }
+.seg-mark-verifiee { color: #166534; } .seg-mark-non_verifiable { color: #9a3412; } .seg-mark-erreur { color: #991b1b; } .seg-mark-validee { color: #1e40af; }
 .fiche-pop { position: absolute; z-index: 30; box-sizing: border-box; background: #fff; border: 3px solid #94a3b8; border-radius: 16px; box-shadow: 0 8px 28px rgba(15, 23, 42, .22); padding: .7rem .9rem; max-height: 70vh; overflow: auto; font-size: 1rem; line-height: 1.45; width: min(380px, 100%); }
 .fiche-pop:focus { outline: none; }
-.fiche-pop-verifiee { border-color: #22c55e; } .fiche-pop-non_verifiable { border-color: #f97316; } .fiche-pop-erreur { border-color: #ef4444; }
+.fiche-pop-verifiee { border-color: #22c55e; } .fiche-pop-non_verifiable { border-color: #f97316; } .fiche-pop-erreur { border-color: #ef4444; } .fiche-pop-validee { border-color: #3b82f6; }
+.validated-note { margin: .2rem 0 .5rem; color: #1e3a8a; }
 .fiche-pop-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .4rem; }
 .fiche-pop-close { background: #f1f5f9; border: 0; border-radius: 999px; width: 40px; height: 40px; font-size: 1.1rem; cursor: pointer; color: #0f172a; }
 .fiche-pop .sources { margin: .3rem 0 .6rem; }

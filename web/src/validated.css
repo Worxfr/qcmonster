@@ -1,0 +1,21 @@
+/* V1: valider le contenu non vérifié (docs/VALIDATED-design.md 4). Bleu: ni le vert de « Vérifié » ni l'orange de « Non vérifiable ». */
+.pill-valid { background: #dbeafe; color: #1e3a8a; border: 2px solid #1d4ed8; }
+.recall-valid { color: #1e3a8a; border-color: #1e3a8a; background: #eff6ff; }
+.validate { margin-top: 1.4rem; padding: 1rem; border: 3px solid #93c5fd; border-radius: 18px; background: #f5f9ff; }
+.validate h2 { margin: 0 0 .5rem; display: flex; align-items: center; gap: .4rem; font-size: 1.25rem; }
+.validate h3 { margin: 1rem 0 .4rem; font-size: 1.05rem; }
+.validate-intro { margin: 0 0 .7rem; }
+.validate-list { list-style: none; margin: 0 0 .8rem; padding: 0; display: grid; gap: .6rem; }
+.validate-list li { display: flex; gap: .7rem; align-items: flex-start; justify-content: space-between; background: #fff; border: 2px solid #dbeafe; border-radius: 14px; padding: .6rem .7rem; }
+.validate-text { min-width: 0; overflow-wrap: anywhere; flex: 1 1 auto; display: block; }
+.validate-who { display: block; font-size: .9rem; color: #1e3a8a; font-weight: 700; margin: .2rem 0; }
+.validate-list .btn { flex: 0 0 auto; }
+.validate-confirm { border: 2px dashed #1d4ed8; border-radius: 14px; padding: .7rem; margin: .5rem 0; background: #fff; }
+.validate-job { display: flex; align-items: center; gap: .4rem; font-weight: 800; color: #1e3a8a; }
+@media (max-width: 480px) {
+  .validate { padding: .7rem; }
+  .validate-list li { flex-direction: column; align-items: stretch; }
+  .validate-list .btn { width: 100%; justify-content: center; }
+}
+.question-validated { display: flex; align-items: flex-start; gap: .35rem; max-width: 100%; margin: 0 0 .6rem; padding: .3rem .7rem; border: 2px solid #1d4ed8; border-radius: 14px; background: #dbeafe; color: #1e3a8a; font-weight: 800; font-size: .9rem; overflow-wrap: anywhere; }
+.question-validated svg { flex: 0 0 auto; margin-top: .15rem; }

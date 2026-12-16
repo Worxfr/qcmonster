@@ -6,7 +6,8 @@ import { isSignedIn, mockRole, onSignedOut, signOut } from './auth';
 import { Icon, type IconName } from './components/Icon';
 import { Logo } from './components/Logo';
 import { Back, ErrorBox, Loading } from './components/ui';
-import { MOCK_AUTH, SHARE_ENABLED, SIGNUP_ENABLED } from './env';
+import { MOCK_AUTH, SHARE_ENABLED, SIGNUP_ENABLED, VALIDATION_ENABLED } from './env';
+import { ParentValidate } from './screens/ParentValidate';
 import { errMsg, useLoad } from './hooks';
 import { useRoute } from './router';
 import { Admin, useIsAdmin } from './screens/Admin';
@@ -115,6 +116,7 @@ function Shell() {
   // Le texte de la politique a changé: le parent la relit avant tout (re-acceptation, H1-W).
   if (parent && me.policyOutdated) return <PolicyAgain onDone={() => setMe({ ...me, policyOutdated: undefined })} />;
   if (parent && seg === 'eleve' && id) body = <ParentCourses sid={id} />;
+  else if (parent && VALIDATION_ENABLED && seg === 'valider' && id) body = <ParentValidate key={id} docId={id} />; // V1: valider le contenu non vérifié
   else if (parent && seg === 'suivi' && id && id2) body = <SuiviTest sid={id} testId={id2} />;
   else if (parent && seg === 'suivi' && id) body = <Suivi sid={id} />;
   else if (parent) body = <Parent />;

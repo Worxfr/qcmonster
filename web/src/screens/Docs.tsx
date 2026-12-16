@@ -1,4 +1,5 @@
 import { Icon } from '../components/Icon';
+import { VALIDATION_ENABLED } from '../env';
 import { SubjectArt } from '../components/Mascot';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, api } from '../api';
@@ -422,6 +423,7 @@ function ScanCard({ s, selecting, picked, toggle, startSelect, readOnly, folder,
           {body}
         </button>
       ) : <div className="scan-open static">{body}</div>}
+      {readOnly && VALIDATION_ENABLED && s.docId && <a className="btn btn-small btn-ghost scan-validate" href={`#/valider/${encodeURIComponent(s.docId)}`}><Icon name="user" size={16} /> Contenu à valider</a>}
     </li>
   );
 }

@@ -6,6 +6,7 @@ import type {
   ScanList, Cours, Folder, ConfirmSection, ScanQuery, Subject,
   TestPage, TestDetail, TestParentDetail, StudentProgressView, ExportArchive, TestQuery, ConfirmFigure, AddedSentence, ExportState, ReviseRequest, Revision,
   ShareableList, ShareCreateRequest, ShareCreated, MyShare, StudentShareList,
+  ValidationResult, QuestionJobState,
   Exercice, ExerciceResume, ExerciceCreated, ExerciceHint, ExerciceSolution, CopieCreateResponse, CopieSubmitResponse, Copie,
 } from './types';
 
@@ -76,6 +77,10 @@ export const api = {
   deleteScan: (id: string) => call<void>('DELETE', `/scans/${e(id)}`),
   docs: () => call<{ items: DocSummary[] }>('GET', '/docs'),
   doc: (id: string) => call<Doc>('GET', `/docs/${e(id)}`),
+  /** V1: valider des affirmations non verifiees (`all`: toutes, puis un lot de questions) ou annuler. */
+  validate: (id: string, t: { claimIds: string[] } | { all: true }) => call<ValidationResult>('PUT', `/docs/${e(id)}/claims/validation`, t),
+  unvalidate: (id: string, t: { claimIds: string[] } | { all: true }) => call<{ removed: number }>('DELETE', `/docs/${e(id)}/claims/validation`, t),
+  validatedQuestions: (id: string) => call<{ questionJob: QuestionJobState }>('POST', `/docs/${e(id)}/validated-questions`),
   deleteDoc: (id: string) => call<void>('DELETE', `/docs/${e(id)}`),
   report: (id: string, comment: string, claimId?: string) =>
     call<{ reportId: string; status: string }>('POST', `/docs/${e(id)}/report`, { comment, ...(claimId ? { claimId } : {}) }),

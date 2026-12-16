@@ -15,6 +15,7 @@ import './screens/share.css';
 import './design3.css';
 import './design3-screens.css';
 import './design3-fixes.css';
+import './validated.css';
 
 // Page publique d'un QCM partage (/p#t=...): rendue SANS charger App ni auth.ts (aucun appel Cognito, aucun /me). Fermee par defaut.
 async function start() {
