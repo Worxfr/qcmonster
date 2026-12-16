@@ -68,7 +68,29 @@ describe('wrap', () => {
       spy.mockRestore();
     }
     expect(out.join('')).not.toContain('Secret');
-    expect(out.every((l) => Object.keys(JSON.parse(l)).every((k) => ['ts', 'step', 'status', 'durationMs', 'errorCode'].includes(k)))).toBe(true);
+    expect(out.every((l) => Object.keys(JSON.parse(l)).every((k) => ['ts', 'step', 'status', 'durationMs', 'errorCode', 'requestId'].includes(k)))).toBe(true);
+  });
+});
+
+describe('wrap: identifiant de requete', () => {
+  const withId = (id: unknown) => ({ requestContext: { requestId: id, authorizer: { jwt: { claims: { sub: 's' } } } } }) as unknown as APIGatewayProxyEventV2WithJWTAuthorizer;
+  it('en-tete x-request-id sur 200, 4xx et 500; requestId dans le corps d erreur et le journal', async () => {
+    const out: string[] = [];
+    const spy = vi.spyOn(process.stdout, 'write').mockImplementation((s) => (out.push(String(s)), true));
+    try {
+      const ok = await wrap('t', async () => json(200, {}))(withId('abc123XY='));
+      expect(ok.headers?.['x-request-id']).toBe('abc123XY=');
+      const ko = await wrap('t', async () => { throw badRequest(); })(withId('abc123XY='));
+      expect(ko.headers?.['x-request-id']).toBe('abc123XY=');
+      expect(JSON.parse(ko.body as string).requestId).toBe('abc123XY=');
+      const boom = await wrap('t', async () => { throw new Error('x'); })(withId('abc123XY='));
+      expect(JSON.parse(boom.body as string)).toEqual({ code: 'erreur_interne', message: 'Erreur interne', requestId: 'abc123XY=' });
+      const bad = await wrap('t', async () => json(200, {}))(withId('<script>'));
+      expect(bad.headers?.['x-request-id']).toBeUndefined();
+    } finally {
+      spy.mockRestore();
+    }
+    expect(out.some((l) => JSON.parse(l).requestId === 'abc123XY=')).toBe(true);
   });
 });
 

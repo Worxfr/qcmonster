@@ -177,6 +177,7 @@ export class ApiStack extends Stack {
         allowOrigins: [webOrigin],
         allowMethods: [apigwv2.CorsHttpMethod.GET, apigwv2.CorsHttpMethod.POST, apigwv2.CorsHttpMethod.PATCH, apigwv2.CorsHttpMethod.DELETE],
         allowHeaders: ['authorization', 'content-type'],
+        exposeHeaders: ['x-request-id', 'apigw-requestid'],
         maxAge: Duration.hours(1),
       },
     });
