@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildQuery, buildWikiQuery, cleanPassage, defang, isCitationOf, looksInjected, normalize, relevantExcerpt } from './text.js';
+import { buildQuery, buildWikiQuery, cleanPassage, defang, isCitationOf, looksInjected, normalize, relevantExcerpt, clipExtrait } from './text.js';
 
 describe('texte', () => {
   it('normalize: casse, accents, ponctuation', () => {
@@ -65,5 +65,17 @@ describe('buildWikiQuery (V3)', () => {
     expect(buildWikiQuery('La bataille de Verdun a eu lieu en 1914.')).toBe('verdun bataille lieu');
     expect(buildWikiQuery('Un deux trois quatre cinq six sept huit neuf dix onze').split(' ')).toHaveLength(6);
     expect(buildWikiQuery('1914 1918')).toBe('');
+  });
+});
+
+describe('clipExtrait (#168)', () => {
+  it('garde les phrases entieres qui tiennent dans la limite, sans depasser', () => {
+    const a = 'A'.repeat(60) + '.';
+    const out = clipExtrait(`${a} ${a} ${a}`, 130);
+    expect(out).toBe(`${a} ${a}`.slice(0, 123));
+    expect(out.length).toBeLessThanOrEqual(130);
+  });
+  it('texte court: rendu tel quel', () => {
+    expect(clipExtrait('Court.')).toBe('Court.');
   });
 });
