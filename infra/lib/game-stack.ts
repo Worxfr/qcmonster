@@ -80,7 +80,7 @@ export const GAME_HANDLERS: ReadonlyArray<HandlerDef> = [
   // contract-v1.13 (support): « Signaler un probleme ». Ferme par defaut (BUGREPORT_ENABLED). Roles dedies, voir `bugReport` et `bugReportAdmin`.
   { name: 'bugreport-post', role: 'bugReport', needs: ['BUGREPORT_ENABLED', 'BUGREPORT_TOPIC_ARN'] },
   { name: 'bugreport-list', role: 'bugReportAdmin' },
-  // contract-v1.14 (V1): valider le contenu non verifie. Role dedie `validate` (DeleteItem STUDENT# pour annuler, InvokeFunction sur `validated-gen`). Ferme par defaut (VALIDATION_ENABLED).
+  // contract-v1.15 (V1): valider le contenu non verifie. Role dedie `validate` (DeleteItem STUDENT# pour annuler, InvokeFunction sur `validated-gen`). Ferme par defaut (VALIDATION_ENABLED).
   { name: 'validation-put', role: 'validate', needs: ['VALIDATION_ENABLED', 'VALIDATED_GEN_FUNCTION'] },
   { name: 'validation-delete', role: 'validate', needs: ['VALIDATION_ENABLED'] },
   { name: 'validation-questions-post', role: 'validate', needs: ['VALIDATION_ENABLED', 'VALIDATED_GEN_FUNCTION'] },

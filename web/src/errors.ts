@@ -60,6 +60,12 @@ export const BY_CODE: Record<string, Entry> = {
   cours_plein: entry('QCM-COU-01', 'Ce cours est complet : 30 pages et 20 parties au plus. Tu peux scanner ces pages comme un nouveau cours.', ['home']),
   fiche_trop_revisee: entry('QCM-COU-02', 'Cette fiche a été trop modifiée. Supprime-la et scanne le cours à nouveau.', ['home', 'report']),
   plafond_revisions: entry('QCM-COU-03', "Tu as atteint la limite de modifications pour aujourd'hui. Reviens demain.", ['home']),
+  // #169: corriger ou retirer une phrase signalee (ecran du parent).
+  phrase_introuvable: entry('QCM-COR-01', "Cette phrase n'est plus dans le cours : elle a déjà été corrigée ou retirée.", ['home']),
+  phrase_modifiee: entry('QCM-COR-02', "La phrase a changé depuis que tu l'as vue. Recharge la page.", ['reload']),
+  modification_impossible: entry('QCM-COR-03', "Cette modification n'est pas possible pour cette phrase. Essaie de la corriger plutôt que de la retirer.", ['home']),
+  plafond_signalements_ouverts: entry('QCM-COR-04', 'Il y a déjà trois signalements en attente sur cette fiche. Attends qu\'un parent les traite.', ['home']),
+  plafond_propositions: entry('QCM-COR-05', "Trop de propositions automatiques aujourd'hui. Écris la correction toi-même, ou reviens demain.", ['home']),
   aucune_question: entry('QCM-QUI-01', "Il n'y a pas encore de question pour ça. Scanne ou lis un cours d'abord.", ['home']),
   pseudo_refuse: entry('QCM-PSE-01', "Ce surnom n'est pas possible, essaie-en un autre.", ['retry']),
   pseudo_pris: entry('QCM-PSE-02', 'Ce surnom est déjà pris dans ta famille, essaie-en un autre.', ['retry']),

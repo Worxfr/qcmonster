@@ -21,6 +21,7 @@ Cle de partition `PK`, cle de tri `SK`. **Chaque type d'element a un seul lot qu
 | Trou | `DOC#<docId>` | `GAP#<nn>` | `questionId` (`<docId>:gap:<nn>`), phrase a trous, mot attendu, `claimId` | L2a |
 | Verdict | `DOC#<docId>` | `VERDICT#<nn>` | `statut`, `niveau`, `secondeLecture`, `sources[]` (`passageId`, `url`, `site`, `titre`, `extrait`, `niveau`), `coutMicros` (facultatif: cout en micro-euros des appels du lot, porte par le premier verdict du lot, pour cumuler le plafond du job entre tentatives; non expose par `docs-read`) | L2b (seul) |
 | Signalement | `FAMILY#<fid>` | `REPORT#<reportId>` | `docId`, `claimId`, `commentaire`, `statut` (`ouvert`, `valide`, `rejete`) | L2a (creation par `docs-report`); L3 change `statut` |
+| Correction d'un signalement (#169) | `FAMILY#<fid>` | `FIX#<reportId>` | `docId`, `studentId`, `coursId`, `phraseId`, `action` (`corriger`, `retirer`), `ancienTexte` (2000 car. au plus, texte de cours: part avec la fiche), `nouveauTexte`, `apres`, `bloc`, `page` (place de la phrase retiree), `revisionId` (job M1), `parSub` (parent; jamais exporte hors famille), `leIso`, `fiche` (resume, body, recall et nbQuestions d'avant), `undoing`, `annuleLe`, `annulePar`. `REPORT#` gagne `proposition` (mise en cache), `fix` (`revisionId`, `action`, `at`) et `xpPaid`. `QCM#` et `GAP#` gagnent `retireePar` (`fix:<reportId>`). Compteur `FAMILY#<fid>` / `RPROP#<jour>` (`n`, ttl 2 jours) | `api/src/reportfix` (seul ecrivain de `FIX#`, `proposition`, `fix`); L3 (`reports-validate`) ecrit `statut` et `xpPaid`; `rev-commit` ecrit `retireePar` sur les questions retirees par un signalement |
 | Compteur de transcriptions | `STUDENT#<sid>` | `TRANSCR#<aaaa-mm-jj>` | nombre du jour (plafond 10). TTL 2 jours | L2a |
 | Passage | `PASSAGE#<hash>` | `META` | `texte` (brut, nettoye), `url`, `site`, `titre`, `niveau`, `date`, `ttl`. `<hash>` = 24 premiers caracteres hex de SHA-256(`url` + saut de ligne + `texte`). TTL 30 jours | L2b |
 | Verdict en cache | `CLAIMCACHE#<empreinte>` | `META` | `statut` (`verifiee` ou `erreur` seulement), `niveau`, `secondeLecture`, `passageIds`, `sources[]` (memes champs que le verdict), `date`, `ttl`. `<empreinte>` = SHA-256 du texte normalise (minuscules, sans accents ni ponctuation). Reutilise seulement si les passages cites existent encore. TTL 30 jours | L2b |
@@ -242,7 +243,7 @@ Aucune table, aucun index, aucun bucket nouveau. Nouvelle partition `SHARE#<hach
 - Export: `StudentExport.shares[]` (titre, nombre de questions, dates, etat, lectures; sans jeton, sans copie, sans question).
 - Aucun element existant n'est modifie ni migre.
 
-## V1: contenu non verifie mais valide (contrat 1.14.0, docs/VALIDATED-design.md)
+## V1: contenu non verifie mais valide (contrat 1.15.0, docs/VALIDATED-design.md)
 
 Aucun element existant n'est modifie ni migre: une fiche ancienne n'a pas de `VALID#`, donc rien ne change pour elle. Le verdict (`VERDICT#`, L2b seul) n'est jamais modifie; le statut « valide » se **calcule** (`effectiveStatus`, `shared/validated.ts`): `non_verifiable` + une validation dont l'empreinte du texte correspond. Jamais `verifiee`; une `erreur` n'est jamais validable.
 

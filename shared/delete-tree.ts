@@ -164,7 +164,7 @@ export async function deleteStudentTree(db: TreeDb, familyId: string, sid: strin
   }
   n += await removeAll(db, (await db.list(`STUDENT#${sid}`)).filter((k) => !k.SK.startsWith('DOC#')));
   // Signalements de l'eleve (commentaire libre): ceux qui portent son `studentId`, ou, pour les anciens sans `studentId`, ceux d'une de ses fiches.
-  const mine = (k: TreeKey): boolean => k.SK.startsWith('REPORT#') && (k.studentId === sid || (k.studentId === undefined && k.docId !== undefined && docIds.has(k.docId)));
+  const mine = (k: TreeKey): boolean => (k.SK.startsWith('REPORT#') || k.SK.startsWith('FIX#')) && (k.studentId === sid || (k.studentId === undefined && k.docId !== undefined && docIds.has(k.docId)));
   n += await removeAll(db, (await db.list(`FAMILY#${familyId}`)).filter((k) => isFamilyStudentItem(k, sid) || mine(k)).map(({ PK, SK }) => ({ PK, SK })));
   return n;
 }

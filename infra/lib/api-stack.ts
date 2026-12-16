@@ -65,6 +65,12 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
   { route: 'GET /family/dashboard', handler: 'family-read', owner: 'game' },
   { route: 'GET /family/leaderboard', handler: 'family-read', owner: 'game' },
   { route: 'POST /reports/{id}/validate', handler: 'reports-validate', owner: 'game', throttle: { rate: 2, burst: 5 } },
+  // contract-v1.14 (#169): le signalement valide corrige ou retire la phrase. Parent seul; ferme par defaut (REPORTFIX_ENABLED).
+  { route: 'GET /family/reports', handler: 'family-reports', owner: 'pipeline', throttle: { rate: 5, burst: 10 } },
+  { route: 'GET /reports/{id}', handler: 'reports-get', owner: 'pipeline', throttle: { rate: 5, burst: 10 } },
+  { route: 'POST /reports/{id}/proposal', handler: 'reports-proposal', owner: 'pipeline', throttle: { rate: 1, burst: 3 } },
+  { route: 'POST /reports/{id}/apply', handler: 'reports-apply', owner: 'pipeline', throttle: { rate: 1, burst: 3 } },
+  { route: 'POST /reports/{id}/undo', handler: 'reports-undo', owner: 'pipeline', throttle: { rate: 1, burst: 3 } },
   { route: 'GET /family/export', handler: 'family-admin', owner: 'game', throttle: { rate: 1, burst: 2 } },
   { route: 'DELETE /family', handler: 'family-admin', owner: 'game', throttle: { rate: 1, burst: 2 } },
   // contract-v1.1 (L1c)
@@ -125,7 +131,7 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
   // contract-v1.13 (support): signalement d'un probleme (compte connecte) et liste du jour (groupe `admin`, verifie par le handler). Fermes par BUGREPORT_ENABLED.
   { route: 'POST /me/bug-reports', handler: 'bugreport-post', owner: 'game', throttle: { rate: 1, burst: 3 } },
   { route: 'GET /admin/bug-reports', handler: 'bugreport-list', owner: 'game', throttle: { rate: 2, burst: 5 } },
-  // contract-v1.14 (V1, docs/VALIDATED-design.md): valider le contenu non verifie. Fermees par VALIDATION_ENABLED (toutes repondent 404 tant qu'il est ferme).
+  // contract-v1.15 (V1, docs/VALIDATED-design.md): valider le contenu non verifie. Fermees par VALIDATION_ENABLED (toutes repondent 404 tant qu'il est ferme).
   { route: 'PUT /docs/{docId}/claims/validation', handler: 'validation-put', owner: 'game', throttle: { rate: 2, burst: 5 } },
   { route: 'DELETE /docs/{docId}/claims/validation', handler: 'validation-delete', owner: 'game', throttle: { rate: 2, burst: 5 } },
   { route: 'POST /docs/{docId}/validated-questions', handler: 'validation-questions-post', owner: 'game', throttle: { rate: 1, burst: 3 } },
@@ -140,7 +146,7 @@ export const HANDLER_LOT: Record<string, 'L2a' | 'L3' | 'FEAT-A' | 'R1-A' | 'E1'
   'scans-list': 'FEAT-A', 'scans-delete': 'FEAT-A', 'docs-patch': 'FEAT-A', 'folders-api': 'FEAT-A', 'cours-api': 'FEAT-A', 'cours-delete': 'FEAT-A',
   'tests-read': 'L3', 'family-progress': 'L3', 'family-export-archive': 'L3', 'me-export-archive': 'R1-A',
   'exo-list': 'E1', 'exo-post': 'E1', 'exo-get': 'E1', 'exo-hint-post': 'E1', 'exo-solution-post': 'E1', 'copies-create': 'E1', 'copies-submit': 'E1', 'copie-get': 'E1', 'copie-delete': 'E1',
-  'revise-create': 'M1', 'revise-get': 'M1', 'revise-cancel': 'M1',
+  'revise-create': 'M1', 'revise-get': 'M1', 'revise-cancel': 'M1', 'family-reports': 'M1', 'reports-get': 'M1', 'reports-proposal': 'M1', 'reports-apply': 'M1', 'reports-undo': 'M1',
   'shares-shareable': 'S1', 'shares-create': 'S1', 'shares-list': 'S1', 'shares-delete': 'S1', 'shares-parent-list': 'S1', 'shares-parent-delete': 'S1', 'shares-open': 'S1', 'shares-report': 'S1',
   'bugreport-post': 'BR', 'bugreport-list': 'BR',
   'validation-put': 'V1', 'validation-delete': 'V1', 'validation-questions-post': 'V1',

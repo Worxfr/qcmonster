@@ -19,7 +19,7 @@ import { deleteSharesStatement } from './share-access.js';
 import { PIPELINE_ACCESS } from '../../shared/pipeline-access.js';
 import { REVISE_INPUT_KEYS } from '../../shared/revise-access.js';
 import { CONFIRM_TIMEOUT_S, MACHINE_TIMEOUT_MIN_S, MAX_SECTIONS, machineTimeoutNeededS } from '../../shared/scans.js';
-import { COPIES_PREFIX, fn, FIGURES_BUCKET_PARAM, METRIC_NAMESPACE, SCAN_EVENT_PREFIX, ssmParam, stackName, reviseRoleName, reviseStartRoleName, reviseStateMachineName, stateMachineName, tableName, WORKFLOW_HANDLERS, type Env } from '../../shared/names.js';
+import { COPIES_PREFIX, fn, FIGURES_BUCKET_PARAM, METRIC_NAMESPACE, SCAN_EVENT_PREFIX, ssmParam, stackName, reviseReadRoleName, reviseRoleName, reviseStartRoleName, reviseStateMachineName, stateMachineName, tableName, WORKFLOW_HANDLERS, type Env } from '../../shared/names.js';
 
 export interface PipelineStackProps extends StackProps {
   envName: Env;
@@ -113,7 +113,15 @@ export const API_FUNCTIONS = {
   'revise-create': 'reviseCreateHandler',
   'revise-get': 'reviseGetHandler',
   'revise-cancel': 'reviseCancelHandler',
+  // #169: le signalement valide corrige ou retire une phrase (parent seul). Fermes tant que REPORTFIX_ENABLED (contexte CDK `-c reportfix=true`) ET REVISE_ENABLED ne sont pas `true`.
+  'family-reports': 'familyReportsHandler',
+  'reports-get': 'reportsGetHandler',
+  'reports-proposal': 'reportsProposalHandler',
+  'reports-apply': 'reportsApplyHandler',
+  'reports-undo': 'reportsUndoHandler',
 } as const;
+/** #169: fonctions du signalement qui corrige ou retire une phrase (interrupteur REPORTFIX_ENABLED, ferme par defaut). */
+export const REPORTFIX_FUNCTIONS: string[] = ['family-reports', 'reports-get', 'reports-proposal', 'reports-apply', 'reports-undo'];
 /** Export de l'eleve (R1, design 3.6): la fonction de la route et la fonction de construction (asynchrone, 15 min). Exports de entry.ts: lot A. */
 export const EXPORT_FUNCTIONS = { 'me-export-archive': 'meExportArchiveHandler', 'student-export-build': 'studentExportBuildHandler' } as const;
 /** Fonction (et seule) qui recoit la couche `sharp`. */
@@ -202,9 +210,10 @@ export class PipelineStack extends Stack {
     const procRole = mkRole('pipeline-role');
     // M1 #90: deux roles NOUVEAUX, sans Bedrock ni S3, hors `processingRoleNames`. Droits derives de shared/revise-access.ts. `revise-start` (routes) n'ecrit dans AUCUNE partition DOC#.
     const reviseStartRole = new iam.Role(this, 'ReviseStartRole', { roleName: reviseStartRoleName(envName), assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com') });
+    const reviseReadRole = new iam.Role(this, 'ReviseReadRole', { roleName: reviseReadRoleName(envName), assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com') });
     const reviseRole = new iam.Role(this, 'ReviseRole', { roleName: reviseRoleName(envName), assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com') });
     const reviseSmArn = this.formatArn({ service: 'states', resource: 'stateMachine', resourceName: reviseStateMachineName(envName), arnFormat: ArnFormat.COLON_RESOURCE_NAME });
-    for (const [r, key] of [[reviseStartRole, 'reviseStart'], [reviseRole, 'revise']] as const) for (const st of reviseStatements(key, { env: envName, tableArn, machineArn: reviseSmArn })) r.addToPolicy(st);
+    for (const [r, key] of [[reviseStartRole, 'reviseStart'], [reviseReadRole, 'reviseRead'], [reviseRole, 'revise']] as const) for (const st of reviseStatements(key, { env: envName, tableArn, machineArn: reviseSmArn })) r.addToPolicy(st);
     // Les fonctions HTTP ne touchent que ces partitions (famille, eleve, fiche, job): `dynamodb:LeadingKeys` ecarte COST#, INVITE#, ACTIVATION#, PASSAGE#...
     // shortcut: IAM filtre la cle de partition, pas la cle de tri; le code et ses tests restent la garde des types d'elements. A resserrer si les partitions changent.
     const ddbApi = (actions: string[]) =>
@@ -397,10 +406,12 @@ export class PipelineStack extends Stack {
       'cours-api': coursReadRole,
       'cours-delete': coursRole,
       'revise-create': reviseStartRole, 'revise-cancel': reviseStartRole, 'revise-get': coursReadRole,
+      // #169: lecture et application avec les roles M1 (sans Bedrock ni S3); la proposition appelle le modele: pipeline-role (Bedrock inchange); l'annulation ecrit la fiche: role de la machine.
+      'family-reports': reviseReadRole, 'reports-get': reviseReadRole, 'reports-apply': reviseStartRole, 'reports-proposal': procRole, 'reports-undo': reviseRole,
     };
     // Delais propres: dossiers et suppression de cours (lots de 25, reprenable par un second DELETE) 30 s.
-    const apiTimeout: Partial<Record<keyof typeof API_FUNCTIONS, Duration>> = { 'folders-api': Duration.seconds(30), 'cours-api': Duration.seconds(30), 'cours-delete': Duration.seconds(30), 'revise-create': Duration.seconds(30) };
-    const apiFns = (Object.entries(API_FUNCTIONS) as [keyof typeof API_FUNCTIONS, string][]).map(([name, exp]) => mk(name, exp, apiRoleOf[name], { timeout: apiTimeout[name], ...(name === 'revise-create' ? { env: { QCM_STATE_MACHINE_ARN: reviseSmArn, REVISE_ENABLED: String(this.node.tryGetContext('revise')) === 'true' ? 'true' : 'false' } } : {}) }));
+    const apiTimeout: Partial<Record<keyof typeof API_FUNCTIONS, Duration>> = { 'folders-api': Duration.seconds(30), 'cours-api': Duration.seconds(30), 'cours-delete': Duration.seconds(30), 'revise-create': Duration.seconds(30), 'reports-apply': Duration.seconds(30), 'reports-proposal': Duration.seconds(30), 'reports-undo': Duration.seconds(30) };
+    const apiFns = (Object.entries(API_FUNCTIONS) as [keyof typeof API_FUNCTIONS, string][]).map(([name, exp]) => mk(name, exp, apiRoleOf[name], { timeout: apiTimeout[name], ...(name === 'revise-create' ? { env: { QCM_STATE_MACHINE_ARN: reviseSmArn, REVISE_ENABLED: String(this.node.tryGetContext('revise')) === 'true' ? 'true' : 'false' } } : {}), ...(REPORTFIX_FUNCTIONS.includes(name) ? { env: { ...(name === 'reports-apply' ? { QCM_STATE_MACHINE_ARN: reviseSmArn } : {}), REVISE_ENABLED: String(this.node.tryGetContext('revise')) === 'true' ? 'true' : 'false', REPORTFIX_ENABLED: String(this.node.tryGetContext('reportfix')) === 'true' ? 'true' : 'false' } } : {}) }));
     for (const f of apiFns) {
       f.addPermission('ApiGateway', { principal: new iam.ServicePrincipal('apigateway.amazonaws.com'), sourceArn: this.formatArn({ service: 'execute-api', resource: apiId, resourceName: '*/*' }) });
     }

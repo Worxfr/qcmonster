@@ -37,6 +37,10 @@ export const keys = {
   verdict: (docId: string, nn: number): Key => ({ PK: `DOC#${docId}`, SK: `VERDICT#${String(nn).padStart(2, '0')}` }),
   /** Signalement d'une erreur de fiche (ecrit par L2a via docs-report, traite par L3). */
   report: (familyId: string, reportId: string): Key => ({ PK: `FAMILY#${familyId}`, SK: `REPORT#${reportId}` }),
+  /** #169: trace de la correction ou du retrait d'une phrase par un signalement valide (un par signalement; ecrivain: api/src/reportfix). */
+  fix: (familyId: string, reportId: string): Key => ({ PK: `FAMILY#${familyId}`, SK: `FIX#${reportId}` }),
+  /** #169: compteur de propositions du modele par famille et par jour (ttl 2 jours). */
+  reportProposalDay: (familyId: string, day: string): Key => ({ PK: `FAMILY#${familyId}`, SK: `RPROP#${day}` }),
   /** Compteur de transcriptions du jour (plafond 10), ecrit par L2a. */
   transcriptions: (sid: string, date: string): Key => ({ PK: `STUDENT#${sid}`, SK: `TRANSCR#${date}` }),
   passage: (hash: string): Key => ({ PK: `PASSAGE#${hash}`, SK: 'META' }),
