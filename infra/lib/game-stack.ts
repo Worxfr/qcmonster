@@ -77,7 +77,7 @@ export const GAME_HANDLERS: ReadonlyArray<HandlerDef> = [
   { name: 'shares-parent-delete', role: 'shareManage', needs: ['SHARE_PUBLIC_ENABLED'] },
   { name: 'shares-open', role: 'sharePublic', needs: ['SHARE_PUBLIC_ENABLED'] },
   { name: 'shares-report', role: 'sharePublic', needs: ['SHARE_PUBLIC_ENABLED'] },
-  // contract-v1.13 (V1): valider le contenu non verifie. Role dedie `validate` (DeleteItem STUDENT# pour annuler, InvokeFunction sur `validated-gen`). Ferme par defaut (VALIDATION_ENABLED).
+  // contract-v1.14 (V1): valider le contenu non verifie. Role dedie `validate` (DeleteItem STUDENT# pour annuler, InvokeFunction sur `validated-gen`). Ferme par defaut (VALIDATION_ENABLED).
   { name: 'validation-put', role: 'validate', needs: ['VALIDATION_ENABLED', 'VALIDATED_GEN_FUNCTION'] },
   { name: 'validation-delete', role: 'validate', needs: ['VALIDATION_ENABLED'] },
   { name: 'validation-questions-post', role: 'validate', needs: ['VALIDATION_ENABLED', 'VALIDATED_GEN_FUNCTION'] },

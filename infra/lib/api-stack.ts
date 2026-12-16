@@ -122,7 +122,7 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
   { route: 'DELETE /students/{sid}/shares/{shareId}', handler: 'shares-parent-delete', owner: 'game', throttle: { rate: 2, burst: 5 } },
   { route: 'POST /shares/open', handler: 'shares-open', owner: 'game', public: true, throttle: { rate: 3, burst: 6 } },
   { route: 'POST /shares/report', handler: 'shares-report', owner: 'game', public: true, throttle: { rate: 1, burst: 3 } },
-  // contract-v1.13 (V1, docs/VALIDATED-design.md): valider le contenu non verifie. Fermees par VALIDATION_ENABLED (toutes repondent 404 tant qu'il est ferme).
+  // contract-v1.14 (V1, docs/VALIDATED-design.md): valider le contenu non verifie. Fermees par VALIDATION_ENABLED (toutes repondent 404 tant qu'il est ferme).
   { route: 'PUT /docs/{docId}/claims/validation', handler: 'validation-put', owner: 'game', throttle: { rate: 2, burst: 5 } },
   { route: 'DELETE /docs/{docId}/claims/validation', handler: 'validation-delete', owner: 'game', throttle: { rate: 2, burst: 5 } },
   { route: 'POST /docs/{docId}/validated-questions', handler: 'validation-questions-post', owner: 'game', throttle: { rate: 1, burst: 3 } },

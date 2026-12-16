@@ -1438,7 +1438,7 @@ export interface components {
             docId: string;
             claimId: string;
             /**
-             * @description V1 (1.13.0): l'affirmation non verifiee a ete validee (`status` reste `non_verifiable`)
+             * @description V1 (1.14.0): l'affirmation non verifiee a ete validee (`status` reste `non_verifiable`)
              * @enum {boolean}
              */
             validated?: true;
@@ -1458,7 +1458,7 @@ export interface components {
             /** @description Affirmation d'ou vient l'element (`Doc.claims`) */
             claimId: string;
             /**
-             * @description V1 (1.13.0): l'affirmation `non_verifiable` a ete validee
+             * @description V1 (1.14.0): l'affirmation `non_verifiable` a ete validee
              * @enum {boolean}
              */
             validated?: true;
@@ -1560,9 +1560,9 @@ export interface components {
             sectionIndex?: number;
             /** @description Exercices de la fiche (1.9.0): un nombre, jamais un contenu */
             exerciceCount?: number;
-            /** @description V1 (1.13.0): nombre d'affirmations validees par l'eleve, un nombre jamais un contenu (visible aussi par le parent, comme `questionCount`) */
+            /** @description V1 (1.14.0): nombre d'affirmations validees par l'eleve, un nombre jamais un contenu (visible aussi par le parent, comme `questionCount`) */
             validatedCount?: number;
-            /** @description V1 (1.13.0), `GET /docs/{docId}` seulement: affirmations non verifiees pas encore validees (jamais une `erreur`) */
+            /** @description V1 (1.14.0), `GET /docs/{docId}` seulement: affirmations non verifiees pas encore validees (jamais une `erreur`) */
             validableCount?: number;
             questionJob?: components["schemas"]["QuestionJobState"];
         };
@@ -1768,7 +1768,7 @@ export interface components {
             /** @description Titre de la fiche d'origine (v1.7), seulement pour un test sur plusieurs fiches */
             docTitle?: string;
             /**
-             * @description V1 (1.13.0): question sur une affirmation validee, non verifiee dans des sources (le site affiche un bandeau)
+             * @description V1 (1.14.0): question sur une affirmation validee, non verifiee dans des sources (le site affiche un bandeau)
              * @enum {boolean}
              */
             validated?: true;

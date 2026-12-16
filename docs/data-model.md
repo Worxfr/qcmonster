@@ -239,7 +239,7 @@ Aucune table, aucun index, aucun bucket nouveau. Nouvelle partition `SHARE#<hach
 - Export: `StudentExport.shares[]` (titre, nombre de questions, dates, etat, lectures; sans jeton, sans copie, sans question).
 - Aucun element existant n'est modifie ni migre.
 
-## V1: contenu non verifie mais valide (contrat 1.13.0, docs/VALIDATED-design.md)
+## V1: contenu non verifie mais valide (contrat 1.14.0, docs/VALIDATED-design.md)
 
 Aucun element existant n'est modifie ni migre: une fiche ancienne n'a pas de `VALID#`, donc rien ne change pour elle. Le verdict (`VERDICT#`, L2b seul) n'est jamais modifie; le statut « valide » se **calcule** (`effectiveStatus`, `shared/validated.ts`): `non_verifiable` + une validation dont l'empreinte du texte correspond. Jamais `verifiee`; une `erreur` n'est jamais validable.
 
