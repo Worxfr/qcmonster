@@ -21,6 +21,9 @@ updates:
       # @eslint/js 10 exige eslint 10 (ERESOLVE a l'installation) et active no-useless-assignment (4 erreurs de lint). Migrer eslint et @eslint/js ensemble.
       - dependency-name: "@eslint/js"
         update-types: ["version-update:semver-major"]
+      # TypeScript 7: ERESOLVE avec typescript-eslint 8.74, 43 erreurs tsc dans web (types @testing-library/react), lint qui plante. Migrer avec typescript-eslint.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /infra/layers/sharp
     schedule:
