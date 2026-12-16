@@ -1,5 +1,6 @@
+import { Icon } from '../components/Icon';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Loading } from '../components/ui';
+import { Loading, PageHead } from '../components/ui';
 import { ApiError, api, uploadScan } from '../api';
 import { useApp } from '../app-context';
 import { FolderSelect, useFolders } from '../components/FolderSelect';
@@ -128,10 +129,11 @@ function ScanForm({ coursId, cours }: { coursId?: string; cours?: { pages: numbe
 
   return (
     <>
-    <Card title={cours ? 'Ajouter des pages à ton cours' : 'Scanner un cours'}>
+    <PageHead icon="scan" title={cours ? 'Ajouter des pages à ton cours' : 'Scanner un cours'} tone="sun" />
+    <section className="card scan-card-main">
       {cours && (
         <div className="append-banner" aria-label="Cours auquel tu ajoutes des pages">
-          <span className="append-ico" aria-hidden="true">➕</span>
+          <span className="append-ico" aria-hidden="true"><Icon name="plus" size={24} /></span>
           <div>
             <strong>{subjectLabel(cours.sections[0]?.subject ?? 'autre')}{cours.sections[0]?.topic ? ` · ${cours.sections[0].topic}` : ''}</strong>
             <span className="muted"> {cours.pages} {plural(cours.pages, 'page', 'pages')} aujourd'hui · {Math.max(0, room)} {plural(Math.max(0, room), 'page possible', 'pages possibles')} en plus</span>
@@ -142,14 +144,20 @@ function ScanForm({ coursId, cours }: { coursId?: string; cours?: { pages: numbe
       {full && (
         <p className="notice" role="status">Ce cours est complet ({MAX_COURS_PAGES} pages et {MAX_COURS_SECTIONS} parties au plus). Tu peux scanner tes nouvelles pages comme un nouveau cours.</p>
       )}
-      {!full && <p className="lead">Prends tes pages en photo, bien à plat et avec de la lumière. Tu peux en envoyer {maxPages} d'un coup, dans l'ordre du cours.</p>}
+      {!full && (
+        <ol className="scan-tips" aria-label="Conseils pour de bonnes photos">
+          <li><Icon name="bulb" size={22} /><span>De la lumière</span></li>
+          <li><Icon name="pages" size={22} /><span>Page bien à plat</span></li>
+          <li><Icon name="layers" size={22} /><span>Jusqu'à {maxPages} pages, dans l'ordre</span></li>
+        </ol>
+      )}
       {left !== undefined && (
         <p className="muted" role="status">
           {pages.length > 0 ? `${pages.length} ${plural(pages.length, 'page', 'pages')}, il` : 'Il'} te reste {left} {plural(left, 'page', 'pages')} ce mois-ci
         </p>
       )}
       {!full && <label className="btn btn-big file-btn">
-        {pages.length ? '➕ Ajouter une page' : '📷 Prendre ou choisir des photos'}
+        {pages.length ? <><Icon name="plus" size={22} /> Ajouter une page</> : <><Icon name="scan" size={24} /> Prendre ou choisir des photos</>}
         <input type="file" multiple accept="image/jpeg,image/png" onChange={pick} disabled={busy || pages.length >= maxPages} aria-label={pages.length ? 'Ajouter une page' : 'Prendre ou choisir des photos'} />
       </label>}
       {messages.map((m) => <p key={m} role="alert" className="error">{m}</p>)}
@@ -184,7 +192,7 @@ function ScanForm({ coursId, cours }: { coursId?: string; cours?: { pages: numbe
       )}
       <ErrorBox message={error} />
       {retry && !busy && pages.length > 0 && <button type="button" className="btn btn-ghost" onClick={send}>Réessayer</button>}
-    </Card>
+    </section>
     <MyScans />
     </>
   );

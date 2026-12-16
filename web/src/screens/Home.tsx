@@ -39,7 +39,7 @@ export function Home() {
         {progress && (
           <ul className="hero-stats">
             <li><Icon name="flame" size={22} /><strong>{progress.streakDays}</strong><span>{progress.streakDays > 1 ? 'jours' : 'jour'} de suite</span></li>
-            <li><Icon name="pages" size={22} /><strong>{progress.pagesRemaining}</strong><span>{plural(progress.pagesRemaining, 'page restante', 'pages restantes')} sur {progress.pagesLimit}</span></li>
+            <li><Icon name="pages" size={22} /><strong>{progress.pagesRemaining}<small>/{progress.pagesLimit}</small></strong><span>{plural(progress.pagesRemaining, 'page restante', 'pages restantes')}</span><span className="sr-only"> sur {progress.pagesLimit} ce mois-ci</span></li>
           </ul>
         )}
         <button className="btn btn-cta" onClick={() => go('/scan')}><Icon name="scan" size={24} /> Scanner un cours</button>

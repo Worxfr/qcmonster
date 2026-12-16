@@ -128,10 +128,10 @@ describe('eleve: creer un lien', () => {
     await userEvent.click(screen.getByRole('button', { name: /Créer le lien/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Copier le lien' }));
     expect(await screen.findByText(/La copie n’a pas marché/)).toBeInTheDocument();
-    expect(screen.queryByText('✓ Copié')).toBeNull();
+    expect(screen.queryByText('Copié')).toBeNull();
     writeText.mockResolvedValue(undefined);
     await userEvent.click(screen.getByRole('button', { name: 'Copier le lien' }));
-    expect(await screen.findByText('✓ Copié')).toBeInTheDocument();
+    expect(await screen.findByText('Copié')).toBeInTheDocument();
   });
   it('21e question refusee: 20 au plus', async () => {
     routes['GET /docs/D1/shareable'] = () => json(shareable(22));
@@ -265,18 +265,18 @@ describe('page publique /p', () => {
     await mount();
     await userEvent.click(await screen.findByRole('button', { name: /C'est parti/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Chloroplastes' }));
-    expect(screen.getByText('✓ Bravo !')).toBeInTheDocument();
+    expect(screen.getByText('Bravo !')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
     await userEvent.type(screen.getByLabelText('Ta réponse'), '  DIOXYGENE ');
     await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
-    expect(screen.getByText('✓ Bravo !')).toBeInTheDocument();
+    expect(screen.getByText('Bravo !')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
     // question 3: HTML et LaTeX dangereux rendus comme texte / en repli, jamais comme balises ni lien
     expect(document.querySelector('main img')).toBeNull();
     expect(document.querySelector('main a[href], main b')).toBeNull();
     expect(screen.getByText(/<img src=x onerror=alert\(1\)>/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '<b>gras</b>' }));
-    expect(screen.getByText('✗ Pas tout à fait.')).toBeInTheDocument();
+    expect(screen.getByText('Pas tout à fait.')).toBeInTheDocument();
     for (let k = 0; k < 3; k++) {
       await userEvent.click(screen.getByRole('button', { name: /Suivant|Terminer/ }));
       if (k < 2) await userEvent.click(screen.getByRole('button', { name: 'a' }));

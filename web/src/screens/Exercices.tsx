@@ -1,6 +1,8 @@
+import { Icon } from '../components/Icon';
+import { Mascot } from '../components/Mascot';
 import { useState } from 'react';
 import { api } from '../api';
-import { Card, ErrorBox, Loading } from '../components/ui';
+import { Back, Card, ErrorBox, Loading, PageHead } from '../components/ui';
 import { etatExercice, EXO_WAIT_MS, exoError, MAX_EXERCICES, XP_EXO_MAX } from '../exo';
 import { useLoad } from '../hooks';
 import { go } from '../router';
@@ -38,8 +40,9 @@ export function Exercices({ docId }: { docId: string }) {
   const full = items.length >= MAX_EXERCICES;
   return (
     <>
-      <p><a className="link" href={`#/doc/${encodeURIComponent(docId)}`}>‹ Retour à la fiche</a></p>
-      <Card title="Mes exercices">
+      <Back href={`#/doc/${encodeURIComponent(docId)}`}>Retour à la fiche</Back>
+      <PageHead icon="pencil" title="Mes exercices" tone="cyan" />
+      <Card>
         <p className="lead">{doc.data ? <>Des exercices pour t'entraîner sur « {doc.data.title} ».</> : 'Des exercices pour t\'entraîner à raisonner.'}</p>
         <p className="muted">Fais l'exercice sur ta feuille, prends ta copie en photo, et une IA te dit où tu en es. Chaque exercice rapporte jusqu'à {XP_EXO_MAX} points.</p>
         {list.loading && !list.data && <Loading />}
@@ -52,7 +55,7 @@ export function Exercices({ docId }: { docId: string }) {
               const ready = x.etat === 'prete';
               return (
                 <li key={x.exoId} className={`exo-row exo-${x.etat}`}>
-                  <span className="exo-ico" aria-hidden="true">{st.icon}</span>
+                  <span className="exo-ico" aria-hidden="true"><Icon name={st.icon} size={26} /></span>
                   <span className="grow">
                     <strong>{x.titre || `Exercice ${i + 1}`}</strong>
                     <span className="muted exo-sub">
@@ -65,12 +68,12 @@ export function Exercices({ docId }: { docId: string }) {
             })}
           </ul>
         )}
-        {waiting.length > 0 && !timedOut && <p role="status" className="exo-wait">⏳ Je prépare ton exercice, ça prend quelques secondes…</p>}
+        {waiting.length > 0 && !timedOut && <div role="status" className="exo-wait"><Mascot stage={3} mood="neutre" size={110} label={false} decorative /><p>Je prépare ton exercice, ça prend quelques secondes…</p></div>}
         {timedOut && <p role="alert" className="error">Ça prend plus de temps que prévu. Reviens dans un moment, ton exercice sera peut-être prêt.</p>}
         <ErrorBox message={error} />
         {full ? <p className="muted">Tu as déjà {MAX_EXERCICES} exercices sur cette fiche : c'est le maximum.</p> : (
           <button className="btn btn-big" onClick={create} disabled={busy || waiting.length > 0} aria-busy={busy}>
-            {busy ? 'Un instant…' : '✨ Un nouvel exercice'}
+            {busy ? 'Un instant…' : <><Icon name="sparkles" size={20} /> Un nouvel exercice</>}
           </button>
         )}
         <button className="btn btn-ghost" onClick={() => go(`/doc/${encodeURIComponent(docId)}`)}>Retour à la fiche</button>

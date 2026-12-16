@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, api } from '../api';
 import { ExportMine } from '../components/ExportMine';
 import { FolderSelect } from '../components/FolderSelect';
-import { Card, ErrorBox, Loading } from '../components/ui';
+import { Card, ErrorBox, Loading, PageHead } from '../components/ui';
 import { errMsg } from '../hooks';
 import { fmtDay, plural, stageLabel, subjectClass, subjectLabel } from '../labels';
 import { go, useRoute } from '../router';
@@ -126,7 +126,8 @@ export function Docs({ studentId, pseudo }: { studentId?: string; pseudo?: strin
 
   return (
     <>
-      <Card title={readOnly ? `Les cours de ${pseudo ?? 'l\'élève'}` : 'Mes cours'}>
+      <PageHead icon="courses" title={readOnly ? `Les cours de ${pseudo ?? 'l\'élève'}` : 'Mes cours'} />
+      <Card>
         {readOnly && <p className="muted">Tu vois les cours en lecture seule: ni le texte, ni les photos.</p>}
         {gone && !params.folderId && <p className="notice" role="status">Ce dossier n'existe plus. Voici tous tes cours.</p>}
         {!readOnly && params.folderId && params.folderId !== 'none' && folders.some((f) => f.folderId === params.folderId) && (
@@ -197,7 +198,7 @@ function FolderHead({ folder, onChanged, onDeleted }: { folder: Folder; onChange
   }
   return (
     <div className="folder-head">
-      <p className="folder-head-title"><a className="link" href="#/folders">‹ Mes dossiers</a></p>
+      <p className="folder-head-title"><a className="back" href="#/folders"><Icon name="back" size={18} />Mes dossiers</a></p>
       {mode === 'rename' ? (
         <form className="btn-row" onSubmit={(e) => { e.preventDefault(); void run(() => api.renameFolder(folder.folderId, draft.trim()), onChanged); }}>
           <input aria-label="Nouveau nom du dossier" autoFocus value={draft} maxLength={60} onChange={(e) => setDraft(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
@@ -239,7 +240,7 @@ function Toolbar({ params, setParams, list, folders, filtered }: { params: Param
           </select>
         </label>
         <button type="button" className={`btn btn-small${filtered ? '' : ' btn-ghost'}`} aria-expanded={open} aria-controls="filters" onClick={() => setOpen(!open)}>
-          Filtres{filtered ? ' •' : ''}
+          Filtres{filtered ? ' (actifs)' : ''}
         </button>
       </div>
       {open && (
@@ -359,7 +360,7 @@ function Groups({ items, sort, selecting, picked, toggle, startSelect, readOnly,
       {rows(items, sort).map((r) => {
         if (r.kind === 'head') return <li key={r.key} className={`grp-head l${r.level}`} role="presentation"><h3>{r.text}</h3></li>;
         if (r.kind === 'group') {
-          const inner = <><span aria-hidden="true">🗂️</span> Cours du {fmtDay(r.date)}, {r.count} fiches</>;
+          const inner = <><Icon name="folderOpen" size={18} /> Cours du {fmtDay(r.date)}, {r.count} fiches</>;
           return (
             <li key={r.key} className="scan-group" role="presentation">
               {r.coursId && !readOnly ? <a href={`#/cours/${encodeURIComponent(r.coursId)}`}>{inner} <Icon name="next" size={16} /></a> : <span>{inner}</span>}
@@ -480,7 +481,7 @@ function SelectionBar({ chosen, all, pickAll, folders, onCreated, onDone, setErr
           <button type="button" className="btn btn-small" disabled={!n || n > 10} onClick={() => go(`/entrainement?docIds=${chosen.map((s) => encodeURIComponent(s.docId!)).join(',')}`)}><Icon name="play" size={18} /> S'entraîner sur {n > 1 ? `ces ${n} fiches` : 'cette fiche'}</button>
           <button type="button" className="btn btn-small" disabled={!n} onClick={() => setPanel('move')}><Icon name="folder" size={18} /> Ranger dans un dossier</button>
           <button type="button" className="btn btn-small btn-ghost" disabled={!inFolders.length || busy} onClick={out}>Sortir du dossier</button>
-          <button type="button" className="btn btn-small btn-ghost" disabled={!n} onClick={() => setPanel('delete')}>🗑 Supprimer</button>
+          <button type="button" className="btn btn-small btn-ghost" disabled={!n} onClick={() => setPanel('delete')}><Icon name="trash" size={16} /> Supprimer</button>
         </div>
       )}
     </div>

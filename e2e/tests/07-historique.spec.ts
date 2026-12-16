@@ -50,7 +50,7 @@ test.describe('Historique côté élève', () => {
     await expect(page.getByText('Que produit la photosynthèse ?')).toBeVisible();
     await expect(page.getByText('Bonne réponse').first()).toBeVisible();
     await shot(page, 'eleve-detail-pc');
-    await page.getByRole('link', { name: '‹ Mes tests' }).click();
+    await page.getByRole('link', { name: 'Mes tests' }).click();
     await expect(page.getByRole('heading', { name: /Mes tests/ })).toBeVisible();
   });
 

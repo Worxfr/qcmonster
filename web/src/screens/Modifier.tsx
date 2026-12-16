@@ -1,10 +1,11 @@
 // M1 #90 partie 2: modifier un cours deja confirme (corriger, retirer, ajouter des phrases). Memes regles et memes fonctions que la relecture:
 // `placeAdded` (-> `applyChanges` partage avec le serveur) montre la place exacte des ajouts. Rien n'est ecrit tant que l'eleve n'a pas valide;
 // la modification est un travail du serveur sur une copie (rien ne change en cas d'echec ou d'annulation).
+import { Icon } from '../components/Icon';
 import { useMemo, useRef, useState } from 'react';
 import { ApiError, api } from '../api';
 import { Rich } from '../components/Math';
-import { Card, ErrorBox, Loading } from '../components/ui';
+import { Card, ErrorBox, Loading, Back } from '../components/ui';
 import { errMsg, useLoad } from '../hooks';
 import { countWords, plural } from '../labels';
 import { go } from '../router';
@@ -163,15 +164,15 @@ function Edition({ cours, notice, onSend }: { cours: Cours; notice: string | nul
   return (
     <>
       <Card title="Modifier ton cours">
-        <p><a className="link" href={`#/cours/${encodeURIComponent(cours.coursId)}`}>‹ Retour au cours</a></p>
+        <Back href={`#/cours/${encodeURIComponent(cours.coursId)}`}>Retour au cours</Back>
         {notice && <p className="notice" role="status">{notice}</p>}
         <div className="mod-intro">
           <p><strong>Touche une phrase</strong> pour la corriger ou la retirer. Tu peux aussi ajouter une phrase oubliée.</p>
           <p className="muted">Je compare ce qui change à des sources et je refais seulement les fiches touchées. Tes points gagnés restent. Si ça ne marche pas, ton cours reste comme avant.</p>
         </div>
         <ul className="cf-legend" aria-label="Couleurs de la modification">
-          <li className="lg-mod"><span aria-hidden="true">✎</span> Corrigé</li>
-          <li className="lg-gone"><span aria-hidden="true">✕</span> Retiré</li>
+          <li className="lg-mod"><Icon name="edit" size={14} /> Corrigé</li>
+          <li className="lg-gone"><Icon name="cross" size={14} /> Retiré</li>
           <li className="lg-add"><span aria-hidden="true">+</span> Ajouté par toi</li>
         </ul>
         <p className="cf-summary" role="status" aria-live="polite">
@@ -223,7 +224,7 @@ function Edition({ cours, notice, onSend }: { cours: Cours; notice: string | nul
               return (
                 <span className="cf-sw">
                   <button type="button" id={`cf-s-${s.id}`} className={cls} onClick={() => { setHint(null); setActive(s.id); }}>
-                    {st && <span className="cf-ico" aria-hidden="true">{isGone(s) ? '✕' : isMod(s) ? '✎' : '+'}</span>}
+                    {st && <span className="cf-ico" aria-hidden="true"><Icon name={isGone(s) ? 'cross' : isMod(s) ? 'edit' : 'plus'} size={14} /></span>}
                     <Rich text={textOf(s)} formula={formula} />
                     <span className="sr-only">{`. Phrase ${nn}${st ? `, ${st.toLowerCase()}` : ''}.`}</span>
                   </button>{' '}
@@ -284,7 +285,7 @@ function Suivi({ coursId, rev, onRev, onRetry, onBack }: { coursId: string; rev:
     const low = rev.fiches.filter((f) => f.numerosRestants !== undefined && f.numerosRestants < 20);
     return (
       <Card title="Modification terminée">
-        <p className="cf-append" role="status"><span aria-hidden="true">✅</span> {(rev.message ?? 'Ton cours est à jour').replace(/[.\s]*$/, '.')} Tes points gagnés sont gardés.</p>
+        <p className="cf-append" role="status"><Icon name="ok" size={18} /> {(rev.message ?? 'Ton cours est à jour').replace(/[.\s]*$/, '.')} Tes points gagnés sont gardés.</p>
         {low.length > 0 && <p className="notice">Une fiche a déjà été beaucoup retouchée : il te reste {Math.min(...low.map((f) => f.numerosRestants as number))} {plural(Math.min(...low.map((f) => f.numerosRestants as number)), 'retouche', 'retouches')} possibles sur elle.</p>}
         <a className="btn btn-big" href={`#/cours/${encodeURIComponent(coursId)}`}>Voir mon cours</a>
       </Card>

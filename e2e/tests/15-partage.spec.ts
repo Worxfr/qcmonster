@@ -40,7 +40,7 @@ for (const dev of [
     test('page publique: sans compte, jeton retire, joue sans rien envoyer, signalement', async ({ page }) => {
       await page.addInitScript(() => { Math.random = () => 0.999999; }); // mélange des choix = ordre d'origine
       const seen: string[] = [];
-      page.on('request', (r) => { if (!r.url().startsWith('data:') && !/\.(js|ts|tsx|css|woff2?|png|svg)(\?|$)|\/@|node_modules/.test(r.url())) seen.push(`${r.method()} ${new URL(r.url()).pathname}`); });
+      page.on('request', (r) => { if (!r.url().startsWith('data:') && !/\.(js|ts|tsx|css|woff2?|png|svg|webp)(\?|$)|\/@|node_modules/.test(r.url())) seen.push(`${r.method()} ${new URL(r.url()).pathname}`); });
       let reported: unknown = null;
       await page.route('**/shares/open', (r) => (r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: CORS }) : r.fulfill(ok(QUIZ))));
       await page.route('**/shares/report', (r) => {
@@ -58,16 +58,16 @@ for (const dev of [
       await shot(page, `public-accueil-${dev.name}`);
       await page.getByRole('button', { name: /C'est parti/ }).click();
       await page.getByRole('button', { name: 'Dans les chloroplastes' }).click();
-      await expect(page.getByText('✓ Bravo !')).toBeVisible();
+      await expect(page.getByText('Bravo !')).toBeVisible();
       await shot(page, `public-question-juste-${dev.name}`);
       await page.getByRole('button', { name: 'Suivant' }).click();
       await page.getByLabel('Ta réponse').fill('Dioxygene');
       await page.getByRole('button', { name: 'Valider' }).click();
-      await expect(page.getByText('✓ Bravo !')).toBeVisible();
+      await expect(page.getByText('Bravo !')).toBeVisible();
       await page.getByRole('button', { name: 'Suivant' }).click();
       await expect(page.locator('.prompt math').first()).toBeVisible(); // formule rendue par KaTeX
       await page.locator('.choices button').nth(1).click();
-      await expect(page.getByText('✗ Pas tout à fait.')).toBeVisible();
+      await expect(page.getByText('Pas tout à fait.')).toBeVisible();
       await noOverflow(page);
       await shot(page, `public-question-fausse-${dev.name}`);
       for (let k = 0; k < 3; k++) {

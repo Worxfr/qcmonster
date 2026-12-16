@@ -1,8 +1,10 @@
+import { Icon } from '../components/Icon';
+import { Mascot } from '../components/Mascot';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../app-context';
 import { Rich } from '../components/Math';
-import { Card, ErrorBox, Loading } from '../components/ui';
+import { Back, Card, ErrorBox, Loading } from '../components/ui';
 import { AI_NOTICE, bilanOf, copieEndMessage, exoError, finaleStatus, stepStatus, triesText } from '../exo';
 import { go } from '../router';
 import type { Copie as CopieT, Exercice } from '../types';
@@ -60,7 +62,7 @@ export function Copie({ id }: { id: string }) {
           </>
         ) : (
           <div className="exo-wait-card" role="status">
-            <p className="exo-wait-ico" aria-hidden="true">🧐</p>
+            <Mascot stage={3} mood="neutre" size={150} label={false} decorative />
             <p className="lead">Je lis ta copie, ça prend entre 10 et 40 secondes…</p>
             <div className="exo-dots" aria-hidden="true"><span /><span /><span /></div>
           </div>
@@ -73,8 +75,9 @@ export function Copie({ id }: { id: string }) {
   if (end) {
     return (
       <Card title={copie.etat === 'illisible' ? (copie.motif === 'hors_sujet' ? 'Ce n\'est pas la bonne copie' : 'Je n\'arrive pas à lire') : 'Pas de correction cette fois'}>
+        <div className="exo-end-mascot"><Mascot stage={3} mood={copie.etat === 'illisible' ? 'neutre' : 'triste'} size={130} label={false} decorative /></div>
         <p className={copie.etat === 'illisible' ? 'exo-illisible' : 'notice'} role="status">{end}</p>
-        <a className="btn btn-big" href={back}>{copie.etat === 'illisible' ? (copie.motif === 'hors_sujet' ? '📷 Renvoyer ma copie' : '📷 Reprendre en photo') : 'Retour à l\'exercice'}</a>
+        <a className="btn btn-big" href={back}>{copie.etat === 'illisible' ? (copie.motif === 'hors_sujet' ? <><Icon name="scan" size={22} /> Renvoyer ma copie</> : <><Icon name="scan" size={22} /> Reprendre en photo</>) : 'Retour à l\'exercice'}</a>
       </Card>
     );
   }
@@ -118,15 +121,16 @@ function Retour({ copie, exo, back }: { copie: CopieT; exo: Exercice | null; bac
   }
 
   return (
-    <>
-      <p><a className="link" href={back}>‹ Retour à l'exercice</a></p>
+    <div className="retourpage">
+      <Back href={back}>Retour à l'exercice</Back>
       <Card>
+        <Mascot stage={3} mood={copie.xpGagne !== undefined && copie.xpGagne > 0 ? 'fete' : 'content'} size={120} label={false} decorative />
         <h1 className="exo-title">Voilà ton retour !</h1>
         <p className="exo-bilan">{bilanOf(copie)}</p>
         {copie.xpGagne !== undefined && (
-          <p><span className="chip">⭐ {copie.xpGagne > 0 ? `+${copie.xpGagne} points gagnés` : copie.solutionVue ? 'Pas de points : tu as vu la solution' : 'Pas de nouveaux points cette fois'}</span></p>
+          <p><span className="chip"><Icon name="star" size={16} /> {copie.xpGagne > 0 ? `+${copie.xpGagne} points gagnés` : copie.solutionVue ? 'Pas de points : tu as vu la solution' : 'Pas de nouveaux points cette fois'}</span></p>
         )}
-        {copie.badges && copie.badges.length > 0 && <p className="ok">🏅 Nouveau badge !</p>}
+        {copie.badges && copie.badges.length > 0 && <p className="ok"><Icon name="award" size={18} /> Nouveau badge !</p>}
       </Card>
 
       <Card title="Étape par étape">
@@ -137,9 +141,9 @@ function Retour({ copie, exo, back }: { copie: CopieT; exo: Exercice | null; bac
               <li key={s.id} className={`exo-step exo-s-${st.cls}`}>
                 <p className="exo-step-head">
                   <span className="exo-step-label"><Rich text={s.libelle} /></span>
-                  <span className={`exo-tag exo-tag-${st.cls}`}><span aria-hidden="true">{st.icon}</span> {st.label}</span>
+                  <span className={`exo-tag exo-tag-${st.cls}`}><Icon name={st.icon} size={14} /> {st.label}</span>
                 </p>
-                {s.indice && <p className="exo-step-hint">💬 <Rich text={s.indice} /></p>}
+                {s.indice && <p className="exo-step-hint"><Icon name="chat" size={16} /> <Rich text={s.indice} /></p>}
               </li>
             );
           })}
@@ -147,7 +151,7 @@ function Retour({ copie, exo, back }: { copie: CopieT; exo: Exercice | null; bac
             <li className={`exo-step exo-final exo-s-${fin.cls}`}>
               <p className="exo-step-head">
                 <span className="exo-step-label">Résultat final : <Rich text={copie.finale.libelle} /></span>
-                <span className={`exo-tag exo-tag-${fin.cls}`}><span aria-hidden="true">{fin.icon}</span> {fin.label}</span>
+                <span className={`exo-tag exo-tag-${fin.cls}`}><Icon name={fin.icon} size={14} /> {fin.label}</span>
               </p>
             </li>
           )}
@@ -159,7 +163,7 @@ function Retour({ copie, exo, back }: { copie: CopieT; exo: Exercice | null; bac
         {left !== undefined && <p className="muted">{triesText(left)}</p>}
         <div className="exo-actions">
           {left === undefined || left > 0
-            ? <a className="btn btn-big" href={back}>🔁 Refaire et rendre à nouveau</a>
+            ? <a className="btn btn-big" href={back}><Icon name="refresh" size={20} /> Refaire et rendre à nouveau</a>
             : <p className="notice">Tu as utilisé tes 3 corrections. Regarde la solution pour comprendre.</p>}
           {solution === null && !askSolution && <button className="btn btn-ghost" onClick={() => (copie.solutionVue ? void showSolution() : setAskSolution(true))} disabled={busy}>Voir la solution</button>}
           {!askDelete && <button className="btn btn-ghost" onClick={() => setAskDelete(true)} disabled={busy}>Supprimer cette copie</button>}
@@ -181,6 +185,6 @@ function Retour({ copie, exo, back }: { copie: CopieT; exo: Exercice | null; bac
         <ErrorBox message={msg} />
         {solution !== null && <div className="exo-solution" aria-label="Solution"><h3>La solution</h3><Rich text={solution} /></div>}
       </Card>
-    </>
+    </div>
   );
 }

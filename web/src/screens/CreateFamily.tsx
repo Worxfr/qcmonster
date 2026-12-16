@@ -1,7 +1,7 @@
+import { AuthShell } from '../components/AuthShell';
 import { useState } from 'react';
 import { ApiError, api } from '../api';
 import { refreshSession, signOut } from '../auth';
-import { Mascot } from '../components/Mascot';
 import { ErrorBox } from '../components/ui';
 import { POLICY_VERSION } from '../../../shared/policy';
 import { PolicyLink } from './Policy';
@@ -41,10 +41,7 @@ export function CreateFamily({ onReady }: { onReady: () => void }) {
   }
 
   return (
-    <main className="login">
-      <Mascot stage={2} size={140} label={false} />
-      <h1>Bienvenue !</h1>
-      <p className="lead">Crée l'espace de ta famille pour inviter tes enfants.</p>
+    <AuthShell stage={2} title="Bienvenue !" lead="Crée l'espace de ta famille pour inviter tes enfants.">
       <p className="muted">Tu pourras ensuite ajouter chaque élève, suivre ses progrès et régler ses pages du mois.</p>
       <ErrorBox message={error} />
       {relogin ? (
@@ -59,6 +56,6 @@ export function CreateFamily({ onReady }: { onReady: () => void }) {
           <button className="link" onClick={signOut}>Se déconnecter</button>
         </>
       )}
-    </main>
+    </AuthShell>
   );
 }

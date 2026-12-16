@@ -1,3 +1,5 @@
+import { Icon } from '../components/Icon';
+import { Mascot } from '../components/Mascot';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../app-context';
@@ -77,7 +79,7 @@ function TimeLeft({ expiresAt, soon }: { expiresAt?: string; soon?: boolean }) {
   if (!left) return null;
   return (
     <p className={`review-time${soon ? ' soon' : ''}`} role="status">
-      <span aria-hidden="true">{soon ? '⏳' : '🕒'}</span> {left} pour relire
+      <Icon name={soon ? 'hourglass' : 'clock'} size={18} /> {left} pour relire
     </p>
   );
 }
@@ -149,7 +151,8 @@ export function JobView({ id }: { id: string }) {
     return (
       <Card title={kind.title}>
         <div role="status" className="calm job-fail">
-          <p className="job-fail-label"><span aria-hidden="true">{kind.label === 'Annulé' ? '↩️' : '🛟'}</span> {kind.label}</p>
+          <Mascot stage={3} mood="triste" size={130} label={false} decorative />
+          <p className="job-fail-label"><Icon name={kind.label === 'Annulé' ? 'undo' : 'lifebuoy'} size={22} /> {kind.label}</p>
           <p>{msg}</p>
           <p className="muted">Tes pages ont été rendues.</p>
         </div>
@@ -169,11 +172,14 @@ export function JobView({ id }: { id: string }) {
       <ol className="steps frise" aria-label="Étapes du traitement">
         {STAGES.map((s, i) => (
           <li key={s.stage} aria-current={i === idx && !done ? 'step' : undefined} className={i < idx || done ? 'done' : i === idx ? 'now' : ''}>
-            <span className="step-dot" aria-hidden="true">{i < idx || done ? '✓' : i + 1}</span>
+            <span className="step-dot" aria-hidden="true">{i < idx || done ? <Icon name="check" size={16} /> : i + 1}</span>
             <span className="step-label">{s.label}</span>
           </li>
         ))}
       </ol>
+      <div className="job-wait" aria-hidden="true">
+        <Mascot stage={3} mood={done ? 'fete' : 'neutre'} size={150} label={false} decorative />
+      </div>
       <div role="status" className="job-info">
         {showPages && (
           <>
@@ -201,13 +207,13 @@ function Fiches({ job }: { job: Job }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids.join(',')]);
   const coursId = docs?.find((d) => d.coursId)?.coursId;
-  if (!ids.length) return <p>🎉 Rien à lire ici: toutes les parties ont été ignorées, ton cours est gardé.</p>;
+  if (!ids.length) return <p className="job-done"><Icon name="check" size={20} /> Rien à lire ici: toutes les parties ont été ignorées, ton cours est gardé.</p>;
   if (ids.length === 1 && docs?.length !== 1) {
     return <button className="btn btn-big" onClick={() => go(`/doc/${encodeURIComponent(ids[0])}`)}>Lire la fiche</button>;
   }
   return (
     <>
-      <p>🎉 {ids.length} {plural(ids.length, 'fiche est prête', 'fiches sont prêtes')} !</p>
+      <p className="job-done"><Icon name="party" size={22} /> {ids.length} {plural(ids.length, 'fiche est prête', 'fiches sont prêtes')} !</p>
       <ul className="list">
         {(docs ?? []).map((d) => (
           <li key={d.docId} className="fiche-card">

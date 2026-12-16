@@ -1,4 +1,5 @@
 // Fonctions pures des ecrans d'exercices (E1-W): libelles, messages d'erreur en mots simples, points restants.
+import type { IconName } from './components/Icon';
 import { ApiError } from './api';
 import type { Copie, CopieEtape, Subject } from './types';
 
@@ -19,21 +20,21 @@ export const MAX_COPIE_BYTES = 3.75 * 1024 * 1024;
 /** Points encore possibles apres `vus` indices: chaque indice retire 20 % (10, 8, 6, 4). */
 export const pointsLeft = (vus: number) => Math.round(XP_EXO_MAX * (1 - 0.2 * Math.min(3, Math.max(0, vus))));
 
-export const STEP_STATUS: Record<CopieEtape['statut'], { label: string; icon: string; cls: string }> = {
-  ok: { label: 'Juste', icon: '✅', cls: 'ok' },
-  partiel: { label: 'À compléter', icon: '🟡', cls: 'partiel' },
-  faux: { label: 'Faux', icon: '❌', cls: 'faux' },
-  absent: { label: 'Pas trouvé', icon: '🔍', cls: 'absent' },
-  reporte: { label: 'Cohérent avec ton erreur d\'avant', icon: '🔁', cls: 'reporte' },
+export const STEP_STATUS: Record<CopieEtape['statut'], { label: string; icon: IconName; cls: string }> = {
+  ok: { label: 'Juste', icon: 'ok', cls: 'ok' },
+  partiel: { label: 'À compléter', icon: 'warn', cls: 'partiel' },
+  faux: { label: 'Faux', icon: 'bad', cls: 'faux' },
+  absent: { label: 'Pas trouvé', icon: 'search', cls: 'absent' },
+  reporte: { label: 'Cohérent avec ton erreur d\'avant', icon: 'refresh', cls: 'reporte' },
 };
-export const stepStatus = (s: string) => STEP_STATUS[s as CopieEtape['statut']] ?? { label: 'À revoir', icon: '🔍', cls: 'absent' };
+export const stepStatus = (s: string) => STEP_STATUS[s as CopieEtape['statut']] ?? { label: 'À revoir', icon: 'search', cls: 'absent' };
 
-export const FINALE_STATUS: Record<NonNullable<Copie['finale']>['statut'], { label: string; icon: string; cls: string }> = {
-  juste: { label: 'Juste', icon: '✅', cls: 'ok' },
-  fausse: { label: 'Faux', icon: '❌', cls: 'faux' },
-  absente: { label: 'Pas trouvé', icon: '🔍', cls: 'absent' },
+export const FINALE_STATUS: Record<NonNullable<Copie['finale']>['statut'], { label: string; icon: IconName; cls: string }> = {
+  juste: { label: 'Juste', icon: 'ok', cls: 'ok' },
+  fausse: { label: 'Faux', icon: 'bad', cls: 'faux' },
+  absente: { label: 'Pas trouvé', icon: 'search', cls: 'absent' },
 };
-export const finaleStatus = (s: string) => FINALE_STATUS[s as keyof typeof FINALE_STATUS] ?? { label: 'À revoir', icon: '🔍', cls: 'absent' };
+export const finaleStatus = (s: string) => FINALE_STATUS[s as keyof typeof FINALE_STATUS] ?? { label: 'À revoir', icon: 'search', cls: 'absent' };
 
 export const AI_NOTICE = 'Cette correction est faite par une IA, elle peut se tromper. Si tu n\'es pas d\'accord, regarde la solution ou demande à ton professeur.';
 export const ILLISIBLE_MSG = 'Je n\'arrive pas à lire, reprends en photo plus net. Ça ne compte pas dans tes essais.';
@@ -54,10 +55,10 @@ export function fmtDate(iso?: string): string {
 }
 
 /** Un exercice qui se prepare, une copie corrigee, etc.: libelle court de l'etat d'un exercice dans la liste. */
-export function etatExercice(etat: string): { label: string; icon: string } {
-  if (etat === 'generation') return { label: 'En préparation…', icon: '⏳' };
-  if (etat === 'echec') return { label: 'Pas réussi', icon: '😕' };
-  return { label: 'Prêt', icon: '✏️' };
+export function etatExercice(etat: string): { label: string; icon: IconName } {
+  if (etat === 'generation') return { label: 'En préparation…', icon: 'hourglass' };
+  if (etat === 'echec') return { label: 'Pas réussi', icon: 'warn' };
+  return { label: 'Prêt', icon: 'pencil' };
 }
 
 export type ExoCtx = 'creation' | 'indice' | 'solution' | 'copie' | 'envoi' | 'supprimer' | 'charger';

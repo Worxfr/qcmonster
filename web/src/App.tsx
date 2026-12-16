@@ -4,8 +4,8 @@ import { isActivationRoute } from './activation';
 import { AppContext } from './app-context';
 import { isSignedIn, mockRole, onSignedOut, signOut } from './auth';
 import { Icon, type IconName } from './components/Icon';
-import { Mascot } from './components/Mascot';
-import { ErrorBox, Loading } from './components/ui';
+import { Logo } from './components/Logo';
+import { Back, ErrorBox, Loading } from './components/ui';
 import { MOCK_AUTH, SHARE_ENABLED, SIGNUP_ENABLED } from './env';
 import { errMsg, useLoad } from './hooks';
 import { useRoute } from './router';
@@ -139,7 +139,7 @@ function Shell() {
     <AppContext.Provider value={{ me, progress, setProgress, refreshProgress, earnedBadges: badges, addBadges }}>
       <a className="skip" href="#contenu">Aller au contenu</a>
       <header className="top">
-        <span className="logo"><Mascot stage={3} mood="content" size={36} label={false} decorative />QCMonster</span>
+        <Logo />
         {isAdmin && <a className="link" href="#/admin">Invitations</a>}
         <button className="link" onClick={signOut}>Déconnexion</button>
       </header>
@@ -166,7 +166,7 @@ function ParentCourses({ sid }: { sid: string }) {
   const pseudo = d.data?.students.find((s) => s.student.studentId === sid)?.student.displayName;
   return (
     <>
-      <p><a className="link" href="#/">‹ Tableau de bord</a></p>
+      <Back href="#/">Tableau de bord</Back>
       <Docs studentId={sid} pseudo={pseudo} />
     </>
   );

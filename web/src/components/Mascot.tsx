@@ -11,15 +11,17 @@ const MOOD_LABEL: Record<Mood, string> = { neutre: 'calme', content: 'content', 
 interface Props { stage: number; size?: number; sleeping?: boolean; label?: boolean; mood?: Mood; decorative?: boolean }
 
 /**
- * Mascotte: un personnage illustre. 5 stades d'evolution (image par stade) et 4 expressions (neutre, content, triste, fete)
- * pour le stade de base. Une expression demandee remplace l'image du stade seulement des le stade 2 (l'œuf n'a pas de visage).
+ * Mascotte: un personnage illustre. 5 stades d'evolution (image par stade) et 4 expressions (neutre, content, triste, fete) a chaque stade
+ * (a partir du stade 2: l'œuf n'a pas de visage).
  */
 export function Mascot({ stage, size = 160, sleeping = false, label = true, mood, decorative = false }: Props) {
   const s = Math.min(5, Math.max(1, stage));
-  const src = mood && s >= 2 ? art(`mood-${mood}`) : art(`stage-${s}`);
+  // Expression: une image par stade (stage-N-<mood>), le stade 3 (jeune monstre) a les images de base (mood-<mood>); « content » (et « fete » hors stade 3) = l'image du stade, deja souriante.
+  const moodSrc = mood && mood !== 'content' && s >= 2 ? (s === 3 ? art(`mood-${mood}`) : art(`stage-${s}-${mood}`)) : undefined;
+  const src = moodSrc ?? art(`stage-${s}`);
   const alt = `Mascotte : ${stageName(s)}${mood ? `, ${MOOD_LABEL[mood]}` : ''}${sleeping ? ', endormie' : ''}`;
   return (
-    <figure className={`mascot${sleeping ? ' mascot-sleep' : ''}${mood ? ` mascot-${mood}` : ''}`} style={{ width: size }}>
+    <figure data-stage={s} className={`mascot${sleeping ? ' mascot-sleep' : ''}${mood ? ` mascot-${mood}` : ''}`} style={{ width: size }}>
       {src ? <img src={src} width={size} height={size} alt={decorative ? '' : alt} decoding="async" /> : <span role={decorative ? undefined : 'img'} aria-label={decorative ? undefined : alt} aria-hidden={decorative || undefined}><Icon name="sparkles" size={size / 2} /></span>}
       {label && <figcaption>{stageName(s)}</figcaption>}
     </figure>

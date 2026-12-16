@@ -56,7 +56,7 @@ export function DocView({ id, claimId }: { id: string; claimId?: string }) {
   }
 
   return (
-    <div className="doc">
+    <div className="docpage">
       <header className={`doc-hero th-${doc.subject ?? 'autre'}`}>
         <SubjectArt subject={doc.subject} size={88} />
         <div className="grow">

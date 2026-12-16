@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Icon } from '../components/Icon';
+import { Logo } from '../components/Logo';
+import { Mascot } from '../components/Mascot';
 import { Rich } from '../components/Math';
+import { Chip } from '../components/ui';
 import { subjectClass, subjectLabel, plural } from '../labels';
 import { REASONS, ShareError, dayLabel, isCorrect, openShare, reportShare, takeShareToken, toPlay, type PlayQuestion } from '../share';
 import type { ShareReportReason, SharedQuiz } from '../types';
@@ -36,7 +40,7 @@ export function SharePublic() {
 
   return (
     <>
-      <header className="top"><span className="logo">QCMonster</span></header>
+      <header className="top"><Logo /></header>
       <main className="page share-page" id="contenu">
         {state === 'loading' && <p role="status" className="muted">Ouverture du QCM…</p>}
         {state === 'gone' && (
@@ -88,17 +92,18 @@ function Run({ quiz, token }: { quiz: SharedQuiz; token: string }) {
   return (
     <>
       <p className="share-banner" role="note">
-        <span aria-hidden="true">👋</span> QCM partagé par un élève, <strong>non relu par un enseignant</strong>. Tu joues pour t'entraîner : aucun point, rien n'est enregistré.
+        <Icon name="info" size={20} /> <span>QCM partagé par un élève, <strong>non relu par un enseignant</strong>. Tu joues pour t'entraîner : aucun point, rien n'est enregistré.</span>
       </p>
       {i === -1 && (
         <section className="card share-hero">
+          <Mascot stage={3} mood="content" size={170} label={false} decorative />
           <h1>{quiz.title}</h1>
-          <p>
+          <p className="chips">
             {quiz.subject && <span className={subjectClass(quiz.subject)}>{subjectLabel(quiz.subject)}</span>}
-            <span className="chip">{quiz.questions.length} questions</span>
-            <span className="chip">Jusqu'au {dayLabel(quiz.expiresAt)}</span>
+            <Chip icon="help">{quiz.questions.length} questions</Chip>
+            <Chip icon="calendar">Jusqu'au {dayLabel(quiz.expiresAt)}</Chip>
           </p>
-          <button className="btn btn-big" onClick={() => setI(0)}>🎮 C'est parti !</button>
+          <button className="btn btn-big" onClick={() => setI(0)}><Icon name="play" size={22} /> C'est parti !</button>
         </section>
       )}
       {q && (
@@ -114,7 +119,7 @@ function Run({ quiz, token }: { quiz: SharedQuiz; token: string }) {
                 const mark = picked ? (k === q.answer ? 'right' : k === picked.given ? 'wrong' : '') : '';
                 return (
                   <li key={k}>
-                    <button className={`btn btn-choice ${mark}`} disabled={!!picked} onClick={() => answer(k)}><Rich text={c} /></button>
+                    <button className={`btn btn-choice ${mark} ${mark === 'right' ? 'is-right' : mark === 'wrong' ? 'is-wrong' : ''}`} disabled={!!picked} onClick={() => answer(k)}><span className="choice-key" aria-hidden="true">{mark === 'right' ? <Icon name="check" size={18} /> : mark === 'wrong' ? <Icon name="cross" size={18} /> : 'ABCDEF'[k] ?? k + 1}</span><span className="choice-text"><Rich text={c} /></span>{mark === 'right' && <span className="sr-only"> (bonne réponse)</span>}{mark === 'wrong' && <span className="sr-only"> (ta réponse, fausse)</span>}</button>
                   </li>
                 );
               })}
@@ -129,18 +134,23 @@ function Run({ quiz, token }: { quiz: SharedQuiz; token: string }) {
           )}
           {picked && (
             <div role="status" className={picked.ok ? 'feedback ok' : 'feedback ko'}>
-              <p><strong>{picked.ok ? '✓ Bravo !' : '✗ Pas tout à fait.'}</strong></p>
-              {!picked.ok && <p>La bonne réponse : <strong><Rich text={q.kind === 'qcm' ? q.choices[q.answer] : q.expected} /></strong></p>}
-              <button className="btn" onClick={next}>{i + 1 < qs.length ? 'Suivant' : 'Terminer'}</button>
+              <div className="fb-inner">
+                <div className="fb-text">
+                  <p className="fb-title"><Icon name={picked.ok ? 'check' : 'cross'} size={22} /><strong>{picked.ok ? 'Bravo !' : 'Pas tout à fait.'}</strong></p>
+                  {!picked.ok && <p>La bonne réponse : <strong><Rich text={q.kind === 'qcm' ? q.choices[q.answer] : q.expected} /></strong></p>}
+                </div>
+                <button className="btn btn-fb" onClick={next}>{i + 1 < qs.length ? 'Suivant' : 'Terminer'}</button>
+              </div>
             </div>
           )}
         </section>
       )}
       {finished && (
         <section className="card share-hero">
+          <Mascot stage={3} mood={good / qs.length >= 0.8 ? 'fete' : good / qs.length >= 0.4 ? 'content' : 'triste'} size={170} label={false} decorative />
           <h1>Bien joué !</h1>
           <p className="share-score" role="status"><strong>{good}</strong> bonne{good > 1 ? 's' : ''} {plural(good, 'réponse', 'réponses')} sur {qs.length}</p>
-          <button className="btn" onClick={restart}>↻ Rejouer</button>
+          <button className="btn btn-big" onClick={restart}><Icon name="refresh" size={20} /> Rejouer</button>
         </section>
       )}
       <Report token={token} />
@@ -165,11 +175,11 @@ function Report({ token }: { token: string }) {
   return (
     <section className="card share-report">
       {res === 'sent' ? (
-        <p role="status" className="ok">✓ Merci, le signalement est envoyé. Tu peux continuer à jouer.</p>
+        <p role="status" className="ok"><Icon name="check" size={18} /> Merci, le signalement est envoyé. Tu peux continuer à jouer.</p>
       ) : res === 'gone' ? (
         <p role="status">Ce QCM n'est plus disponible : il a peut-être déjà été retiré.</p>
       ) : !open ? (
-        <button className="link" onClick={() => setOpen(true)}>⚑ Signaler ce QCM</button>
+        <button className="link" onClick={() => setOpen(true)}><Icon name="flag" size={16} /> Signaler ce QCM</button>
       ) : (
         <form className="stack" onSubmit={send}>
           <fieldset>

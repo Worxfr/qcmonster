@@ -156,7 +156,7 @@ export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Dra
         <div className="qbar" role="progressbar" aria-label="Avancement du test" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pctDone}><div className="qbar-fill" style={{ width: `${Math.max(pctDone, 4)}%` }} /></div>
         <span className="quiz-xp"><Icon name="zap" size={16} />{xp}</span>
       </div>
-      <p className="q-count">Question {i + 1} sur {total}</p>
+      <h2 className="q-count">Question {i + 1} sur {total}</h2>
       {info && <p className="notice" role="status">{info}</p>}
       {multi && q.docTitle && <p className="muted from-doc"><Icon name="courses" size={16} /> {q.docTitle}</p>}
       <div className="q-ask">

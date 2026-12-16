@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { CLAIM_LABEL } from '../game';
+import { Icon, type IconName } from './Icon';
 import type { Claim } from '../types';
 
 export function Pill({ status }: { status: Claim['status'] }) {
@@ -7,7 +8,7 @@ export function Pill({ status }: { status: Claim['status'] }) {
   if (!l) return null;
   return (
     <span className={`pill ${l.cls}`}>
-      <span aria-hidden="true">{l.icon}</span> {l.text}
+      <Icon name={l.icon} size={14} /> {l.text}
     </span>
   );
 }
@@ -35,4 +36,27 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
       {children}
     </section>
   );
+}
+
+/** Lien « retour » en haut d'un ecran (remplace le « ‹ » en texte). */
+export function Back({ href, children }: { href: string; children: ReactNode }) {
+  return <p className="back-row"><a className="back" href={href}><Icon name="back" size={18} />{children}</a></p>;
+}
+
+/** En-tete d'ecran: pastille d'icone, titre, phrase d'aide. */
+export function PageHead({ icon, title, sub, tone }: { icon: IconName; title: string; sub?: ReactNode; tone?: 'brand' | 'sun' | 'ok' | 'rose' | 'cyan' }) {
+  return (
+    <header className={`pagehead tone-${tone ?? 'brand'}`}>
+      <span className="pagehead-ico"><Icon name={icon} size={30} /></span>
+      <div>
+        <h1>{title}</h1>
+        {sub && <p className="pagehead-sub">{sub}</p>}
+      </div>
+    </header>
+  );
+}
+
+/** Pastille d'information avec icone (le sens est dans l'icone et le mot, jamais dans la couleur seule). */
+export function Chip({ icon, children, soft }: { icon: IconName; children: ReactNode; soft?: boolean }) {
+  return <span className={`chip${soft ? ' chip-soft' : ''}`}><Icon name={icon} size={16} />{children}</span>;
 }
