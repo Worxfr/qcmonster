@@ -112,6 +112,20 @@ function ConfirmBody({ id, tr, onDone, reloadPhotos, reloading, reloadError }: {
     return () => { ro.disconnect(); window.removeEventListener('resize', set); };
   }, []);
 
+  // Hauteur reelle de la barre d'action sticky (varie avec son contenu: erreur, plan, blocage): la marge basse de la
+  // page la suit toujours, pour qu'elle ne masque jamais la derniere ligne, au defilement non plus.
+  useEffect(() => {
+    const el = rootEl.current;
+    const bar = el?.querySelector<HTMLElement>('.cf-actions');
+    if (!el || !bar) return;
+    const set = () => el.style.setProperty('--cf-actions-h', `${bar.offsetHeight}px`);
+    set();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(set);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  });
+
   useEffect(() => {
     if (first.current) {
       first.current = false;
@@ -380,22 +394,24 @@ function ConfirmBody({ id, tr, onDone, reloadPhotos, reloading, reloadError }: {
       <div className="confirm" ref={rootEl}>
         <header className="cf-head">
           {tr.context?.length ? <p className="cf-append"><Icon name="plus" size={18} /> Tu ajoutes ces pages à la <strong>fin</strong> de ton cours. Ce que tu as déjà ne change pas.</p> : null}
-          <p className="cf-summary" role="status" aria-live="polite">{summary}</p>
-          <p className="cf-words">{pl.words} {plural(pl.words, 'mot gardé', 'mots gardés')}</p>
-          {doubts > 0 && <p className="cf-doubts"><Icon name="help" size={18} /> {doubts} {plural(doubts, 'passage douteux', 'passages douteux')} à relire</p>}
-          <ul className="cf-legend" aria-label="Couleurs de la relecture">
-            <li className="lg-doubt"><Icon name="help" size={14} /> Lecture douteuse</li>
-            <li className="lg-mod"><Icon name="edit" size={14} /> Corrigé</li>
-            <li className="lg-gone"><Icon name="cross" size={14} /> Retiré</li>
-            <li className="lg-add"><Icon name="plus" size={14} /> Ajouté par toi</li>
-          </ul>
+          <p className="cf-meta">
+            <span className="cf-summary" role="status" aria-live="polite">{summary}</span>
+            <span className="cf-words">{pl.words} {plural(pl.words, 'mot gardé', 'mots gardés')}</span>
+            {doubts > 0 && <span className="cf-doubts"><Icon name="help" size={18} /> {doubts} {plural(doubts, 'passage douteux', 'passages douteux')} à relire</span>}
+          </p>
+          {proposed.current && secs.length > 1 && <p className="notice">J'ai proposé {secs.length} fiches, change-les si besoin.</p>}
           <details className="cf-helpbox">
             <summary>Comment ça marche ?</summary>
+            <ul className="cf-legend" aria-label="Couleurs de la relecture">
+              <li className="lg-doubt"><Icon name="help" size={14} /> Lecture douteuse</li>
+              <li className="lg-mod"><Icon name="edit" size={14} /> Corrigé</li>
+              <li className="lg-gone"><Icon name="cross" size={14} /> Retiré</li>
+              <li className="lg-add"><Icon name="plus" size={14} /> Ajouté par toi</li>
+            </ul>
             <p className="cf-help">J'ai lu ta page, mais je peux me tromper. Touche une phrase pour la corriger à sa place, ou pour la retirer. Les passages en jaune sont ceux dont je ne suis pas sûr. Si une phrase est juste, ne touche à rien.</p>
             <p className="cf-help">J'ai oublié une phrase ? Touche la phrase qui la précède, puis « Ajouter une phrase après celle-ci ». Ta phrase est contrôlée comme les autres.</p>
             <p className="cf-help">Ton cours parle de plusieurs sujets ? Touche « Couper ici » entre deux passages : tu auras une fiche par sujet, et ton cours complet reste gardé.</p>
           </details>
-          {proposed.current && secs.length > 1 && <p className="notice">J'ai proposé {secs.length} fiches, change-les si besoin.</p>}
         </header>
 
         {pages.length > 1 && (

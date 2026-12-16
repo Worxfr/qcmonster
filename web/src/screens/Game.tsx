@@ -58,7 +58,7 @@ export function Game() {
           })}
           {todo.map((b) => (
             <li key={b.id} className="todo">
-              <span className="badge-ico"><Icon name="lock" size={22} /></span>
+              <span className="badge-ico"><Icon name={b.icon} size={26} /><span className="badge-lock" aria-hidden="true"><Icon name="lock" size={13} /></span></span>
               <span className="badge-name">{b.label}<span className="sr-only"> : à gagner</span></span>
               <span className="muted badge-hint">{b.hint}</span>
             </li>
