@@ -162,7 +162,8 @@ export async function revCommit(ctx: Ctx, raw: unknown): Promise<{ ok: true }> {
         if (job?.commitStartedAt === undefined) throw new Error('modification annulee');
       }
     }
-    for (const f of fichesOf(job)) await promote(ctx, i, f);
+    const tag = typeof (job.origine as { reportId?: unknown } | undefined)?.reportId === 'string' ? `fix:${(job.origine as { reportId: string }).reportId}` : undefined; // #169: cause du retrait
+    for (const f of fichesOf(job)) await promote(ctx, i, f, tag);
     await writeCours(ctx, i, head);
     job = (await ctx.db.get(jobKey(i.sid, i.revisionId))) ?? job;
   }
@@ -172,7 +173,7 @@ export async function revCommit(ctx: Ctx, raw: unknown): Promise<{ ok: true }> {
 }
 
 /** Etapes 1 a 3 pour une fiche. */
-async function promote(ctx: Ctx, i: ReviseInput, f: RevFiche): Promise<void> {
+async function promote(ctx: Ctx, i: ReviseInput, f: RevFiche, tag?: string): Promise<void> {
   const work = await ctx.db.query(`DOC#${f.workDocId}`);
   for (const it of work.filter((x) => COPIED.some((p) => x.SK.startsWith(p)))) {
     const { ttl: _ttl, ...rest } = it as Item & { ttl?: number };
@@ -183,7 +184,7 @@ async function promote(ctx: Ctx, i: ReviseInput, f: RevFiche): Promise<void> {
   const retired = new Set(f.retired);
   const live = await ctx.db.query(`DOC#${f.docId}`);
   for (const q of live.filter((x) => (x.SK.startsWith('QCM#') || x.SK.startsWith('GAP#')) && retired.has(Number(x.claimId)) && x.retiree !== true)) {
-    await ctx.db.update({ PK: q.PK, SK: q.SK }, { set: { retiree: true }, cond: { exists: true } });
+    await ctx.db.update({ PK: q.PK, SK: q.SK }, { set: { retiree: true, ...(tag ? { retireePar: tag } : {}) }, cond: { exists: true } });
   }
   for (const e of live.filter((x) => x.SK.startsWith('EXO#') && x.retiree !== true && ((x.claimIds as string[] | undefined) ?? []).some((c) => retired.has(Number(c))))) {
     await ctx.db.update({ PK: e.PK, SK: e.SK }, { set: { retiree: true }, cond: { exists: true } });

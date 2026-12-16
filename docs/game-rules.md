@@ -16,6 +16,7 @@ Proprietaire de ce fichier: L1c (une demande de changement passe par une PR vers
 | Serie parfaite (10/10) | +30 | pas de gain si la fiche contient une affirmation `erreur` ou `non_verifiable` |
 | Revoir une fiche un autre jour que sa creation | 8 | 1 fois par fiche et par jour |
 | Signalement d'erreur valide (valide par le parent) | 15 | |
+| (#169) Signalement qui corrige ou retire la phrase | 15, versés **une seule fois**, quand la correction est terminée (et jamais repris par une annulation) | Un signalement sans phrase, ou dont la correction n'est pas faite, se valide comme avant. Rejeter ne change rien. |
 
 **Plafond quotidien: 250 XP.** Au-dela, on peut repondre mais rien n'est gagne.
 

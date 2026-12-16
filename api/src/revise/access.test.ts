@@ -11,11 +11,13 @@ import { scansCreate } from '../pipeline/api.js';
 import { guarded } from '../pipeline/http.js';
 import { treeDbFrom } from '../pipeline/ports.js';
 import { event } from '../pipeline/testkit.js';
+import { familyReports, reportsApply, reportsGet, reportsProposal, reportsUndo } from '../reportfix/reportfix.js';
+import { sha256 } from '../../../shared/ddb/keys.js';
 import { revCommit, revExtract, revFail, revGenerate, revPrepare } from './machine.js';
 import { reviseCancel } from './cancel.js';
 import { reviseCreate } from './create.js';
 import { reviseGet } from './get.js';
-import { bodyOf, correction, COURS, create, DOC, fakeVerify, setup } from './testkit.js';
+import { bodyOf, correction, COURS, create, DOC, fakeVerify, runMachine, setup } from './testkit.js';
 
 type K = Awaited<ReturnType<typeof setup>>;
 type Scenario = (k: K, spy: K['ctx']) => Promise<void>;
@@ -33,7 +35,26 @@ async function generated(k: K) {
   return b;
 }
 
+// #169: signalement sur l'affirmation 01 (phrase p1-s2), parent de la famille f1.
+const OLD = 'Elle se deroule dans les chloroplastes des cellules vegetales.';
+const report = (k: K, claimId = '01') => k.db.put({ ...keys.report('f1', 'R1'), docId: DOC, studentId: 's1', claimId, commentaire: 'erreur', statut: 'ouvert', createdAt: 'x' });
+const asParent = (h: Parameters<typeof guarded>[0], spy: K['ctx'], body?: unknown) => guarded(h)(spy, event({ sub: 'sub-p', groups: '[parent]', params: { id: 'R1' }, body }));
+const applyBody = { action: 'corriger', text: `${OLD.slice(0, -1)} vertes.`, previewHash: sha256(OLD) };
+const applied = async (k: K) => {
+  await report(k);
+  await asParent(reportsApply, k.ctx, applyBody);
+  await runMachine(k.ctx, ((await k.db.get(keys.report('f1', 'R1')))!.fix as { revisionId: string }).revisionId);
+};
+
 const SCENARIOS: Record<string, Scenario[]> = {
+  'family-reports': [async (k, spy) => { await report(k); await asParent(familyReports, spy); }],
+  'reports-get': [async (k, spy) => { await report(k); await asParent(reportsGet, spy); }],
+  'reports-apply': [
+    async (k, spy) => { await report(k); await asParent(reportsApply, spy, applyBody); }, // chemin heureux
+    async (k, spy) => { await k.db.put({ ...keys.claim(DOC, 5), texte: 'x', origine: { page: 1, phraseId: 'p1-s1', extrait: 'x y' }, type: 'factuelle', aRisque: false }); await report(k, '05'); await asParent(reportsApply, spy, { action: 'retirer', previewHash: sha256('La photosynthese est le processus par lequel les plantes vertes fabriquent leur matiere.') }); }, // refus M1: trace supprimee
+  ],
+  'reports-proposal': [async (k, spy) => { await report(k); await asParent(reportsProposal, spy); }],
+  'reports-undo': [async (k, spy) => { await applied(k); await asParent(reportsUndo, spy); }],
   'revise-create': [
     async (_k, spy) => void (await createWith(spy, correction)), // chemin heureux
     async (k, spy) => { await create(k.ctx, correction); await createWith(spy, correction); }, // verrou pris: 409
@@ -94,7 +115,7 @@ describe('M1 #90: droits declares = droits reels', () => {
       }
       const allowed = allowedOf(REVISE_HANDLERS[name].access);
       // Handlers existants (suppression, creation de scan): leurs droits S3 et Step Functions sont deja testes ailleurs; ici seul ce que M1 ajoute en base compte.
-      const mine = ['reviseStart', 'revise', 'coursRead', 'pipeline'].includes(REVISE_HANDLERS[name].role);
+      const mine = ['reviseStart', 'reviseRead', 'revise', 'coursRead', 'pipeline'].includes(REVISE_HANDLERS[name].role);
       const undeclared = [...log].filter((x) => !allowed.has(x) && (mine || /^(get|query|write|batch) /.test(x)));
       expect(undeclared, `acces non declares pour ${name}: ${undeclared.join(', ')}`).toEqual([]);
       // jamais de S3 ni de figures: ces roles n'en ont pas

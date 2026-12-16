@@ -4,7 +4,7 @@
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { REVISE_HANDLERS, type Partition, type ReviseAccess, type ReviseRole } from '../../shared/revise-access.js';
 
-export type NewRole = Extract<ReviseRole, 'reviseStart' | 'revise'>;
+export type NewRole = Extract<ReviseRole, 'reviseStart' | 'reviseRead' | 'revise'>;
 
 /** Union des acces des handlers d'un role. */
 export function accessOf(role: ReviseRole): Required<Pick<ReviseAccess, 'get' | 'query' | 'put' | 'update' | 'batch'>> & { sfn: boolean } {

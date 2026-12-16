@@ -184,7 +184,7 @@ for (const env of ENVS) {
         expect(stmtsOfRole.has(n), `role ${n} introuvable (le test doit le couvrir)`).toBe(true);
         expect([...shareActions(stmtsOfRole.get(n)!).keys()], n).toEqual([]);
       }
-      for (const n of [`qcm-${env}-revise-role`, `qcm-${env}-revise-start-role`]) if (stmtsOfRole.has(n)) expect([...shareActions(stmtsOfRole.get(n)!).keys()], n).toEqual([]);
+      for (const n of [`qcm-${env}-revise-role`, `qcm-${env}-revise-start-role`, `qcm-${env}-revise-read-role`]) if (stmtsOfRole.has(n)) expect([...shareActions(stmtsOfRole.get(n)!).keys()], n).toEqual([]);
     });
 
     it('les fonctions qui appellent la suppression avec l\'option sont portees par le role declare; students-update (manage) et les fonctions du pipeline ne le sont pas', () => {

@@ -91,6 +91,8 @@ export const exoGenCapEur = (): number => capOrUnlimited(EXO_GEN_COST_CAP_EUR);
 export const reviseStateMachineName = (env: Env) => `qcm-${env}-revise`;
 /** Roles: `revise-start` (routes, sans Bedrock) et `revise` (etapes de validation, sans Bedrock ni S3). */
 export const reviseStartRoleName = (env: Env) => `qcm-${env}-revise-start-role`;
+/** #169: role de LECTURE SEULE des routes `family-reports` et `reports-get` (ni ecriture, ni StartExecution). */
+export const reviseReadRoleName = (env: Env) => `qcm-${env}-revise-read-role`;
 export const reviseRoleName = (env: Env) => `qcm-${env}-revise-role`;
 
 /** Role d'evaluation: seul a lire le coffre du jeu cache (cree par la stack Data). */

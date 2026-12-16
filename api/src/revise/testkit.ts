@@ -31,7 +31,7 @@ export const reviseScript = (over: Partial<Script> = {}): Script =>
 /** Cours confirme `COURS1` (8 phrases, une section avec fiche `DOC1` de 4 affirmations verifiees, 4 QCM, 4 trous) et la fiche. `extra`: parties ignorees. */
 export async function setup(over: Partial<Script> = {}, opts: { sections?: 'one' | 'two' } = {}) {
   const k = await makeCtx(reviseScript(over));
-  const ctx: Ctx = { ...k.ctx, cfg: { reviseEnabled: true } };
+  const ctx: Ctx = { ...k.ctx, cfg: { reviseEnabled: true, reportfixEnabled: true } };
   const db = k.db;
   const lines = MINIMAL;
   const two = opts.sections === 'two';

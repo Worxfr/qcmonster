@@ -8,7 +8,7 @@ process.env.CDK_CONTEXT_JSON = JSON.stringify({ webOrigin: 'https://front.exampl
 const { buildApp } = await import('../bin/app.js');
 const { REVISE_TASK_TIMEOUT_S, reviseMachineTimeoutS } = await import('../lib/pipeline-stack.js');
 import { REVISE_HANDLERS, REVISE_INPUT_KEYS, type Partition } from '../../shared/revise-access.js';
-import { ENVS, processingRoleNames, reviseRoleName, reviseStartRoleName, stackName } from '../../shared/names.js';
+import { ENVS, processingRoleNames, reviseReadRoleName, reviseRoleName, reviseStartRoleName, stackName } from '../../shared/names.js';
 import { run, type Def, type Handlers } from './sfn-sim.js';
 
 type Stmt = { Effect: string; Action: string | string[]; Resource?: unknown; Condition?: Record<string, Record<string, unknown>> };
@@ -51,7 +51,7 @@ for (const env of ENVS) {
         if (access.sfn) expect(w.statementsOf(handler).some((s) => acts(s).includes('states:StartExecution')), `${handler}: StartExecution`).toBe(true);
       });
     }
-    for (const [name, key] of [[reviseStartRoleName(env), 'reviseStart'], [reviseRoleName(env), 'revise']] as const) {
+    for (const [name, key] of [[reviseStartRoleName(env), 'reviseStart'], [reviseReadRoleName(env), 'reviseRead'], [reviseRoleName(env), 'revise']] as const) {
       it(`${name}: rien de plus que ce que declarent ses handlers; sans Bedrock, S3, ni joker; hors processingRoleNames`, () => {
         const st = w.roleStatements(name).filter((s) => s.Effect === 'Allow');
         for (const s of st) for (const a of acts(s)) expect(a, 'action avec joker').not.toMatch(/\*/);
@@ -73,6 +73,12 @@ for (const env of ENVS) {
       for (const s of writes(reviseStartRoleName(env))) expect(JSON.stringify(s.Condition)).not.toContain('DOC#');
       expect(JSON.stringify(w.roleStatements(reviseRoleName(env)))).not.toContain('COST#');
       for (const n of [reviseStartRoleName(env), reviseRoleName(env)]) expect(w.roleStatements(n).flatMap(acts)).not.toContain('dynamodb:DeleteItem');
+    });
+    it('#169: le role de lecture (family-reports, reports-get) n\'ecrit rien et ne demarre aucune machine', () => {
+      const st = w.roleStatements(reviseReadRoleName(env));
+      const actions = st.flatMap(acts);
+      expect(actions.filter((a) => /^dynamodb:(Put|Update|Delete|BatchWrite)/.test(a) || a.startsWith('states:'))).toEqual([]);
+      expect(actions).toEqual(expect.arrayContaining(['dynamodb:GetItem', 'dynamodb:Query']));
     });
     it('revise-start: StartExecution sur la SEULE machine revise; revise-get ne lit pas JOB# (copie de travail)', () => {
       const sf = w.roleStatements(reviseStartRoleName(env)).filter((s) => acts(s).includes('states:StartExecution'));

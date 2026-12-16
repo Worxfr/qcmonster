@@ -46,7 +46,15 @@ export async function reviseCreate(ctx: Ctx, event: APIGatewayProxyEventV2): Res
   const parsed = ReviseRequestSchema.safeParse(bodyOf(event));
   if (!parsed.success) return fail('requete_invalide', 'Demande invalide');
   const req: Changes = { corrections: (parsed.data.corrections ?? []).map((c) => ({ id: c.id, text: c.text })), removed: parsed.data.removed ?? [], added: (parsed.data.added ?? []).map((a) => ({ key: a.key, afterId: a.afterId, text: a.text, ...(a.newBlock ? { newBlock: true } : {}) })) };
+  return startRevision(ctx, { sid, fid: caller.familyId }, coursId, req);
+}
 
+/**
+ * Coeur de la creation, partage par la route de l'eleve et par l'application d'un signalement (#169, `reports-apply`, parent): controles, plafonds, job, verrou et lancement de la machine.
+ * `from`: le signalement qui a demande la modification (trace sur le job). Le plafond mensuel et les compteurs sont CEUX de l'eleve (design 7.6).
+ */
+export async function startRevision(ctx: Ctx, who: { sid: string; fid: string }, coursId: string, req: Changes, from?: { reportId: string; parentSub: string }): Res {
+  const { sid } = who;
   // 404 uniforme: cours inconnu ou d'un autre eleve (la cle porte l'identifiant du jeton).
   let head = (await ctx.db.get(keys.cours(sid, coursId))) ?? fail('introuvable', 'Introuvable');
   if (!(await lockFree(ctx, sid, head))) fail('etat_invalide', head.appendJobId === DELETING ? MSG_REVISION.deleting : MSG_REVISION.other);
@@ -89,7 +97,7 @@ export async function reviseCreate(ctx: Ctx, event: APIGatewayProxyEventV2): Res
   // Plafonds, lus d'abord pour un message precis; la TRANSACTION de creation les impose (aucune course ne les depasse).
   const day = dayParis(ctx.now());
   const month = monthParis(ctx.now());
-  const fid = caller.familyId;
+  const fid = who.fid;
   const reserve = fiches.length ? REVISION_RESERVE_MICROS : 0;
   const [dayItem, monthItem, famItem] = await Promise.all([ctx.db.get(keys.revDay(sid, day)), ctx.db.get(keys.revMonth(sid, month)), ctx.db.get(keys.revFamily(fid, month))]);
   const cKey = `c_${coursId}`;
@@ -117,6 +125,7 @@ export async function reviseCreate(ctx: Ctx, event: APIGatewayProxyEventV2): Res
     createdAt,
     ttl: ttlIn(ctx, REVISION_TTL_S),
     changes: { corrections: req.corrections.length, removed: req.removed.length, added: req.added.length },
+    ...(from ? { origine: from } : {}),
     ...(fiches.length ? { fiches, docIds: fiches.map((f) => f.workDocId) } : { committedAt: createdAt, restoredAt: createdAt, settledAt: createdAt, finishedAt: createdAt }),
   };
   const dayOp: TxOp = {

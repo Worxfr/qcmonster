@@ -17,7 +17,7 @@ export interface Ctx {
   figures: FigureStore;
   crop: CropPort;
   /** Interrupteurs d'exploitation (R1, 3.4 et 3.5): `FIGURES_ENABLED` (defaut vrai), `FIGURE_BOX_MODEL` (defaut haiku). */
-  cfg?: { figuresEnabled?: boolean; figureBoxModel?: 'haiku' | 'sonnet'; /** M1 #90: interrupteur de la route de creation d'une modification (variable REVISE_ENABLED, ferme par defaut). */ reviseEnabled?: boolean };
+  cfg?: { figuresEnabled?: boolean; figureBoxModel?: 'haiku' | 'sonnet'; /** M1 #90: interrupteur de la route de creation d'une modification (variable REVISE_ENABLED, ferme par defaut). */ reviseEnabled?: boolean; /** #169: interrupteur du signalement qui corrige ou retire une phrase (REPORTFIX_ENABLED, ferme par defaut). */ reportfixEnabled?: boolean };
   /** ARN des profils d'application (SSM /qcm/<env>/models/*, injectes par CDK). */
   models: { haiku: string; sonnet: string };
   port: ModelPort;

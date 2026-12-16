@@ -36,6 +36,8 @@ const EXPECTED = [
   // contract-v1.9 (E1)
   'GET /docs/{docId}/exercices', 'POST /docs/{docId}/exercices', 'GET /exercices/{exoId}', 'POST /exercices/{exoId}/indice', 'POST /exercices/{exoId}/solution',
   'POST /exercices/{exoId}/copies', 'POST /copies/{copieId}/submit', 'GET /copies/{copieId}', 'DELETE /copies/{copieId}', 'POST /cours/{coursId}/revisions', 'GET /cours/{coursId}/revisions/{revisionId}', 'POST /cours/{coursId}/revisions/{revisionId}/cancel',
+  // contract-v1.14 (#169)
+  'GET /family/reports', 'GET /reports/{id}', 'POST /reports/{id}/proposal', 'POST /reports/{id}/apply', 'POST /reports/{id}/undo',
   // contract-v1.12 (S1 #34)
   'GET /docs/{docId}/shareable', 'POST /me/shares', 'GET /me/shares', 'DELETE /me/shares/{shareId}', 'GET /students/{sid}/shares', 'DELETE /students/{sid}/shares',
   'DELETE /students/{sid}/shares/{shareId}', 'POST /shares/open', 'POST /shares/report', 'POST /me/bug-reports', 'GET /admin/bug-reports',
@@ -99,7 +101,7 @@ describe('contrat OpenAPI', () => {
     expect(spec.components.schemas.ScanCreateRequest.properties.contentType.description).toMatch(/application\/pdf est refuse/);
   });
   it('contrat 1.3 additif: un client 1.2 reste valide, les nouveautes sont presentes', () => {
-    expect(spec.info.version).toBe('1.12.2');
+    expect(spec.info.version).toBe('1.14.0');
     // Requetes 1.2 inchangees
     expect(zodSchemas.ScanCreateRequestSchema.safeParse({ pages: 1, contentType: 'image/jpeg' }).success).toBe(true);
     expect(zodSchemas.ConfirmRequestSchema.safeParse({ corrections: [] }).success).toBe(true);
