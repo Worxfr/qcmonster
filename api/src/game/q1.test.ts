@@ -134,7 +134,7 @@ describe('Q1 P10: answers-post n\'accepte que le tirage du test ouvert', () => {
     }
     t.clk.advance(2500);
     await answer(t, ctx, second[0], right(second[0]));
-    await rejects(answer(t, ctx, second[1], right(second[1])), 429, 'etat_invalide'); // < 1 s: 429, pas 409
+    await rejects(answer(t, ctx, second[1], right(second[1])), 429, 'trop_rapide'); // < 1 s: 429, pas 409
   });
 
   it('plus de 3 h sans reponse: 409', async () => {

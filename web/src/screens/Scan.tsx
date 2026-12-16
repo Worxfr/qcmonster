@@ -10,6 +10,7 @@ import { plural, subjectLabel } from '../labels';
 import { go } from '../router';
 import { MyScans } from './MyScans';
 import { shrinkPhoto } from '../resize';
+import { FriendlyError } from '../errors';
 
 export const MAX_PAGES = 10;
 /** Un cours tient 30 pages et 20 sections au plus (contrat 1.6). */
@@ -124,12 +125,12 @@ function ScanForm({ coursId, cours }: { coursId?: string; cours?: { pages: numbe
       if (uploads.length < pages.length) {
         await api.cancel(jobId).catch(() => undefined);
         void refreshProgress();
-        throw new Error('Le serveur ne prend encore qu\'une page à la fois. Garde une seule photo.');
+        throw new FriendlyError('Le serveur ne prend encore qu\'une page à la fois. Garde une seule photo.');
       }
       await uploadAll(uploads, pages.map((p) => p.file), setSent).catch(async () => {
         await api.cancel(jobId!).catch(() => undefined);
         void refreshProgress();
-        throw new Error("L'envoi a échoué, tes pages sont rendues. Réessaie.");
+        throw new FriendlyError("L'envoi a échoué, tes pages sont rendues. Réessaie.");
       });
       void refreshProgress();
       go(`/job/${encodeURIComponent(jobId)}`);

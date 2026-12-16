@@ -1,18 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError } from './api';
+import { errMessage, type DescribeOptions } from './errors';
 
 export interface Loaded<T> { data: T | null; error: string | null; loading: boolean; reload: () => void }
 
-export const NETWORK_MSG = 'Pas de connexion pour le moment. Vérifie ton réseau (Wi-Fi ou données mobiles) puis réessaie.';
-
-/** Messages bruts des navigateurs quand une requete n'atteint pas le serveur (reseau, DNS, TLS, coupure). */
-const NETWORK_RAW = /^(failed to fetch|load failed|networkerror when attempting to fetch resource\.?|network request failed|the internet connection appears to be offline\.?)$/i;
-
-export const errMsg = (e: unknown) => {
-  if (e instanceof ApiError) return e.message;
-  if (e instanceof Error) return NETWORK_RAW.test(e.message.trim()) ? NETWORK_MSG : e.message;
-  return 'Une erreur est survenue';
-};
+/** Texte pour l'eleve (catalogue `errors.ts`): jamais le texte brut d'une exception. */
+export const errMsg = (e: unknown, opts?: DescribeOptions) => errMessage(e, opts);
 
 export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]): Loaded<T> {
   const [state, setState] = useState<{ data: T | null; error: string | null; loading: boolean }>({ data: null, error: null, loading: true });

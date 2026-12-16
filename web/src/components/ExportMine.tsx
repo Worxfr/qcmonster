@@ -1,3 +1,5 @@
+import { describeError } from '../errors';
+import { errMsg } from '../hooks';
 import { Icon } from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../api';
@@ -38,7 +40,7 @@ export function ExportMine({ pollMs = POLL_MS }: { pollMs?: number }) {
       setPhase('idle');
       setError(
         e instanceof ApiError && e.status === 429 ? 'Tu as déjà demandé 3 archives cette heure. Réessaie plus tard.'
-        : e instanceof ApiError ? e.message
+        : e instanceof ApiError || describeError(e).code === 'QCM-NET-01' ? errMsg(e)
         : "L'archive n'a pas pu être préparée. Réessaie dans un moment.",
       );
     }

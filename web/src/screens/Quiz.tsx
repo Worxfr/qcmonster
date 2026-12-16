@@ -28,7 +28,7 @@ export function Quiz({ docId, size }: { docId: string; size?: number }) {
     return { d, why: doc ? emptyBankReason(doc.claims) : undefined };
   }, [docId, size]);
   if (s.loading) return <Loading />;
-  if (!s.data) return <ErrorBox message={s.error} />;
+  if (!s.data) return <ErrorBox message={s.error} full onRetry={s.reload} />;
   return <QuizRun initial={s.data.d} notice={s.data.why} reopen={() => api.session(docId, size)} multi={false} back={{ label: 'Retour à la fiche', path: `/doc/${encodeURIComponent(docId)}` }} />;
 }
 

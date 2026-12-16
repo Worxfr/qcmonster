@@ -1,4 +1,5 @@
 // Aides d'affichage de l'historique des tests (H1-W). Dates en heure de Paris, comme l'annee scolaire du serveur.
+import { errMessage } from './errors';
 import type { IconName } from './components/Icon';
 import { ApiError } from './api';
 import { exoLineLabel } from './exo';
@@ -51,7 +52,7 @@ export function archiveError(e: unknown): string {
       ? "Tu as déjà demandé 3 archives cette heure-ci. Réessaie dans une heure : le lien de la dernière archive reste valable 10 minutes après sa création."
       : 'Trop de demandes en même temps. Patiente quelques secondes et réessaie.';
   }
-  return e instanceof Error ? e.message : 'Une erreur est survenue';
+  return errMessage(e); // catalogue: jamais le texte brut d'une exception (Failed to fetch, Load failed...)
 }
 
 /** « Question 3 » pour un QCM ou un trou; « Étape 1 » ... « Résultat final » pour une ligne d exercice (kind exo, sans texte). */

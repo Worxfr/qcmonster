@@ -117,3 +117,9 @@
   .btn-choice { padding: .6rem .7rem; gap: .6rem; }
   .stat-tiles li { overflow-wrap: anywhere; }
 }
+
+/* Erreurs: code discret sous le bandeau et actions d un ecran d erreur (jamais d ecran sans issue). */
+.err-code { margin: .25rem .2rem 0; font-size: .75rem; color: var(--muted); letter-spacing: .02em; user-select: all; }
+.err-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.err-actions .btn { text-align: center; text-decoration: none; }
+.error:has(+ .err-code) { margin-bottom: 0; }

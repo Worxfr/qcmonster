@@ -15,7 +15,7 @@ const weekNo = (w: string) => w.split('-W')[1] ?? w;
 export function Suivi({ sid }: { sid: string }) {
   const d = useLoad(() => api.studentProgress(sid), [sid]);
   if (d.loading) return <Loading />;
-  if (!d.data) return (<>{back}<ErrorBox message={d.error} /></>);
+  if (!d.data) return (<>{back}<ErrorBox message={d.error} full onRetry={d.reload} /></>);
   const { student: s, progress: p, docs, scans, weeks, subjects } = d.data;
   const maxTests = Math.max(1, ...weeks.map((w) => w.tests));
   return (
@@ -104,7 +104,7 @@ export function SuiviTest({ sid, testId }: { sid: string; testId: string }) {
   const d = useLoad(() => api.studentTest(sid, testId), [sid, testId]);
   const to = `#/suivi/${encodeURIComponent(sid)}`;
   if (d.loading) return <Loading />;
-  if (!d.data) return (<><Back href={to}>Suivi</Back><ErrorBox message={d.error} /></>);
+  if (!d.data) return (<><Back href={to}>Suivi</Back><ErrorBox message={d.error} full onRetry={d.reload} /></>);
   const t = d.data;
   return (
     <>
