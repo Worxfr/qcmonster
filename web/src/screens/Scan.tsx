@@ -156,10 +156,19 @@ function ScanForm({ coursId, cours }: { coursId?: string; cours?: { pages: numbe
           {pages.length > 0 ? `${pages.length} ${plural(pages.length, 'page', 'pages')}, il` : 'Il'} te reste {left} {plural(left, 'page', 'pages')} ce mois-ci
         </p>
       )}
-      {!full && <label className="btn btn-big file-btn">
-        {pages.length ? <><Icon name="plus" size={22} /> Ajouter une page</> : <><Icon name="scan" size={24} /> Prendre ou choisir des photos</>}
-        <input type="file" multiple accept="image/jpeg,image/png" onChange={pick} disabled={busy || pages.length >= maxPages} aria-label={pages.length ? 'Ajouter une page' : 'Prendre ou choisir des photos'} />
-      </label>}
+      {!full && (
+        <div className="scan-btns">
+          {/* Deux champs: avec capture, Android ouvre l'appareil photo; sans, il n'ouvre que le sélecteur de photos (Android 14+). */}
+          <label className="btn btn-big file-btn scan-camera">
+            {pages.length ? <><Icon name="scan" size={22} /> Photo de la page suivante</> : <><Icon name="scan" size={24} /> Prendre une photo</>}
+            <input type="file" accept="image/jpeg,image/png" capture="environment" onChange={pick} disabled={busy || pages.length >= maxPages} aria-label="Prendre une photo avec l'appareil" />
+          </label>
+          <label className="btn btn-ghost file-btn scan-gallery">
+            <Icon name="image" size={20} /> Choisir dans la galerie
+            <input type="file" multiple accept="image/jpeg,image/png" onChange={pick} disabled={busy || pages.length >= maxPages} aria-label="Choisir des photos dans la galerie" />
+          </label>
+        </div>
+      )}
       {messages.map((m) => <p key={m} role="alert" className="error">{m}</p>)}
 
       {pages.length > 0 && (

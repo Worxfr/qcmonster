@@ -68,7 +68,7 @@ describe('envoi de plusieurs photos', () => {
     routes['POST /scans'] = created;
     routes['POST https://s3.example/*'] = () => new Response(null, { status: 204 });
     await open('#/scan');
-    const input = await screen.findByLabelText('Prendre ou choisir des photos');
+    const input = await screen.findByLabelText('Choisir des photos dans la galerie');
     await userEvent.upload(input, [img(1), img(2, 'image/png'), img(3)]);
     expect(screen.getAllByRole('img')).toHaveLength(3);
     await userEvent.click(screen.getAllByRole('button', { name: /Descendre/ })[0]); // la page 1 passe en 2
@@ -84,7 +84,7 @@ describe('envoi de plusieurs photos', () => {
     routes['POST https://s3.example/*'] = (c) => (c.url.endsWith('/1') ? new Response(null, { status: 500 }) : new Response(null, { status: 204 }));
     routes['POST /jobs/J1/cancel'] = () => json({ jobId: 'J1', state: 'rejete', pages: 3, createdAt: T0 });
     await open('#/scan');
-    await userEvent.upload(await screen.findByLabelText('Prendre ou choisir des photos'), [img(1), img(2), img(3)]);
+    await userEvent.upload(await screen.findByLabelText('Choisir des photos dans la galerie'), [img(1), img(2), img(3)]);
     await userEvent.click(screen.getByRole('button', { name: /Envoyer 3 pages/ }));
     expect(await screen.findByText("L'envoi a échoué, tes pages sont rendues. Réessaie.")).toBeInTheDocument();
     expect(calls.some((c) => c.url.endsWith('/jobs/J1/cancel'))).toBe(true);
@@ -94,7 +94,7 @@ describe('envoi de plusieurs photos', () => {
   it('la 11e photo est refusée; un fichier de plus de 5 Mo et un GIF aussi', async () => {
     await open('#/scan');
     const user = userEvent.setup({ applyAccept: false });
-    const input = await screen.findByLabelText('Prendre ou choisir des photos');
+    const input = await screen.findByLabelText('Choisir des photos dans la galerie');
     const big = new File(['x'], 'gros.jpg', { type: 'image/jpeg' });
     Object.defineProperty(big, 'size', { value: 6 * 1024 * 1024 });
     await user.upload(input, [...Array.from({ length: 11 }, (_, i) => img(i)), big, new File(['x'], 'a.gif', { type: 'image/gif' })]);
@@ -107,7 +107,7 @@ describe('envoi de plusieurs photos', () => {
   it('plus de pages choisies que de pages restantes: envoi désactivé', async () => {
     routes['GET /me/progress'] = () => json({ xp: 0, level: 0, streakDays: 0, freezes: 0, stage: 1, pagesRemaining: 2, pagesLimit: 30, resetDate: '2026-12-01' });
     await open('#/scan');
-    await userEvent.upload(await screen.findByLabelText('Prendre ou choisir des photos'), [img(1), img(2), img(3)]);
+    await userEvent.upload(await screen.findByLabelText('Choisir des photos dans la galerie'), [img(1), img(2), img(3)]);
     expect(await screen.findByRole('button', { name: /Envoyer 3 pages/ })).toBeDisabled();
     expect(screen.getByText(/il ne t'en reste que 2/)).toBeInTheDocument();
   });

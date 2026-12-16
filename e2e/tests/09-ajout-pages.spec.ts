@@ -71,7 +71,7 @@ for (const [label, viewport] of [['PC', { width: 1280, height: 900 }], ['mobile'
       await shot(page, `2-envoi-vide-${tag}`);
 
       const create = page.waitForRequest((r) => r.url().endsWith('/scans') && r.method() === 'POST');
-      await page.getByLabel('Prendre ou choisir des photos').setInputFiles({ name: 'p1.jpg', mimeType: 'image/jpeg', buffer: JPEG });
+      await page.getByLabel('Choisir des photos dans la galerie').setInputFiles({ name: 'p1.jpg', mimeType: 'image/jpeg', buffer: JPEG });
       await expect(page.getByRole('button', { name: /Ajouter 1 page au cours/ })).toBeVisible();
       await shot(page, `3-envoi-pret-${tag}`);
       await page.getByRole('button', { name: /Ajouter 1 page au cours/ }).click();
@@ -101,7 +101,7 @@ for (const [label, viewport] of [['PC', { width: 1280, height: 900 }], ['mobile'
       await login(page, 'eleve');
       await routes(page, { post: () => ok({ code: 'etat_invalide', message: 'Un autre ajout est en cours pour ce cours' }, 409) });
       await page.goto('/#/scan/ajout/C1');
-      await page.getByLabel('Prendre ou choisir des photos').setInputFiles({ name: 'p1.jpg', mimeType: 'image/jpeg', buffer: JPEG });
+      await page.getByLabel('Choisir des photos dans la galerie').setInputFiles({ name: 'p1.jpg', mimeType: 'image/jpeg', buffer: JPEG });
       await page.getByRole('button', { name: /Ajouter 1 page au cours/ }).click();
       await expect(page.getByText('Un autre ajout est en cours pour ce cours')).toBeVisible();
       await shot(page, `6-ajout-ouvert-${tag}`);
