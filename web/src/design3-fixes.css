@@ -49,15 +49,48 @@
   .confirm .cf-summary { font-size: 1.3rem; }
 }
 
-/* Carte eleve (parent): la mascotte est a cote du nom, en haut; disposition stable, centree dans sa colonne (pas de vide autour de l'oeuf, plus etroit que les stades suivants). */
-.student .hero-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: .3rem 1rem; align-items: center; }
-.student .hero-row > .mascot { grid-row: 1; width: 96px !important; margin: 0; justify-self: center; }
-.student .hero-row > .grow { min-width: 0; }
+/* Carte eleve (parent): mascotte + nom sur une ligne en haut (petite mascotte, pas de colonne etroite et de vide a
+   cote d'elle), puis identifiant/niveau/pages/boutons en PLEINE LARGEUR en dessous. ".grow" devient "contents" pour
+   que ses enfants (h3, puis le reste) rejoignent la grille du parent, sans toucher au JSX de Parent.tsx. */
+.student .hero-row { display: grid; grid-template-columns: 64px 1fr; column-gap: .9rem; row-gap: .3rem; align-items: center; }
+.student .hero-row > .mascot { grid-column: 1; grid-row: 1; width: 64px !important; margin: 0; }
+.student .hero-row > .grow { display: contents; }
+.student .hero-row > .grow > h3 { grid-column: 2; grid-row: 1; margin: 0; }
+.student .hero-row > .grow > :not(h3) { grid-column: 1 / -1; }
 .student h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+@media (min-width: 640px) {
+  /* Assez de largeur: on revient a une mascotte plus grande a cote de tout le bloc de texte, comme avant. */
+  .student .hero-row { grid-template-columns: 96px minmax(0, 1fr); align-items: start; }
+  .student .hero-row > .mascot { width: 96px !important; justify-self: center; align-self: center; }
+  .student .hero-row > .grow { display: block; }
+  .student .hero-row > .grow > h3 { margin: 0 0 .2rem; }
+}
 
 /* Les confettis restent en position absolue (la regle ci-dessus ne vise que les blocs de contenu). */
 .result > .result-actions { position: relative; z-index: 1; }
 .result > .confetti { position: absolute; }
+
+/* Badges verrouilles: chaque icone garde sa COULEUR PROPRE (attenuee), au lieu d'un fond et d'une icone gris identiques
+   pour tous. Les 5 badges de matiere reprennent la couleur de leur matiere (deja definie pour les pastilles .sart-*),
+   les 6 autres ont une teinte assortie a leur icone. Le cadenas (ajoute dans Game.tsx) reste gris, lui. */
+.todo .badge-ico { box-shadow: none; opacity: .7; }
+.todo[data-badge='premier_scan'] .badge-ico { background: #dbe6ff; color: #1d4ed8; }
+.todo[data-badge='serie_7'] .badge-ico { background: #ffe4cb; color: #c2410c; }
+.todo[data-badge='serie_30'] .badge-ico { background: #ede9fe; color: #6d28d9; }
+.todo[data-badge='cent_bonnes_reponses'] .badge-ico { background: #fef3c7; color: #b45309; }
+.todo[data-badge='serie_parfaite_x5'] .badge-ico { background: #fef9c3; color: #a16207; }
+.todo[data-badge='chasseur_d_erreurs'] .badge-ico { background: #dcfce7; color: #15803d; }
+.todo[data-badge='explorateur'] .badge-ico { background: #cffafe; color: #0e7490; }
+.todo[data-badge='maitre_maths'] .badge-ico { --sc: #1d4ed8; --sc-soft: #dbe6ff; background: var(--sc-soft); color: var(--sc); }
+.todo[data-badge='maitre_physique'] .badge-ico { --sc: #0e7490; --sc-soft: #cdf3fb; background: var(--sc-soft); color: var(--sc); }
+.todo[data-badge='maitre_svt'] .badge-ico { --sc: #15803d; --sc-soft: #d3f5dd; background: var(--sc-soft); color: var(--sc); }
+.todo[data-badge='maitre_histoire_geo'] .badge-ico { --sc: #c2410c; --sc-soft: #ffe1cb; background: var(--sc-soft); color: var(--sc); }
+.todo[data-badge='maitre_francais'] .badge-ico { --sc: #be185d; --sc-soft: #ffdcec; background: var(--sc-soft); color: var(--sc); }
+.badge-lock { position: absolute; right: -.2rem; bottom: -.2rem; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: #4b5563; color: #fff; opacity: 1; box-shadow: 0 0 0 2px #fff; }
+.badge-ico { position: relative; }
+
+/* Stades du monstre a venir: couleurs gardees mais plus pales (desaturees), au lieu du gris complet (grayscale). */
+.stages li.locked .stage-pic { filter: saturate(.35) brightness(1.05); opacity: .85; }
 
 /* Relecture: resume, mots gardes et doutes regroupes sur une seule ligne compacte (au lieu de 3 blocs empiles),
    la legende des couleurs deplacee dans « Comment ca marche ? » (elle ne sert qu'une fois le principe compris). */
