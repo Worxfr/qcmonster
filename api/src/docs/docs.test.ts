@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { guarded } from '../pipeline/http.js';
 import { body, ev, putDoc, world } from '../scans/kit.js';
 import { docsDelete, docsPatch, docsRead } from './docs.js';
+import { claimHash } from '../validate/hash.js';
 
 const patch = async (t: Awaited<ReturnType<typeof world>>, who: Parameters<typeof ev>[0], docId: string, b: unknown) => guarded(docsPatch)(t.ctx, ev(who, 'PATCH /docs/{docId}', { params: { docId }, body: b }));
 
@@ -97,11 +98,13 @@ describe('V1: le parent ne voit qu\'un nombre de phrases validees', () => {
     const t = await world();
     await putDoc(t, 's1', 'D1', { nbValidees: 2, GSI1PK: 'FAMILY#f1', GSI1SK: 'DOC#2026-11-30' });
     await t.db.put({ PK: 'DOC#D1', SK: 'CLAIM#01', texte: 'Une phrase du cours.', origine: { page: 1, phraseId: 'p1-s1', extrait: 'x' }, type: 'factuelle', aRisque: false });
-    await t.db.put({ PK: 'STUDENT#s1', SK: 'VALID#D1:01', docId: 'D1', nn: 1, le: '2026-12-16T10:00:00Z', texteHash: 'faux' });
+    await t.db.put({ PK: 'STUDENT#s1', SK: 'VALID#D1:01', docId: 'D1', nn: 1, le: '2026-12-16T10:00:00Z', texteHash: claimHash('Une phrase du cours.') });
     const list = body(await guarded(docsRead)(t.ctx, ev('p1', 'GET /docs'))).items;
     expect(list.find((d: { docId: string }) => d.docId === 'D1')).toMatchObject({ validatedCount: 2 });
     const one = body(await guarded(docsRead)(t.ctx, ev('p1', 'GET /docs/{docId}', { params: { docId: 'D1' } })));
     expect(JSON.stringify(one)).not.toMatch(/"validation"|texteHash|VALID#/);
+    const mine = body(await guarded(docsRead)(t.ctx, ev('s1', 'GET /docs/{docId}', { params: { docId: 'D1' } })));
+    expect(mine.claims[0].validation).toEqual({ at: '2026-12-16T10:00:00Z' }); // l'eleve voit sa trace
   });
 });
 

@@ -48,3 +48,6 @@ Genere par `web/src/errors-doc.test.ts`. Le code est stable; le message peut etr
 | QCM-SRV-01 | erreur_interne | Un problème est arrivé chez nous, ce n'est pas ta faute. Réessaie dans un instant. | retry, home, report |
 | QCM-SRV-01 | indisponible | Un problème est arrivé chez nous, ce n'est pas ta faute. Réessaie dans un instant. | retry, home, report |
 | QCM-SRV-02 | HTTP 502/503/504 | QCMonster est très occupé. Attends un peu et réessaie. | retry, report |
+| QCM-VAL-01 | rien_a_valider | Il n'y a rien à valider ici pour le moment. | reload |
+| QCM-VAL-02 | affirmation_contredite | Des sources disent le contraire de cette phrase : tu ne peux pas la valider. Relis ton cours ou demande à ton professeur. | home |
+| QCM-VAL-03 | plafond_validation | Tu as déjà demandé assez de questions aujourd'hui pour tes phrases validées. Reviens demain. | home |

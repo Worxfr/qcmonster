@@ -150,6 +150,6 @@ describe('élève, drapeau ouvert', () => {
     await app('#/doc/D1');
     expect(await screen.findByText(/n'ont pas pu être créées/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Créer les questions/ }));
-    expect(await screen.findByText(/reviens demain/)).toBeInTheDocument();
+    expect(await screen.findByText(/Reviens demain/)).toBeInTheDocument();
   });
 });
