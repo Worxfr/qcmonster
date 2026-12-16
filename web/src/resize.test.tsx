@@ -11,7 +11,8 @@ describe('shrinkPhoto', () => {
     const close = stubBrowser(4000, 3000);
     const out = await shrinkPhoto(big(6, 'IMG_1.jpg'), MAX_BYTES);
     expect(drawn).toEqual({ w: MAX_SIDE, h: 1500 });
-    expect(quality).toBe(JPEG_QUALITY);
+    expect(quality).toBe(0.85); // valeur écrite en dur: changer la qualité doit être un choix explicite
+    expect(JPEG_QUALITY).toBe(0.85);
     expect(out.type).toBe('image/jpeg');
     expect(out.name).toBe('IMG_1.jpg');
     expect(out.size).toBeLessThan(MAX_BYTES);

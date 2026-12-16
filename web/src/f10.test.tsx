@@ -180,4 +180,37 @@ describe('ajout de pages (F10)', () => {
     expect(await screen.findByText(/« enorme.jpg » est trop lourde/)).toBeInTheDocument();
     setOutSize(800 * 1024);
   });
+
+  it("pendant la réduction: message annoncé, champs désactivés; tout revient ensuite", async () => {
+    stubBrowser(4000, 3000);
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const real = vi.mocked(createImageBitmap).getMockImplementation()!;
+    vi.stubGlobal('createImageBitmap', vi.fn(async (...a: unknown[]) => { await gate; return (real as (...x: unknown[]) => unknown)(...a); }));
+    await open('#/scan');
+    const cam = await screen.findByLabelText("Prendre une photo avec l'appareil");
+    const gal = screen.getByLabelText('Choisir des photos dans la galerie');
+    const up = userEvent.upload(cam, big(6, 'gros.jpg'));
+    const msg = await screen.findByText('Préparation des photos…');
+    expect(msg.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(cam).toBeDisabled();
+    expect(gal).toBeDisabled();
+    release();
+    await up;
+    expect(await screen.findByRole('button', { name: 'Envoyer 1 page' })).toBeEnabled();
+    expect(screen.queryByText('Préparation des photos…')).toBeNull();
+    expect(cam).toBeEnabled();
+    expect(gal).toBeEnabled();
+  });
+
+  it("si la réduction échoue, le message disparaît et les champs sont rétablis", async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => { throw new Error('non'); }));
+    await open('#/scan');
+    const cam = await screen.findByLabelText("Prendre une photo avec l'appareil");
+    await userEvent.upload(cam, big(6, 'gros.jpg'));
+    expect(await screen.findByText(/trop lourde/)).toBeInTheDocument();
+    expect(screen.queryByText('Préparation des photos…')).toBeNull();
+    expect(cam).toBeEnabled();
+    expect(screen.getByLabelText('Choisir des photos dans la galerie')).toBeEnabled();
+  });
 });
