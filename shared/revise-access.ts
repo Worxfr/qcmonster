@@ -21,7 +21,7 @@ export interface ReviseAccess {
 const A = (a: Partial<ReviseAccess>): ReviseAccess => ({ get: [], query: [], put: [], update: [], batch: [], ...a });
 
 /** Roles qui portent ces handlers: les deux premiers sont NOUVEAUX (sans Bedrock ni S3), les autres existent deja. */
-export type ReviseRole = 'reviseStart' | 'revise' | 'pipeline' | 'coursRead' | 'cours' | 'delete' | 'write' | 'admin';
+export type ReviseRole = 'reviseStart' | 'reviseRead' | 'revise' | 'pipeline' | 'coursRead' | 'cours' | 'delete' | 'write' | 'admin';
 
 export const REVISE_HANDLERS: Record<string, { role: ReviseRole; access: ReviseAccess }> = {
   // Creation: callerOf (FAMILY# Query), cours + textes + blocs + fiches (STUDENT#, DOC#), compteurs REVJ#/REVM# (STUDENT#) et REVQ# (FAMILY#), COST# (garde, lecture).
@@ -33,8 +33,8 @@ export const REVISE_HANDLERS: Record<string, { role: ReviseRole; access: ReviseA
   // Lecture de l'etat: un element STUDENT#<sid>/JOB#<revisionId>. Jamais la copie de travail (JOB#): ce role n'a pas JOB#.
   'revise-get': { role: 'coursRead', access: A({ get: ['STUDENT#'], query: ['FAMILY#'] }) },
   // #169 (docs/REPORTFIX-design.md): le signalement valide corrige ou retire une phrase. Parent seul. Lecture (liste, detail): signalements et eleves (FAMILY#), fiche et cours (STUDENT#), affirmations et questions (DOC#, Query).
-  'family-reports': { role: 'reviseStart', access: A({ get: ['STUDENT#', 'FAMILY#'], query: ['STUDENT#', 'FAMILY#', 'DOC#'] }) },
-  'reports-get': { role: 'reviseStart', access: A({ get: ['STUDENT#', 'FAMILY#'], query: ['STUDENT#', 'FAMILY#', 'DOC#'] }) },
+  'family-reports': { role: 'reviseRead', access: A({ get: ['STUDENT#', 'FAMILY#'], query: ['STUDENT#', 'FAMILY#', 'DOC#'] }) },
+  'reports-get': { role: 'reviseRead', access: A({ get: ['STUDENT#', 'FAMILY#'], query: ['STUDENT#', 'FAMILY#', 'DOC#'] }) },
   // Application: la trace FIX# (FAMILY#, PutItem puis UpdateItem; supprimee si le lancement est refuse: BatchWriteItem), le signalement (UpdateItem), puis `startRevision` (comme `revise-create`).
   'reports-apply': { role: 'reviseStart', access: A({ get: ['STUDENT#', 'FAMILY#', 'COST#'], query: ['STUDENT#', 'FAMILY#', 'DOC#'], put: ['STUDENT#', 'JOB#', 'FAMILY#'], update: ['STUDENT#', 'FAMILY#'], batch: ['JOB#', 'FAMILY#'], sfn: true }) },
   // Proposition: un appel de modele (pipeline-role, Bedrock inchange), compteur par famille et par jour, mise en cache sur le signalement (UpdateItem FAMILY#). Pas de compteur de cout du job (aucun job).

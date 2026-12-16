@@ -6,6 +6,7 @@ import { questionId } from '../../../shared/items.js';
 import { guarded, HttpError } from '../pipeline/http.js';
 import { event } from '../pipeline/testkit.js';
 import { bodyOf, COURS, DOC, runMachine, setup } from '../revise/testkit.js';
+import { docsDelete } from '../docs/docs.js';
 import { checkOpenReports, familyReports, reportsApply, reportsGet, reportsProposal, reportsUndo } from './reportfix.js';
 
 type K = Awaited<ReturnType<typeof setup>>;
@@ -36,6 +37,12 @@ describe('lecture (parent seul)', () => {
     expect(list.items[0].sentence).toBeUndefined(); // aucun texte de cours dans la liste
     const d = jsonOf(await call(reportsGet, w.ctx, P({ id: 'R1' })));
     expect(d).toMatchObject({ sentence: { text: OLD }, previewHash: hashOld, impact: { questionsRemoved: 2 } });
+    // egalite stricte: aucun champ de texte de cours en plus de la phrase signalee (un ajout de champ doit casser ce test)
+    expect(Object.keys(d).sort()).toEqual(['claimId', 'comment', 'createdAt', 'docId', 'docTitle', 'hasSentence', 'impact', 'previewHash', 'reportId', 'sentence', 'status', 'studentId', 'studentName']);
+    expect(Object.keys(d.sentence)).toEqual(['text']);
+    expect(Object.keys(d.impact)).toEqual(['questionsRemoved']);
+    const body = JSON.stringify(d);
+    for (const other of ['La photosynthese est le processus', 'La plante absorbe', 'Les racines absorbent']) expect(body).not.toContain(other);
     for (const h of [familyReports, reportsGet, reportsProposal, reportsApply, reportsUndo]) expect((await call(h, w.ctx, S({ id: 'R1' }, { action: 'retirer', previewHash: hashOld }))).statusCode).toBe(403);
   });
   it('une autre famille ne voit rien (404); interrupteur ferme: 404 partout', async () => {
@@ -139,6 +146,60 @@ describe('application: la machine M1 fait le travail', () => {
     const refused = await call(reportsApply, w.ctx, P({ id: 'R5' }, { action: 'retirer', previewHash: s1.previewHash }));
     expect(jsonOf(refused)).toMatchObject({ code: 'modification_impossible' });
     expect(await w.db.get(keys.fix('f1', 'R5'))).toBeUndefined(); // pas de trace d'une application refusee
+  });
+});
+
+describe('application concurrente (B1)', () => {
+  it('deux « Appliquer » simultanes: un seul gagne le verrou, la trace FIX# reste, l\'annulation marche', async () => {
+    const w = await world();
+    const body = { action: 'corriger', text: NEW, previewHash: hashOld };
+    const [a, b] = await Promise.all([apply(w, body), apply(w, body)]);
+    expect([a.statusCode, b.statusCode].sort()).toEqual([202, 409]);
+    const fx = await w.db.get(keys.fix('f1', 'R1'));
+    const rep = await w.db.get(keys.report('f1', 'R1'));
+    expect(fx).toMatchObject({ ancienTexte: OLD, nouveauTexte: NEW, revisionId: (rep!.fix as { revisionId: string }).revisionId });
+    await runMachine(w.ctx, (rep!.fix as { revisionId: string }).revisionId);
+    expect((await call(reportsUndo, w.ctx, P({ id: 'R1' }))).statusCode).toBe(200);
+    const text = (await w.db.get(keys.coursText('s1', COURS, 1)))!.sentences as { id: string; text: string }[];
+    expect(text.find((x) => x.id === 'p1-s2')?.text).toBe(OLD);
+  });
+  it('un lancement refuse (verrou pris) ne supprime ni n\'ecrit aucune trace', async () => {
+    const w = await world();
+    await call((await import('../revise/create.js')).reviseCreate, w.ctx, S({ coursId: COURS }, { corrections: [{ id: 'p1-s3', text: 'La plante absorbe du dioxyde de carbone par ses feuilles vertes.' }] })); // une modification ouverte tient le verrou
+    expect((await apply(w, { action: 'retirer', previewHash: hashOld })).statusCode).toBe(409);
+    expect(await w.db.get(keys.fix('f1', 'R1'))).toBeUndefined();
+  });
+});
+
+describe('annulation et modifications ulterieures (B2)', () => {
+  it('une autre modification terminee du cours apres la correction: annulation refusee (409 phrase_modifiee), fiche intacte', async () => {
+    const w = await world();
+    await apply(w, { action: 'corriger', text: NEW, previewHash: hashOld });
+    await runMachine(w.ctx, ((await w.db.get(keys.report('f1', 'R1')))!.fix as { revisionId: string }).revisionId);
+    // une 2e modification M1 (autre phrase), terminee, qui reecrit la fiche (le plafond d'une modification par cours et par jour est remis a zero)
+    await w.db.remove([keys.revDay('s1', '2026-12-01')]);
+    const second = bodyOf(await call((await import('../revise/create.js')).reviseCreate, w.ctx, S({ coursId: COURS }, { corrections: [{ id: 'p1-s3', text: 'La plante absorbe du dioxyde de carbone par ses feuilles vertes.' }] })));
+    await runMachine(w.ctx, second.revisionId);
+    await w.db.update(keys.doc('s1', DOC), { set: { resume: 'Resume reecrit apres', body: [{ text: 'nouveau paragraphe' }] }, cond: { exists: true } });
+    const r = await call(reportsUndo, w.ctx, P({ id: 'R1' }));
+    expect(r.statusCode).toBe(409);
+    expect(jsonOf(r)).toMatchObject({ code: 'phrase_modifiee' });
+    expect(await w.db.get(keys.doc('s1', DOC))).toMatchObject({ resume: 'Resume reecrit apres', body: [{ text: 'nouveau paragraphe' }] });
+    expect((await w.db.get(keys.fix('f1', 'R1')))?.annuleLe).toBeUndefined();
+  });
+});
+
+describe('suppression de la fiche', () => {
+  it('la trace FIX# part avec la fiche (docs-delete)', async () => {
+    const w = await world();
+    await apply(w, { action: 'corriger', text: NEW, previewHash: hashOld });
+    expect(await w.db.get(keys.fix('f1', 'R1'))).toBeDefined();
+    await w.db.update(keys.cours('s1', COURS), { remove: ['appendJobId'], cond: { exists: true } }); // verrou libere: la suppression de la fiche n'est pas refusee par la modification ouverte
+    await w.db.update(keys.job('s1', ((await w.db.get(keys.report('f1', 'R1')))!.fix as { revisionId: string }).revisionId), { set: { state: 'echec', restoredAt: 'x' }, cond: { exists: true } });
+    const r = await guarded(docsDelete)(w.ctx, event({ params: { docId: DOC } }));
+    expect(r.statusCode).toBe(204);
+    expect(await w.db.get(keys.fix('f1', 'R1'))).toBeUndefined();
+    expect(await w.db.get(keys.report('f1', 'R1'))).toBeUndefined();
   });
 });
 

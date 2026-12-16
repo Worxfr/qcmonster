@@ -115,7 +115,7 @@ describe('M1 #90: droits declares = droits reels', () => {
       }
       const allowed = allowedOf(REVISE_HANDLERS[name].access);
       // Handlers existants (suppression, creation de scan): leurs droits S3 et Step Functions sont deja testes ailleurs; ici seul ce que M1 ajoute en base compte.
-      const mine = ['reviseStart', 'revise', 'coursRead', 'pipeline'].includes(REVISE_HANDLERS[name].role);
+      const mine = ['reviseStart', 'reviseRead', 'revise', 'coursRead', 'pipeline'].includes(REVISE_HANDLERS[name].role);
       const undeclared = [...log].filter((x) => !allowed.has(x) && (mine || /^(get|query|write|batch) /.test(x)));
       expect(undeclared, `acces non declares pour ${name}: ${undeclared.join(', ')}`).toEqual([]);
       // jamais de S3 ni de figures: ces roles n'en ont pas
