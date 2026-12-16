@@ -8,12 +8,11 @@ export const VALIDATED_NOTE = "Aucune source n'a confirmé ce fait.";
 export type ShownStatus = Claim['status'] | 'validee';
 export const shownStatus = (c: Pick<Claim, 'status' | 'validation'>): ShownStatus => (c.status === 'non_verifiable' && c.validation ? 'validee' : c.status);
 
-/** « Validé par toi, le 17 déc. » (vue de l'élève) ou « Validé par un parent » / « Validé par l'élève » (vue du parent). */
-export function whoWhen(v: NonNullable<Claim['validation']>, viewer: 'eleve' | 'parent'): string {
-  const who = v.by === 'parent' ? (viewer === 'parent' ? 'toi' : 'un parent') : viewer === 'parent' ? "l'élève" : 'toi';
+/** « Validé par toi, le 17 déc. » (la validation est réservée à l'élève). */
+export function whoWhen(v: NonNullable<Claim['validation']>): string {
   const d = new Date(v.at);
   const day = Number.isNaN(d.getTime()) ? '' : `, le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })}`;
-  return `Validé par ${who}${day}`;
+  return `Validé par toi${day}`;
 }
 
 /** Affirmations que l'on peut proposer à la validation: non vérifiables et pas encore validées. Jamais une erreur. */

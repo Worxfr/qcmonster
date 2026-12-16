@@ -39,6 +39,7 @@ const summary = (d: Item) => {
     ...(topic ? { topic } : {}),
     ...(str(d.dossierId) ? { folderId: str(d.dossierId) } : {}),
     ...(typeof d.nbQuestions === 'number' ? { questionCount: d.nbQuestions } : {}), // Q1: un nombre, jamais un contenu
+    ...(typeof d.nbValidees === 'number' ? { validatedCount: d.nbValidees } : {}), // V1: un nombre, jamais un contenu (visible aussi par le parent)
     ...(typeof d.nbExercices === 'number' ? { exerciceCount: d.nbExercices } : {}), // E1: un nombre, jamais un contenu
     ...(str(d.coursId) ? { coursId: str(d.coursId) } : {}),
     ...(typeof d.sectionIndex === 'number' ? { sectionIndex: d.sectionIndex } : {}),
@@ -72,6 +73,7 @@ export async function docsRead(ctx: Ctx, event: APIGatewayProxyEventV2): Res {
   // V1: validations (STUDENT#) et etat du lot de questions. Le verdict n'est pas modifie: `status` reste celui des sources, `validation` s'ajoute.
   const valids = new Map((await ctx.db.query(`STUDENT#${sid}`, `VALID#${docId}:`)).map((v) => [v.SK.slice(-2), v]));
   const vjob = await ctx.db.get(keys.validJob(sid, docId));
+  const validatedIds = new Set<string>();
   const claims = part
     .filter((x) => x.SK.startsWith('CLAIM#') && !retiredNn.has(Number(x.SK.slice('CLAIM#'.length))))
     .map((cl) => {
@@ -83,11 +85,12 @@ export async function docsRead(ctx: Ctx, event: APIGatewayProxyEventV2): Res {
       const status = claimStatus(cl, ok ? v : undefined);
       const vl = valids.get(nn);
       const validated = vl !== undefined && effectiveStatus(status, { hashOk: vl.texteHash === claimHash(String(cl.texte)) }) === 'validee';
+      if (validated) validatedIds.add(nn);
       return {
         claimId: nn,
         text: cl.texte,
         status,
-        ...(validated ? { validation: { by: vl.par === 'parent' ? 'parent' : 'eleve', at: String(vl.le) } } : {}),
+        ...(validated && c.role === 'eleve' ? { validation: { at: String(vl.le) } } : {}), // le parent ne voit jamais le contenu des affirmations validees, seulement leur nombre
         aRisque: cl.aRisque === true,
         ...(c.role === 'eleve' && typeof doc.coursId === 'string' && typeof (cl.origine as { phraseId?: unknown } | undefined)?.phraseId === 'string' ? { sentenceId: (cl.origine as { phraseId: string }).phraseId } : {}),
         sources: ok ? ok.sources.filter((src) => sourceAllowed(src.url)) : [],
@@ -107,8 +110,8 @@ export async function docsRead(ctx: Ctx, event: APIGatewayProxyEventV2): Res {
       figures = await signFigures(ctx, sid, coursId, figuresOfSection(head, sentenceOrder(texts), cb.blocks, cb.figures, sectionRank(head, docId, doc.sectionIndex)));
     }
   }
-  const validatedCount = claims.filter((x) => 'validation' in x).length;
-  const validableCount = claims.filter((x) => x.status === 'non_verifiable' && !('validation' in x)).length;
+  const validatedCount = validatedIds.size;
+  const validableCount = claims.filter((x) => x.status === 'non_verifiable' && !validatedIds.has(x.claimId)).length;
   const now = ctx.now().getTime();
   const e = vjob?.etat;
   const questionJob = vjob && (e === 'en_cours' || e === 'prete' || e === 'echec') ? (e === 'en_cours' && now - Number(vjob.startedAt ?? 0) > VALIDATION_JOB_STALE_MS ? 'echec' : e) : undefined;

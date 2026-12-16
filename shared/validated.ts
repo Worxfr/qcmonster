@@ -15,9 +15,6 @@ export function effectiveStatus(status: ClaimStatus, valid: { hashOk: boolean } 
 /** Une question se pose sur une affirmation verifiee OU validee (jamais sur une erreur ni un non verifiable non valide). */
 export const questionEligible = (s: EffectiveStatus): boolean => s === 'verifiee' || s === 'validee';
 
-/** Par qui: l'eleve ou un parent de la famille. */
-export type ValidatedBy = 'eleve' | 'parent';
-
 // Limites (par lot de creation de questions). Le cout d'un lot est estime a 0,0014 EUR, 0,003 EUR au plus (docs/VALIDATED-design.md 5).
 export const VALIDATION_LOTS_PER_DOC_PER_DAY = 3;
 export const VALIDATION_LOTS_PER_STUDENT_PER_DAY = 10;

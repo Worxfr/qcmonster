@@ -10,12 +10,11 @@ import { HttpError } from '../lib/http.js';
 import { FID, SID, parentCtx, seed, studentCtx, testDeps, type TestEnv } from '../lib/testkit.js';
 import { generateValidated } from './gen.js';
 import { claimHash } from './hash.js';
-import { deleteValidation, putValidation, requestQuestions, type Caller, type ValidatedInvoker } from './service.js';
+import { callerOf, deleteValidation, putValidation, requestQuestions, type Caller, type ValidatedInvoker } from './service.js';
 
 process.env.QCM_ENV = 'dev';
 const eleve: Caller = { role: 'eleve', ...studentCtx };
-const parent: Caller = { role: 'parent', ...parentCtx };
-const other: Caller = { role: 'parent', sub: 'p2', username: 'p2', familyId: 'autre' };
+const other: Caller = { role: 'eleve', sub: 'sub-stu9', studentId: 'stu9', familyId: 'autre' };
 const rejects = async (p: Promise<unknown>, status: number, code?: string) => {
   const e = await p.then(() => undefined, (x: unknown) => x);
   expect(e).toBeInstanceOf(HttpError);
@@ -73,7 +72,7 @@ describe('V1: valider et annuler', () => {
     const r = await putValidation(open(t), eleve, 'doc1', { claimIds: ['02'] }, invoker());
     expect(r).toMatchObject({ validated: 1, skipped: [], questions: 'aucune' });
     const [v] = await valids(t);
-    expect(v).toMatchObject({ par: 'eleve', parId: SID, le: t.clk.now().toISOString(), texteHash: claimHash("La photosynthèse produit du dioxygène grâce à la lumière.") });
+    expect(v).toMatchObject({ le: t.clk.now().toISOString(), texteHash: claimHash("La photosynthèse produit du dioxygène grâce à la lumière.") });
     expect((await t.store.get(keys.verdict('doc1', 2)))?.statut).toBe('non_verifiable'); // jamais « verifiee »
   });
 
@@ -82,15 +81,35 @@ describe('V1: valider et annuler', () => {
     expect((await putValidation(open(t), eleve, 'doc1', { claimIds: ['03'] }, invoker())).validated).toBe(1);
   });
 
-  it('le parent valide: par = parent; la premiere trace gagne (validation simultanee, rien d\'ecrase)', async () => {
+  it('la validation est reservee a l\'eleve: un parent recoit 403 (jeton), aucune trace ecrite', async () => {
     const t = await world();
-    await putValidation(open(t), parent, 'doc1', { claimIds: ['02'] }, invoker());
+    const parentAuth = { sub: parentCtx.sub, username: parentCtx.username, role: 'parent' as const, familyId: FID };
+    expect(() => callerOf(parentAuth)).toThrow(HttpError);
+    try {
+      callerOf(parentAuth);
+    } catch (e) {
+      expect(e).toMatchObject({ status: 403 });
+    }
+    expect(() => callerOf({ sub: 'x', username: 'x', familyId: FID })).toThrow(HttpError); // sans groupe
+    expect(await valids(t)).toHaveLength(0);
+  });
+
+  it('deux validations de la meme phrase: la premiere trace gagne, la seconde est ignoree sans erreur', async () => {
+    const t = await world();
+    await putValidation(open(t), eleve, 'doc1', { claimIds: ['02'] }, invoker());
+    const first = (await valids(t))[0]!.le;
     t.clk.advance(60_000);
     const r = await putValidation(open(t), eleve, 'doc1', { claimIds: ['02'] }, invoker());
-    expect(r.skipped).toEqual([{ claimId: '02', reason: 'deja_validee' }]);
-    expect(r.validated).toBe(0);
-    const [v] = await valids(t);
-    expect(v).toMatchObject({ par: 'parent', parId: parentCtx.sub });
+    expect(r).toMatchObject({ validated: 0, skipped: [{ claimId: '02', reason: 'deja_validee' }] });
+    expect((await valids(t))[0]!.le).toBe(first);
+  });
+
+  it('le compteur de la fiche (nombre seul, visible du parent) suit les validations', async () => {
+    const t = await world();
+    await putValidation(open(t), eleve, 'doc1', { claimIds: ['02', '03'] }, invoker());
+    expect((await t.store.get(keys.doc(SID, 'doc1')))?.nbValidees).toBe(2);
+    await deleteValidation(open(t), eleve, 'doc1', { claimIds: ['02'] });
+    expect((await t.store.get(keys.doc(SID, 'doc1')))?.nbValidees).toBe(1);
   });
 
   it('une erreur contredite par les sources n\'est jamais validable (409), ni une verifiee, ni une non factuelle', async () => {
@@ -110,20 +129,20 @@ describe('V1: valider et annuler', () => {
     expect(inv.calls).toEqual([{ sid: SID, fid: FID, docId: 'doc1' }]);
   });
 
-  it('fiche d\'un autre eleve ou d\'une autre famille: 404; corps invalide: 400', async () => {
+  it('fiche d\'une autre famille: 403 (eleve inconnu), fiche inconnue: 404; corps invalide: 400', async () => {
     const t = await world();
-    await rejects(putValidation(open(t), other, 'doc1', { claimIds: ['02'] }, invoker()), 404);
+    await rejects(putValidation(open(t), other, 'doc1', { claimIds: ['02'] }, invoker()), 403);
     await rejects(putValidation(open(t), eleve, 'doc-inconnu', { claimIds: ['02'] }, invoker()), 404);
     const { parseTarget } = await import('./service.js');
     for (const bad of [{}, { claimIds: [] }, { claimIds: ['2'] }, { all: false }, { all: true, claimIds: ['02'] }, null, 'x']) expect(() => parseTarget(bad), JSON.stringify(bad)).toThrow();
   });
 
-  it('annuler: efface la trace (eleve ou parent, l\'un pour l\'autre)', async () => {
+  it('annuler: efface la trace', async () => {
     const t = await world();
-    await putValidation(open(t), parent, 'doc1', { claimIds: ['02', '03'] }, invoker());
+    await putValidation(open(t), eleve, 'doc1', { claimIds: ['02', '03'] }, invoker());
     expect(await deleteValidation(open(t), eleve, 'doc1', { claimIds: ['02'] })).toEqual({ removed: 1 });
     expect((await valids(t)).map((v) => v.SK)).toEqual(['VALID#doc1:03']);
-    expect(await deleteValidation(open(t), parent, 'doc1', { all: true })).toEqual({ removed: 1 });
+    expect(await deleteValidation(open(t), eleve, 'doc1', { all: true })).toEqual({ removed: 1 });
     expect(await valids(t)).toHaveLength(0);
   });
 
@@ -143,7 +162,7 @@ describe('V1: lot de questions', () => {
     const inv = invoker();
     await rejects(requestQuestions(open(t), eleve, 'doc1', inv), 409, 'rien_a_valider');
     await putValidation(open(t), eleve, 'doc1', { claimIds: ['02'] }, inv);
-    expect(await requestQuestions(open(t), parent, 'doc1', inv)).toEqual({ questionJob: 'en_cours' });
+    expect(await requestQuestions(open(t), eleve, 'doc1', inv)).toEqual({ questionJob: 'en_cours' });
     await rejects(requestQuestions(open(t), eleve, 'doc1', inv), 409, 'deja_en_cours');
     t.clk.advance(5 * 60_000); // le lot est lu comme echoue apres 4 minutes
     inv.fail.on = true;
@@ -287,7 +306,7 @@ describe('V1: tirage, points, classement, partage', () => {
     const t = await played();
     await deleteValidation(open(t), eleve, 'doc1', { all: true });
     expect((await getSession(t.deps, studentCtx, 'doc1', '5')).available).toBe(0); // plus aucune question tirable
-    await putValidation(open(t), parent, 'doc1', { claimIds: ['02'] }, invoker());
+    await putValidation(open(t), eleve, 'doc1', { claimIds: ['02'] }, invoker());
     expect(await ids(t)).toHaveLength(1);
   });
 

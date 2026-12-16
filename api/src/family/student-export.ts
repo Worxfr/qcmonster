@@ -137,10 +137,10 @@ export async function buildStudentExport(deps: StudentExportDeps, i: { sid: stri
       return { ...coursMeta(h, existing), texts, ...(b ? { blocks: b.blocks, figures: b.figures } : {}) };
     });
 
-    // V1: trace de validation (qui: eleve ou parent, quand); jamais l'identifiant du parent.
-    const validationOf = (rows: { SK: string; par?: unknown; le?: unknown }[], docId: string, nn: string) => {
+    // V1: trace de validation de l'eleve (quand).
+    const validationOf = (rows: { SK: string; le?: unknown }[], docId: string, nn: string) => {
       const v = rows.find((r) => r.SK === `VALID#${docId}:${nn}`);
-      return v ? { validation: { by: v.par === 'parent' ? 'parent' : 'eleve', at: String(v.le) } } : {};
+      return v ? { validation: { at: String(v.le) } } : {};
     };
     const docs = [];
     for (const d of docItems) {

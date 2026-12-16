@@ -19,7 +19,7 @@
 
 | Réf. | Traitement | Finalité | Personnes | Données | Durée |
 |---|---|---|---|---|---|
-| V1 | Validation d'affirmations non vérifiées par l'élève ou le parent, et création de questions dessus | Permettre de s'entraîner sur un contenu que les sources n'ont pas pu vérifier, en le disant | Élèves, parents | Trace de validation : qui (élève ou parent, identifiant interne), quand, empreinte du texte ; texte des affirmations choisies envoyé à Amazon Bedrock (Paris/UE, mêmes conditions que T3) pour créer les questions | Avec la fiche (supprimée avec elle, l'élève ou la famille) ; incluse dans l'archive de l'élève sans l'identifiant du parent |
+| V1 | Validation d'affirmations non vérifiées par l'élève (réservée à l'élève : le parent ne lit pas le texte des cours), et création de questions dessus | Permettre de s'entraîner sur un contenu que les sources n'ont pas pu vérifier, en le disant | Élèves | Trace de validation : date, empreinte du texte ; le parent ne voit que le nombre de phrases validées ; texte des affirmations choisies envoyé à Amazon Bedrock (Paris/UE, mêmes conditions que T3) pour créer les questions | Avec la fiche (supprimée avec elle, l'élève ou la famille) ; incluse dans l'archive de l'élève |
 
 Aucun nouveau sous-traitant. La fonction reste fermée (`VALIDATION_ENABLED`) tant que la politique de confidentialité n'est pas mise à jour (hausse de version dans une PR dédiée) ; le texte proposé est dans `docs/legal/VALIDATED-politique-propositions.md`.
 

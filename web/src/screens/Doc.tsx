@@ -88,7 +88,7 @@ export function DocView({ id, claimId }: { id: string; claimId?: string }) {
               </ul>
             </section>
           ) : null}
-          {VALIDATION_ENABLED && <ValidatePanel docId={id} doc={doc} viewer="eleve" onDoc={setFresh} />}
+          {VALIDATION_ENABLED && <ValidatePanel docId={id} doc={doc} onDoc={setFresh} />}
         </section>
         <aside className="doc-side">
           <section className="card train" aria-label="S'entraîner">

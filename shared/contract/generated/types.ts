@@ -221,13 +221,13 @@ export interface paths {
         };
         get?: never;
         /**
-         * Valide des affirmations non verifiees (handler validation-put, V1). Eleve proprietaire ou parent de la famille. Ferme par defaut: 404.
+         * Valide des affirmations non verifiees (handler validation-put, V1). Reserve a l'ELEVE proprietaire de la fiche (le parent ne lit pas le texte des cours: 403). Ferme par defaut: 404.
          * @description Une affirmation `non_verifiable` validee reste `non_verifiable` (`Claim.status`) et gagne `Claim.validation` (qui, quand). Une `erreur` (contredite par des sources) n'est jamais validable.
          *     `{ all: true }` valide toutes les affirmations non verifiees de la fiche puis lance la creation des questions (un lot). Une validation deja faite est ignoree (`skipped`, premiere trace conservee).
          */
         put: operations["validateClaims"];
         post?: never;
-        /** Annule des validations (handler validation-delete, V1). Eleve proprietaire ou parent. Les questions deja creees ne sont plus tirees; revalider les reactive sans nouvel appel du modele. */
+        /** Annule des validations (handler validation-delete, V1). Eleve proprietaire seulement (403 pour un parent). Les questions deja creees ne sont plus tirees; revalider les reactive sans nouvel appel du modele. */
         delete: operations["unvalidateClaims"];
         options?: never;
         head?: never;
@@ -1560,7 +1560,7 @@ export interface components {
             sectionIndex?: number;
             /** @description Exercices de la fiche (1.9.0): un nombre, jamais un contenu */
             exerciceCount?: number;
-            /** @description V1 (1.13.0), `GET /docs/{docId}` seulement: affirmations validees */
+            /** @description V1 (1.13.0): nombre d'affirmations validees par l'eleve, un nombre jamais un contenu (visible aussi par le parent, comme `questionCount`) */
             validatedCount?: number;
             /** @description V1 (1.13.0), `GET /docs/{docId}` seulement: affirmations non verifiees pas encore validees (jamais une `erreur`) */
             validableCount?: number;
@@ -1711,10 +1711,8 @@ export interface components {
         ValidatedQuestionsStarted: {
             questionJob: components["schemas"]["QuestionJobState"];
         };
-        /** @description Trace de la validation (V1). L'identifiant du parent n'est jamais renvoye. */
+        /** @description Trace de la validation par l'eleve (V1): quand. Renvoyee a l'eleve seulement, jamais au parent (qui ne voit que `DocSummary.validatedCount`). */
         ClaimValidation: {
-            /** @enum {string} */
-            by: "eleve" | "parent";
             /** Format: date-time */
             at: string;
         };

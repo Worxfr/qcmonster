@@ -91,3 +91,17 @@ describe('sources: hotes autorises (audit L-14)', () => {
     expect(body(r).claims[0].sources.map((s: { url: string }) => s.url)).toEqual(['https://fr.wikipedia.org/wiki/Paris']);
   });
 });
+
+describe('V1: le parent ne voit qu\'un nombre de phrases validees', () => {
+  it('liste et fiche: validatedCount (un nombre) pour le parent; jamais la trace de validation', async () => {
+    const t = await world();
+    await putDoc(t, 's1', 'D1', { nbValidees: 2, GSI1PK: 'FAMILY#f1', GSI1SK: 'DOC#2026-11-30' });
+    await t.db.put({ PK: 'DOC#D1', SK: 'CLAIM#01', texte: 'Une phrase du cours.', origine: { page: 1, phraseId: 'p1-s1', extrait: 'x' }, type: 'factuelle', aRisque: false });
+    await t.db.put({ PK: 'STUDENT#s1', SK: 'VALID#D1:01', docId: 'D1', nn: 1, le: '2026-12-16T10:00:00Z', texteHash: 'faux' });
+    const list = body(await guarded(docsRead)(t.ctx, ev('p1', 'GET /docs'))).items;
+    expect(list.find((d: { docId: string }) => d.docId === 'D1')).toMatchObject({ validatedCount: 2 });
+    const one = body(await guarded(docsRead)(t.ctx, ev('p1', 'GET /docs/{docId}', { params: { docId: 'D1' } })));
+    expect(JSON.stringify(one)).not.toMatch(/"validation"|texteHash|VALID#/);
+  });
+});
+

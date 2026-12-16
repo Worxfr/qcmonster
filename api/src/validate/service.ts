@@ -5,20 +5,21 @@ import { retiredClaims } from '../../../shared/items.js';
 import { limitsOff } from '../../../shared/limits.js';
 import {
   VALIDATION_JOB_STALE_MS, VALIDATION_LOTS_PER_DOC_PER_DAY, VALIDATION_LOTS_PER_STUDENT_PER_DAY, VALIDATION_MAX_CLAIMS, effectiveStatus,
-  type ClaimStatus, type QuestionJobState, type ValidatedBy,
+  type ClaimStatus, type QuestionJobState,
 } from '../../../shared/validated.js';
 import { activeStudent } from '../game/access.js';
 import { parisDate } from '../game/time.js';
 import type { Deps } from '../lib/deps.js';
-import { HttpError, badRequest, notFound, requireParent, requireStudent, type Auth, type ParentCtx, type StudentCtx } from '../lib/http.js';
+import { HttpError, badRequest, notFound, requireStudent, type Auth, type StudentCtx } from '../lib/http.js';
 import type { Item } from '../lib/store.js';
 import { ttlIn } from '../exo/play.js';
 import { claimHash } from './hash.js';
 
-export type Caller = ({ role: 'eleve' } & StudentCtx) | ({ role: 'parent' } & ParentCtx);
+/** Validation RESERVEE A L'ELEVE (decision du proprietaire, 2026-12-16): le parent ne lit ni le texte des cours ni les affirmations (AIPD point ouvert P16). */
+export type Caller = { role: 'eleve' } & StudentCtx;
 
-/** Eleve ou parent d'apres le jeton; tout autre compte (sans groupe, les deux groupes) est refuse (403). */
-export const callerOf = (a: Auth): Caller => (a.role === 'parent' ? { role: 'parent', ...requireParent(a) } : { role: 'eleve', ...requireStudent(a) });
+/** Eleve d'apres le jeton; tout autre compte (parent, sans groupe, les deux groupes) est refuse (403). */
+export const callerOf = (a: Auth): Caller => ({ role: 'eleve', ...requireStudent(a) });
 
 export interface GenInput {
   sid: string;
@@ -43,17 +44,12 @@ export interface DocClaim {
   status: ClaimStatus;
 }
 
-/** Fiche visible de l'appelant (404 uniforme sinon): `sid` du proprietaire et en-tete. */
+/** Fiche DE L'ELEVE (404 uniforme sinon): `sid` et en-tete. */
 export async function findDoc(deps: Deps, c: Caller, docId: string): Promise<{ sid: string; doc: Item }> {
-  if (c.role === 'eleve') {
-    await activeStudent(deps, c);
-    const doc = await deps.store.get(keys.doc(c.studentId, docId));
-    if (!doc) throw notFound();
-    return { sid: c.studentId, doc };
-  }
-  const row = (await deps.store.query(`FAMILY#${c.familyId}`, 'DOC#', true)).find((d) => d.SK === `DOC#${docId}`);
-  if (!row) throw notFound();
-  return { sid: row.PK.slice('STUDENT#'.length), doc: row };
+  await activeStudent(deps, c);
+  const doc = await deps.store.get(keys.doc(c.studentId, docId));
+  if (!doc) throw notFound();
+  return { sid: c.studentId, doc };
 }
 
 /** Affirmations vivantes (non retirees) de la fiche avec leur statut de verdict. */
@@ -81,6 +77,17 @@ export function activeValidations(valids: Item[], claims: DocClaim[]): Map<strin
     if (cl && effectiveStatus(cl.status, { hashOk: v.texteHash === claimHash(cl.texte) }) === 'validee') out.set(nn, v);
   }
   return out;
+}
+
+/** Compteur de la fiche (`DocSummary.validatedCount`, un nombre jamais un contenu, visible aussi du parent): validations actives. */
+async function syncCount(deps: Deps, sid: string, docId: string, doc: Item, claims: DocClaim[]): Promise<void> {
+  const n = activeValidations(await validationsOf(deps, sid, docId), claims).size;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const f = await deps.store.get(keys.doc(sid, docId));
+    if (!f || f.nbValidees === n) return;
+    if (await deps.store.commit([{ item: { ...f, nbValidees: n }, when: f.v ?? 'any' }])) return;
+  }
+  void doc;
 }
 
 export const validationsOf = (deps: Deps, sid: string, docId: string): Promise<Item[]> => deps.store.query(`STUDENT#${sid}`, `VALID#${docId}:`);
@@ -134,21 +141,13 @@ export async function putValidation(deps: ValidateDeps, c: Caller, docId: string
     if (skipped.every((s) => s.reason === 'deja_validee') && skipped.length > 0) return { validated: 0, skipped, questions: jobView(await deps.store.get(keys.validJob(sid, docId)), deps.now().getTime()).questionJob ?? 'aucune' };
     throw err(409, 'rien_a_valider', 'Rien à valider');
   }
-  const by: ValidatedBy = c.role;
   const le = deps.now().toISOString();
-  const ok = await deps.store.commit(
-    writes.map(({ nn }) => ({
-      // `absent`: l'eleve et le parent valident en meme temps, la premiere trace gagne (la seconde est simplement ignoree ci-dessous).
-      item: { ...keys.valid(sid, docId, Number(nn)), docId, nn: Number(nn), par: by, parId: c.role === 'eleve' ? c.studentId : c.sub, le, texteHash: claimHash((known.get(nn) as DocClaim).texte) },
-      when: 'absent' as const,
-    })),
-  );
-  if (!ok) {
-    // Au moins une trace existait deja (validation simultanee): on ecrit les autres une a une, sans ecraser.
-    for (const { nn } of writes) {
-      await deps.store.commit([{ item: { ...keys.valid(sid, docId, Number(nn)), docId, nn: Number(nn), par: by, parId: c.role === 'eleve' ? c.studentId : c.sub, le, texteHash: claimHash((known.get(nn) as DocClaim).texte) }, when: 'absent' }]);
-    }
+  const item = (nn: string) => ({ ...keys.valid(sid, docId, Number(nn)), docId, nn: Number(nn), le, texteHash: claimHash((known.get(nn) as DocClaim).texte) });
+  // `absent`: une trace existante n'est jamais ecrasee (la premiere gagne). Un conflit (deux appareils) se rattrape trace par trace.
+  if (!(await deps.store.commit(writes.map(({ nn }) => ({ item: item(nn), when: 'absent' as const }))))) {
+    for (const { nn } of writes) await deps.store.commit([{ item: item(nn), when: 'absent' }]);
   }
+  await syncCount(deps, sid, docId, doc, claims);
   // « Tout valider »: les questions sont creees dans la foulee (un seul lot). Un refus de plafond ne defait pas la validation.
   let questions: QuestionJobState | 'aucune' = jobView(await deps.store.get(keys.validJob(sid, docId)), deps.now().getTime()).questionJob ?? 'aucune';
   if (target.all) {
@@ -164,10 +163,11 @@ export async function putValidation(deps: ValidateDeps, c: Caller, docId: string
 /** DELETE /docs/{docId}/claims/validation: efface la trace. Les questions restent mais ne sont plus tirees (voir `loadDoc`). */
 export async function deleteValidation(deps: ValidateDeps, c: Caller, docId: string, target: Target): Promise<{ removed: number }> {
   closed(deps);
-  const { sid } = await findDoc(deps, c, docId);
+  const { sid, doc } = await findDoc(deps, c, docId);
   const valids = await validationsOf(deps, sid, docId);
   const wanted = target.all ? valids : valids.filter((v) => (target.claimIds as string[]).includes(String(v.SK).slice(-2)));
   for (const v of wanted) await deps.store.remove({ PK: v.PK, SK: v.SK });
+  await syncCount(deps, sid, docId, doc, await loadClaims(deps, docId, doc));
   return { removed: wanted.length };
 }
 

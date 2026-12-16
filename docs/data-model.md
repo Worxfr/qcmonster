@@ -245,11 +245,11 @@ Aucun element existant n'est modifie ni migre: une fiche ancienne n'a pas de `VA
 
 | Type | PK | SK | Attributs principaux | Ecrit par |
 |---|---|---|---|---|
-| Validation | `STUDENT#<sid>` | `VALID#<docId>:<nn>` (meme `nn` que `CLAIM#nn`) | `docId`, `nn`, `par` (`eleve` ou `parent`), `parId` (identifiant de l'eleve ou `sub` du parent, jamais renvoye ni exporte), `le` (ISO UTC), `texteHash` (SHA-256 du texte de l'affirmation). Ecrite avec `absent`: la premiere trace gagne | `api/src/validate/` seul |
+| Validation | `STUDENT#<sid>` | `VALID#<docId>:<nn>` (meme `nn` que `CLAIM#nn`) | `docId`, `nn`, `le` (ISO UTC, trace de l'eleve: la validation lui est RESERVEE, le parent ne lit pas le texte des cours), `texteHash` (SHA-256 du texte de l'affirmation). Ecrite avec `absent`: la premiere trace gagne | `api/src/validate/` seul |
 | Lot de questions | `STUDENT#<sid>` | `VJOB#<docId>` | `etat` (`en_cours`, `prete`, `echec`), `startedAt`, `nbQcm`, `nbTrous`, `errorCode`. `en_cours` depuis plus de 4 minutes est lu `echec` | `validation-questions-post` (cree), `validated-gen` (termine) |
 | Compteur de lots | `STUDENT#<sid>` | `VDAY#<aaaa-mm-jj>` | `n` (lots du jour), `docs` (par fiche), `ttl` 2 jours. Plafonds: 3 lots par fiche et par jour, 10 par eleve et par jour (pas en dev avec `limits=off`) | `validation-questions-post` |
 
 - **Ecart au design**: les validations sont dans la partition de l'eleve (et non `DOC#<docId>`): le role `play` n'ecrit pas `DOC#`, `deleteStudentTree` les emporte et `deleteDocTree` retire `VALID#<docId>:` et `VJOB#<docId>`.
 - Les questions nees d'une validation portent `viaValidation: true` (attribut facultatif de `QCM#` et `GAP#`, ecrit par `validated-gen`). Elles ne sont tirees que tant que `VALID#<docId>:<claimId>` existe (`loadDoc`): annuler une validation les retire du tirage sans ecrire `DOC#`; revalider les remet, sans nouvel appel du modele.
 - Une reponse a une telle question dont la validation vient d'etre annulee est corrigee comme une question retiree (aucun point, la serie n'avance pas).
-- Export de l'eleve: `claims[].validation` (`by`, `at`, jamais l'identifiant du parent).
+- Export de l'eleve: `claims[].validation` (`at`). Le parent ne voit que le nombre `DocSummary.validatedCount` (attribut `nbValidees` de la fiche, ecrit par `api/src/validate/`), jamais le contenu.

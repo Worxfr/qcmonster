@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { fake, login } from '../support/app';
 import { isMock } from '../support/env';
 
-// V1 (docs/VALIDATED-design.md): valider le contenu non vérifié, élève puis parent, mobile 320 et 390 puis PC. Les réponses des routes de validation sont
+// V1 (docs/VALIDATED-design.md): valider le contenu non vérifié, élève (la validation lui est réservée), mobile 320 et 390 puis PC. Les réponses des routes de validation sont
 // fabriquées ici (page.route, état local): aucune route réelle, VALIDATION_ENABLED n'est jamais touché. Le site tourne avec VITE_VALIDATION_ENABLED=true
 // (playwright.config.ts). Mode mock seulement. Captures facultatives dans V1_SHOTS, relues à la main.
 const SHOTS = process.env.V1_SHOTS;
@@ -17,7 +17,7 @@ const ok = (body?: unknown, status = 200) => ({ status, contentType: 'applicatio
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 const T0 = '2026-12-01T10:00:00Z';
 
-type Claim = { claimId: string; text: string; status: string; aRisque: boolean; sources: unknown[]; validation?: { by: 'eleve' | 'parent'; at: string } };
+type Claim = { claimId: string; text: string; status: string; aRisque: boolean; sources: unknown[]; validation?: { at: string } };
 const claim = (claimId: string, status: string, text: string, validation?: Claim['validation']): Claim => ({ claimId, text, status, aRisque: false, sources: [], ...(validation ? { validation } : {}) });
 
 /** Fiche simulée avec son état: validations, lot de questions. */
@@ -27,7 +27,7 @@ function fakeDoc(page: Page, docId: string) {
       claim('01', 'verifiee', 'La photosynthèse a lieu dans les chloroplastes.'),
       claim('02', 'non_verifiable', 'La plante rejette du dioxygène pendant la photosynthèse.'),
       claim('03', 'non_verifiable', "L'aire d'un disque vaut $A = \\pi r^2$."),
-      claim('04', 'non_verifiable', 'La chlorophylle donne sa couleur verte aux feuilles.', { by: 'parent', at: '2026-12-02T10:00:00Z' } as const),
+      claim('04', 'non_verifiable', 'La chlorophylle donne sa couleur verte aux feuilles.', { at: '2026-12-02T10:00:00Z' }),
       claim('05', 'erreur', 'Le dioxygène est absorbé par la plante.'),
     ] as Claim[],
     job: undefined as undefined | 'en_cours' | 'prete' | 'echec',
@@ -68,7 +68,7 @@ for (const dev of [
         const ids = b.all ? f.st.claims.filter((c) => c.status === 'non_verifiable').map((c) => c.claimId) : (b.claimIds ?? []);
         if (m === 'PUT') {
           let n = 0;
-          for (const c of f.st.claims) if (ids.includes(c.claimId) && c.status === 'non_verifiable' && !c.validation) { c.validation = { by: role === 'parent' ? 'parent' : 'eleve', at: '2026-12-17T10:00:00Z' }; n++; }
+          for (const c of f.st.claims) if (ids.includes(c.claimId) && c.status === 'non_verifiable' && !c.validation) { c.validation = { at: '2026-12-17T10:00:00Z' }; n++; }
           if (b.all) f.st.job = 'en_cours';
           return r.fulfill(ok({ validated: n, skipped: [], questions: b.all ? 'en_cours' : 'aucune' }));
         }
@@ -95,13 +95,13 @@ for (const dev of [
       await expect(sec.getByText('Le dioxygène est absorbé par la plante.')).toHaveCount(0);
       await expect(sec.getByText('La photosynthèse a lieu dans les chloroplastes.')).toHaveCount(0);
       await expect(sec.getByText('Validé, non vérifié')).toHaveCount(1);
-      await expect(sec.getByText(/Validé par un parent, le 2 déc/)).toBeVisible();
+      await expect(sec.getByText(/Validé par toi, le 2 déc/)).toBeVisible();
       await expect(sec.locator('.validate-list .math, .validate-list math').first()).toBeVisible(); // la formule est rendue
       await noOverflow(page);
       await shot(page, `eleve-a-valider-${dev.name}`);
       await sec.scrollIntoViewIfNeeded();
       // une affirmation
-      await sec.getByRole('button', { name: /^Valider : La plante rejette/ }).click();
+      await sec.getByRole('button', { name: 'Valider' }).first().click();
       await expect(sec.getByText(/Validé par toi/)).toBeVisible();
       expect(f.st.bodies.at(-1)).toEqual({ claimIds: ['02'] });
       // tout valider: confirmation d'abord
@@ -121,7 +121,7 @@ for (const dev of [
       await expect(page.locator('#a-valider').getByText('Validé, non vérifié')).toHaveCount(3);
       await shot(page, `eleve-valide-${dev.name}`);
       // annuler une validation
-      await page.locator('#a-valider').getByRole('button', { name: /Annuler la validation : La chlorophylle/ }).click();
+      await page.locator('#a-valider li', { hasText: 'La chlorophylle' }).getByRole('button', { name: 'Annuler' }).click();
       await expect(page.locator('#a-valider').getByText('Validé, non vérifié')).toHaveCount(2);
       expect(f.st.bodies.at(-1)).toEqual({ claimIds: ['04'] });
       // la fiche: la pastille est distincte de « Vérifié » (légende et segment)
@@ -157,21 +157,6 @@ for (const dev of [
       await page.getByRole('button', { name: /Voir ce que je peux valider/ }).click();
       await expect(page.locator('#a-valider')).toBeVisible();
       await expect(page).toHaveURL(/#\/doc\/.*\/valider/);
-    });
-
-    test('parent: valider, voir qui a validé, annuler', async ({ page }) => {
-      const { docId, f } = await setup(page, 'parent');
-      await page.goto(`/#/valider/${docId}`);
-      await expect(page.getByText(/L'élève verra que c'est validé par un parent/)).toBeVisible();
-      await expect(page.locator('#a-valider').getByText(/Validé par toi, le 2 déc/)).toBeVisible(); // validé par « un parent »: c'est le parent lui-même
-      await noOverflow(page);
-      await shot(page, `parent-${dev.name}`);
-      await page.locator('#a-valider').getByRole('button', { name: /^Valider : La plante rejette/ }).click();
-      await expect(page.locator('#a-valider').getByText('Validé, non vérifié')).toHaveCount(2);
-      expect(f.st.bodies.at(-1)).toEqual({ claimIds: ['02'] });
-      await page.locator('#a-valider').getByRole('button', { name: /Tout annuler/ }).click();
-      await expect(page.locator('#a-valider').getByText('Validé, non vérifié')).toHaveCount(0);
-      await shot(page, `parent-annule-${dev.name}`);
     });
   });
 }

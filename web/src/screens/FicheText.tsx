@@ -206,7 +206,7 @@ function Pop({ claim, docId, sent, onSent, onClose, onLeave }: { claim: Claim; d
         <Pill status={claim.status} validated={!!claim.validation} />
         <button type="button" className="fiche-pop-close" onClick={onClose} aria-label="Fermer"><Icon name="cross" size={18} /></button>
       </div>
-      {claim.validation && claim.status === 'non_verifiable' && <p className="validated-note"><strong>{VALIDATED_LABEL}.</strong> {whoWhen(claim.validation, 'eleve')}. {VALIDATED_NOTE}</p>}
+      {claim.validation && claim.status === 'non_verifiable' && <p className="validated-note"><strong>{VALIDATED_LABEL}.</strong> {whoWhen(claim.validation)}. {VALIDATED_NOTE}</p>}
       {claim.aRisque && <p className="muted"><Icon name="alert" size={16} /> Sujet sensible : demande aussi à ton professeur.</p>}
       {claim.sources.length > 0 ? (
         <ul className="sources">
