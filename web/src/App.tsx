@@ -6,7 +6,7 @@ import { isSignedIn, mockRole, onSignedOut, signOut } from './auth';
 import { Icon, type IconName } from './components/Icon';
 import { Logo } from './components/Logo';
 import { Back, ErrorBox, Loading } from './components/ui';
-import { MOCK_AUTH, SHARE_ENABLED, SIGNUP_ENABLED } from './env';
+import { MOCK_AUTH, REPORTFIX_ENABLED, SHARE_ENABLED, SIGNUP_ENABLED } from './env';
 import { errMsg, useLoad } from './hooks';
 import { describedOf } from './errors';
 import { ReportProblem } from './components/ReportProblem';
@@ -23,6 +23,7 @@ import { Login } from './screens/Login';
 import { Parent } from './screens/Parent';
 import { PolicyAgain } from './screens/PolicyAgain';
 import { Suivi, SuiviTest } from './screens/Suivi';
+import { Signalement, Signalements } from './screens/Signalements';
 import { Tests, TestDetailView } from './screens/Tests';
 import { Policy } from './screens/Policy';
 import { Signup } from './screens/Signup';
@@ -118,6 +119,8 @@ function Shell() {
   // Le texte de la politique a changé: le parent la relit avant tout (re-acceptation, H1-W).
   if (parent && me.policyOutdated) return <PolicyAgain onDone={() => setMe({ ...me, policyOutdated: undefined })} />;
   if (parent && seg === 'eleve' && id) body = <ParentCourses sid={id} />;
+  else if (parent && REPORTFIX_ENABLED && seg === 'signalements' && id) body = <Signalement key={id} id={id} />; // #169
+  else if (parent && REPORTFIX_ENABLED && seg === 'signalements') body = <Signalements />;
   else if (parent && seg === 'suivi' && id && id2) body = <SuiviTest sid={id} testId={id2} />;
   else if (parent && seg === 'suivi' && id) body = <Suivi sid={id} />;
   else if (parent) body = <Parent />;

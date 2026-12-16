@@ -6,7 +6,7 @@ import type {
   BugReportRequest, BugReportCreated, BugReportList,
   ScanList, Cours, Folder, ConfirmSection, ScanQuery, Subject,
   TestPage, TestDetail, TestParentDetail, StudentProgressView, ExportArchive, TestQuery, ConfirmFigure, AddedSentence, ExportState, ReviseRequest, Revision,
-  ShareableList, ShareCreateRequest, ShareCreated, MyShare, StudentShareList,
+  ShareableList, ShareCreateRequest, ShareCreated, MyShare, StudentShareList, ReportItem, ReportDetail, ReportProposal, ReportApplyRequest, ReportResult,
   ValidationResult, QuestionJobState,
   Exercice, ExerciceResume, ExerciceCreated, ExerciceHint, ExerciceSolution, CopieCreateResponse, CopieSubmitResponse, Copie,
 } from './types';
@@ -85,6 +85,13 @@ export const api = {
   deleteDoc: (id: string) => call<void>('DELETE', `/docs/${e(id)}`),
   report: (id: string, comment: string, claimId?: string) =>
     call<{ reportId: string; status: string }>('POST', `/docs/${e(id)}/report`, { comment, ...(claimId ? { claimId } : {}) }),
+  /** #169: signalements de la famille et correction d'une phrase (parent seul; 404 tant que REPORTFIX_ENABLED est ferme). */
+  reports: (status: 'ouvert' | 'valide' | 'rejete' = 'ouvert') => call<{ items: ReportItem[] }>('GET', `/family/reports?status=${status}`),
+  reportDetail: (id: string) => call<ReportDetail>('GET', `/reports/${e(id)}`),
+  proposeFix: (id: string) => call<{ proposal: ReportProposal }>('POST', `/reports/${e(id)}/proposal`),
+  applyFix: (id: string, b: ReportApplyRequest) => call<ReportResult>('POST', `/reports/${e(id)}/apply`, b),
+  undoFix: (id: string) => call<ReportResult>('POST', `/reports/${e(id)}/undo`),
+  validateReport: (id: string, decision: 'valide' | 'rejete') => call<ReportResult>('POST', `/reports/${e(id)}/validate`, { decision }),
   /** `size` (v1.7): 5, 10, 15 ou 20 (defaut 10). */
   session: (docId: string, size?: number) => call<Session>('GET', `/docs/${e(docId)}/session${size ? `?size=${size}` : ''}`),
   /** S'entrainer sur plusieurs fiches ou un dossier (v1.7). */

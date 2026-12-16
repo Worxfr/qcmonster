@@ -23,3 +23,6 @@ export const SHARE_ENABLED: boolean = e.VITE_SHARE_ENABLED === 'true';
 
 /** Support: bouton « Signaler un probleme ». Ferme par defaut, comme `BUGREPORT_ENABLED` cote serveur; a ouvrir ensemble (VITE_BUGREPORT_ENABLED=true). */
 export const BUGREPORT_ENABLED: boolean = e.VITE_BUGREPORT_ENABLED === 'true';
+
+/** #169: ecran « Signalements » du parent (corriger ou retirer une phrase). Ferme par defaut, comme `REPORTFIX_ENABLED` cote serveur (qui exige aussi REVISE_ENABLED); a ouvrir ensemble (VITE_REPORTFIX_ENABLED=true). */
+export const REPORTFIX_ENABLED: boolean = e.VITE_REPORTFIX_ENABLED === 'true';
