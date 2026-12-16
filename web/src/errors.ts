@@ -2,7 +2,8 @@
 // les actions proposees. `describeError` ne renvoie JAMAIS le texte brut d'une exception (navigateur, Cognito, reseau): seuls les messages
 // du serveur de la liste blanche ci-dessous sont repris, parce qu'ils sont deja ecrits pour l'eleve.
 import { ApiError } from './api';
-import { AuthFlowError } from './auth';
+import { AuthFlowError, FriendlyError } from './error-classes';
+export { FriendlyError };
 
 export type ErrorAction = 'retry' | 'reload' | 'home' | 'login' | 'report';
 
@@ -78,8 +79,9 @@ export const BY_CODE: Record<string, Entry> = {
 };
 
 /** Messages du serveur deja ecrits pour l'eleve: repris tels quels. Les autres codes ont leur texte propre ci-dessus. */
-const SERVER_MESSAGE_CODES = new Set(['requete_invalide']);
-const GENERIC_SERVER_MESSAGES = new Set(['Requête invalide', 'Erreur interne']);
+/** Codes generiques dont le message precis (ecrit pour l'eleve par le handler) vaut mieux que le texte du catalogue. Les autres codes ont un texte fixe ci-dessus. */
+const SERVER_MESSAGE_CODES = new Set(['requete_invalide', 'etat_invalide', 'interdit', 'introuvable', 'indisponible']);
+const GENERIC_SERVER_MESSAGES = new Set(['Requête invalide', 'Erreur interne', 'Introuvable', 'État incompatible', 'Réessaie', 'Accès refusé']);
 
 const NETWORK_TEXT = /failed to fetch|load failed|networkerror|network request failed|network error|fetch failed/i;
 /** Noms d'erreurs de la bibliotheque Cognito (`e.name` ou `e.code`). */
@@ -88,7 +90,12 @@ const COGNITO_WAIT = new Set(['TooManyRequestsException', 'LimitExceededExceptio
 const COGNITO_CONFIRM = new Set(['UserNotConfirmedException', 'PasswordResetRequiredException']);
 const CON_LOGIN = entry('QCM-CON-01', "L'identifiant ou le mot de passe n'est pas bon.", ['retry']);
 const CON_WAIT = entry('QCM-CON-02', 'Trop d\'essais. Attends quelques minutes, puis réessaie.', ['retry']);
+const COGNITO_CODE = new Set(['CodeMismatchException', 'ExpiredCodeException']);
+const CON_CODE = entry('QCM-CON-05', "Ce code n'est pas bon ou a expiré. Réessaie.", ['retry']);
 const CON_CONFIRM = entry('QCM-CON-03', 'Ton compte doit encore être confirmé. Demande de l\'aide à ton parent.', ['home']);
+
+/** Entrees sans code du contrat (statut HTTP, Cognito, erreur inconnue): reprises dans docs/errors.md. */
+export const EXTRA: Record<string, Entry> = { 'HTTP 401': SESSION, 'HTTP 413': FILE, 'HTTP 502/503/504': BUSY, 'Cognito: refus (connexion)': CON_LOGIN, 'Cognito: trop d\'essais': CON_WAIT, 'Cognito: compte a confirmer': CON_CONFIRM, 'Cognito: code MFA': CON_CODE, 'erreur inconnue': OTHER };
 
 export interface DescribeOptions {
   /** `login`: un refus Cognito veut dire « mauvais mot de passe »; ailleurs il veut dire « session perdue ». */
@@ -108,6 +115,7 @@ function resolve(e: unknown, opts: DescribeOptions): { entry: Entry; err?: ApiEr
       : e.status === 502 || e.status === 503 || e.status === 504 ? BUSY : e.status >= 500 ? SRV : OTHER;
     return { entry: byStatus, err: e, requestId: id };
   }
+  if (e instanceof FriendlyError) return { entry: entry('QCM-APP-03', e.message, ['retry']) };
   if (e instanceof AuthFlowError) return { entry: entry('QCM-CON-04', e.message, ['retry']) };
   const name = (e as { name?: unknown; code?: unknown } | null)?.name ?? (e as { code?: unknown } | null)?.code;
   const text = e instanceof Error ? e.message : '';
@@ -115,18 +123,33 @@ function resolve(e: unknown, opts: DescribeOptions): { entry: Entry; err?: ApiEr
   if (typeof name === 'string') {
     if (COGNITO_WAIT.has(name)) return { entry: CON_WAIT };
     if (COGNITO_CONFIRM.has(name)) return { entry: CON_CONFIRM };
+    if (COGNITO_CODE.has(name)) return { entry: CON_CODE };
     if (COGNITO_LOGIN.has(name)) return { entry: opts.where === 'login' ? CON_LOGIN : SESSION };
   }
   if (/^(session absente|non connecte)$/i.test(text)) return { entry: SESSION };
+  if (/^Envoi impossible/.test(text)) return { entry: NET_UPLOAD };
   return { entry: OTHER };
 }
 
 export function describeError(e: unknown, opts: DescribeOptions = {}): Described {
   const { entry: en, err, requestId } = resolve(e, opts);
   let message = typeof en.message === 'function' ? (err ? en.message(err) : '') : en.message;
-  if (err && SERVER_MESSAGE_CODES.has(err.code) && err.message && !GENERIC_SERVER_MESSAGES.has(err.message) && err.message.length <= 200 && !/^Erreur \d{3}$/.test(err.message)) message = err.message;
+  if (err && SERVER_MESSAGE_CODES.has(err.code) && err.message && !GENERIC_SERVER_MESSAGES.has(err.message) && err.message.length <= 200 && !/^Erreur \d{3}$/.test(err.message) && !/^[A-Za-z ]*(too many|forbidden|unauthorized|not found|bad request)/i.test(err.message)) message = err.message;
   return { code: en.code, message, actions: en.actions, ...(requestId ? { requestId } : {}) };
 }
 
 /** Forme courte pour l'ecran et le support: 8 premiers caracteres de l'identifiant de requete, en minuscules. */
 export const shortRequestId = (id?: string): string | undefined => (id ? id.replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toLowerCase() : undefined);
+
+// shortcut: les ecrans gardent leurs erreurs sous forme de TEXTE (state string). `errMessage` renvoie ce texte et retient la description complete (code, identifiant de requete,
+// actions) sous ce texte; `ErrorBox` la retrouve par le texte. Deux erreurs differentes au texte identique partagent la derniere description. A remplacer par un etat structure
+// si un ecran doit un jour montrer deux erreurs de meme texte en meme temps.
+const seen = new Map<string, Described>();
+export function errMessage(e: unknown, opts: DescribeOptions = {}): string {
+  const d = describeError(e, opts);
+  seen.delete(d.message);
+  seen.set(d.message, d);
+  if (seen.size > 50) seen.delete(seen.keys().next().value as string);
+  return d.message;
+}
+export const describedOf = (message: string | null | undefined): Described | undefined => (message ? seen.get(message) : undefined);

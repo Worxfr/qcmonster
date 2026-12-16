@@ -27,7 +27,7 @@ export function Parent() {
   const [error, setError] = useState<string | null>(null);
 
   if (d.loading) return <Loading />;
-  if (!d.data) return <ErrorBox message={d.error} />;
+  if (!d.data) return <ErrorBox message={d.error} full onRetry={d.reload} />;
   const dash = d.data;
   const used = dash.familyPagesLimit - dash.familyPagesRemaining;
   const pct = dash.familyPagesLimit ? Math.round((used / dash.familyPagesLimit) * 100) : 0;

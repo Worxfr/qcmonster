@@ -1,10 +1,15 @@
 # Catalogue des erreurs
 
-Genere par `web/src/errors-doc.test.ts`. Le code est stable; le message peut etre reformule.
+Genere par `web/src/errors-doc.test.ts`. Le code est stable; le message peut etre reformule. Les textes ecrits expres par un ecran (QCM-APP-03) ou par un parcours d'inscription (QCM-CON-04) sont montres tels quels.
 
 | Code | Source | Message | Actions |
 |---|---|---|---|
 | QCM-APP-01 | (ecran plante) | Oups, cet écran a planté. Recharge la page. | reload, home, report |
+| QCM-APP-02 | erreur inconnue | Quelque chose n'a pas marché. Réessaie dans un instant. | retry, report |
+| QCM-CON-01 | Cognito: refus (connexion) | L'identifiant ou le mot de passe n'est pas bon. | retry |
+| QCM-CON-02 | Cognito: trop d'essais | Trop d'essais. Attends quelques minutes, puis réessaie. | retry |
+| QCM-CON-03 | Cognito: compte a confirmer | Ton compte doit encore être confirmé. Demande de l'aide à ton parent. | home |
+| QCM-CON-05 | Cognito: code MFA | Ce code n'est pas bon ou a expiré. Réessaie. | retry |
 | QCM-COU-01 | cours_plein | Ce cours est complet : 30 pages et 20 parties au plus. Tu peux scanner ces pages comme un nouveau cours. | home |
 | QCM-COU-02 | fiche_trop_revisee | Cette fiche a été trop modifiée. Supprime-la et scanne le cours à nouveau. | home, report |
 | QCM-COU-03 | plafond_revisions | Tu as atteint la limite de modifications pour aujourd'hui. Reviens demain. | home |
@@ -23,6 +28,7 @@ Genere par `web/src/errors-doc.test.ts`. Le code est stable; le message peut etr
 | QCM-EXO-09 | plafond_copies | Tu as atteint la limite de corrections : 3 par exercice et 5 par jour. Regarde la solution, ou reviens demain. | home |
 | QCM-EXO-10 | copie_deja_rendue | Cette photo a déjà été rendue. Prends ta copie du moment en photo. | retry |
 | QCM-EXO-11 | en_correction | La correction est encore en cours. Attends son retour, puis tu pourras supprimer cette copie. | home |
+| QCM-FIC-01 | HTTP 413 | Ce fichier est trop gros. Prends la photo d'un peu plus loin ou envoie moins de pages d'un coup. | retry, report |
 | QCM-INT-01 | introuvable | Je ne trouve plus ça. Il a peut-être été supprimé. | home |
 | QCM-LIM-01 | trop_rapide | Tu vas un peu vite. Attends quelques secondes, puis réessaie. | retry |
 | QCM-LIM-02 | quota_epuise | Tu as utilisé toutes tes pages ce mois-ci. Elles reviennent le 01/01/2027. | home |
@@ -38,5 +44,7 @@ Genere par `web/src/errors-doc.test.ts`. Le code est stable; le message peut etr
 | QCM-PSE-02 | pseudo_pris | Ce surnom est déjà pris dans ta famille, essaie-en un autre. | retry |
 | QCM-QUI-01 | aucune_question | Il n'y a pas encore de question pour ça. Scanne ou lis un cours d'abord. | home |
 | QCM-REQ-01 | requete_invalide | Ça n'a pas marché. Vérifie ce que tu as écrit et réessaie. | retry, report |
+| QCM-SES-01 | HTTP 401 | Ta session est terminée. Reconnecte-toi pour continuer. | login |
 | QCM-SRV-01 | erreur_interne | Un problème est arrivé chez nous, ce n'est pas ta faute. Réessaie dans un instant. | retry, home, report |
 | QCM-SRV-01 | indisponible | Un problème est arrivé chez nous, ce n'est pas ta faute. Réessaie dans un instant. | retry, home, report |
+| QCM-SRV-02 | HTTP 502/503/504 | QCMonster est très occupé. Attends un peu et réessaie. | retry, report |

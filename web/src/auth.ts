@@ -1,3 +1,4 @@
+import { AuthFlowError } from './error-classes';
 import { AuthenticationDetails, CognitoUser, CognitoUserAttribute, CognitoUserPool, type CognitoRefreshToken } from 'amazon-cognito-identity-js';
 import { CONFIG_ERROR, COGNITO_CLIENT_ID, COGNITO_SIGNUP_CLIENT_ID, COGNITO_POOL_ID, MOCK_AUTH } from './env';
 
@@ -115,7 +116,7 @@ export function signOut(): void {
 
 // --- Inscription du parent et mot de passe oublie (client -signup, sans secret, sans flux de connexion) ---
 // Un code d'invitation refuse a un seul message (absent, inconnu ou utilise). L'identifiant etant aleatoire, « e-mail deja utilise » ne vient que de la confirmation (alias).
-export class AuthFlowError extends Error {}
+export { AuthFlowError };
 const fail = (m: string) => new AuthFlowError(m);
 const codeOf = (e: unknown) => (e as { code?: string; name?: string } | null)?.code ?? (e as { name?: string } | null)?.name ?? '';
 const GENERIC = "Ça n'a pas marché. Vérifie ce que tu as écrit et réessaie dans un instant.";
