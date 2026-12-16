@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '../api';
 import { BUGREPORT_ENABLED } from '../env';
 import { describeError, type Described } from '../errors';
@@ -55,7 +56,8 @@ function ReportSheet({ described, onClose }: { described?: Described; onClose: (
     }
   }
 
-  return (
+  // Portail dans <body>: un parent avec `transform` ou `margin-left` (page a gauche du menu sur PC) ferait du voile `fixed` un voile partiel.
+  return createPortal(
     <div className="sheet-back" onKeyDown={onKeyDown}>
       <div ref={box} className="sheet" role="dialog" aria-modal="true" aria-labelledby="report-title">
         <h2 id="report-title">Signaler un problème</h2>
@@ -77,6 +79,7 @@ function ReportSheet({ described, onClose }: { described?: Described; onClose: (
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

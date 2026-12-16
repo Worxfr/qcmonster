@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda';
 import type { Key } from '../../../shared/ddb/keys.js';
 import { BUG_MAIL_WINDOW_S, BUG_PER_DAY, BUG_TTL_S, createBugReport, listBugReports, maskComment, parseBug, type BugDb, type BugDeps } from './bugreport.js';
@@ -48,6 +48,22 @@ describe('createBugReport', () => {
     const dump = JSON.stringify(it);
     for (const secret of ['sub-eleve-1', 'stu1', 'fam-secrete-1']) expect(dump).not.toContain(secret);
     expect(Object.keys(it).sort()).toEqual(['PK', 'SK', 'appVersion', 'at', 'browser', 'clientAt', 'comment', 'errorCode', 'family', 'ref', 'requestId', 'role', 'screen', 'status', 'ttl']);
+  });
+  it('journaux: ni le commentaire, ni l\'adresse saisie, ni le jeton, ni l\'ecran ne sont ecrits; seuls step et status', async () => {
+    const out: string[] = [];
+    const spy = vi.spyOn(process.stdout, 'write').mockImplementation((s) => (out.push(String(s)), true));
+    try {
+      const s = setup();
+      await createBugReport(s.deps, eleve, parseBug({ ...body, comment: 'mon mail marie@example.com et mon secret CARAMEL' }));
+      const bad = setup({ notify: async () => { throw new Error('SNS: CARAMEL'); } });
+      await createBugReport(bad.deps, eleve, parseBug({ ...body, comment: 'CARAMEL' }));
+    } finally {
+      spy.mockRestore();
+    }
+    const text = out.join('');
+    expect(text.length).toBeGreaterThan(0);
+    for (const secret of ['CARAMEL', 'marie', 'example.com', 'sub-eleve-1', 'fam-secrete-1', '/cours/:id', 'AbCd1234']) expect(text).not.toContain(secret);
+    expect(out.every((l) => Object.keys(JSON.parse(l)).every((k) => ['ts', 'step', 'status'].includes(k)))).toBe(true);
   });
   it('404 tant que la fonction est fermee, rien n\'est ecrit', async () => {
     const s = setup({ enabled: false });

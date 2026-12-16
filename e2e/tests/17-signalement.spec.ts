@@ -17,6 +17,12 @@ test.describe('Signaler un problème', () => {
 
     await page.getByRole('button', { name: 'Signaler un problème' }).click();
     await expect(page.getByRole('dialog', { name: 'Signaler un problème' })).toBeVisible();
+    // PC: le voile couvre toute la fenetre et la feuille est centree (portail dans body).
+    const vp = page.viewportSize()!;
+    const veil = (await page.locator('.sheet-back').boundingBox())!;
+    expect([veil.x, veil.y, Math.round(veil.width), Math.round(veil.height)]).toEqual([0, 0, vp.width, vp.height]);
+    const sheet = (await page.locator('.sheet').boundingBox())!;
+    expect(Math.abs(sheet.x + sheet.width / 2 - vp.width / 2)).toBeLessThan(2);
     await page.getByLabel(/Dis-nous ce qui s'est passé/).fill('Écran vide au démarrage');
     await page.getByRole('button', { name: 'Envoyer' }).click();
     await expect(page.getByText('r-test01')).toBeVisible();
