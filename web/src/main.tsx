@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { UpdateBanner } from './components/UpdateBanner';
+import { NewVersionNotice, UpdateBanner } from './components/UpdateBanner';
 import { SHARE_ENABLED } from './env';
 import { dropShareFragment, isSharePath } from './share';
 import '@fontsource/nunito/latin-600.css';
@@ -29,6 +29,7 @@ async function start() {
   root.render(
     <StrictMode>
       <UpdateBanner />
+      <NewVersionNotice />
       <ErrorBoundary><App /></ErrorBoundary>
     </StrictMode>,
   );
