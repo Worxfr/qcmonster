@@ -1,0 +1,25 @@
+/* Signalements du parent (#169): clair, vif. Aucun style en ligne (CSP style-src 'self'). */
+.rf-tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.rf-tabs .btn.on { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+.rf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.rf-row { display: grid; gap: .45rem; text-decoration: none; color: inherit; min-height: 44px; }
+.rf-row:hover, .rf-row:focus-visible { border-color: var(--brand); }
+.rf-row-top { display: flex; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.rf-quote { color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+.rf-quote.big { margin: 0; font-size: 1.1rem; border-left: 5px solid var(--sun); padding-left: .8rem; }
+.rf-chips { display: flex; gap: .4rem; flex-wrap: wrap; }
+.rf-sentence { margin: 0; font-size: 1.15rem; background: var(--brand-soft); border-radius: 14px; padding: .8rem 1rem; overflow-wrap: anywhere; }
+.rf-note { margin: .5rem 0 0; font-size: .95rem; }
+.rf-choices { border: 0; padding: 0; margin: .6rem 0; display: grid; gap: .5rem; }
+.rf-choice { display: flex; gap: .6rem; align-items: center; border: 2px solid var(--line); border-radius: 14px; padding: .7rem .9rem; min-height: 48px; background: #fff; font-weight: 800; }
+.rf-choice.on { border-color: var(--brand); background: var(--brand-soft); }
+.rf-choice input { width: 1.2rem; height: 1.2rem; flex: none; }
+.rf-label { display: block; font-weight: 800; margin: .8rem 0 .3rem; }
+.rf-text { width: 100%; box-sizing: border-box; font: inherit; border: 2px solid var(--line); border-radius: 14px; padding: .7rem .9rem; resize: vertical; }
+.rf-diff { margin: 0; font-size: 1.1rem; background: #fff; border: 2px dashed var(--line); border-radius: 14px; padding: .8rem 1rem; overflow-wrap: anywhere; }
+.rf-diff ins { background: var(--ok-bg); color: var(--ok); text-decoration: underline; font-weight: 900; }
+.rf-diff del { background: var(--bad-bg); color: var(--bad); text-decoration: line-through; }
+.rf-impact { display: flex; gap: .4rem; align-items: flex-start; margin: .9rem 0; font-size: .95rem; }
+.rf-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+.rf-done { display: flex; gap: .4rem; align-items: center; background: var(--ok-bg); color: var(--ok); border-radius: 14px; padding: .7rem 1rem; font-weight: 800; }
+.rf-card-link { display: flex; gap: .7rem; align-items: center; text-decoration: none; color: inherit; min-height: 44px; }
