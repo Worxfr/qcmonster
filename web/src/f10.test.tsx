@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { MB, big, setOutSize, stubBrowser } from './resize-support';
 
 // F10: ajout de pages a un cours. API simulee par un routeur local.
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
@@ -38,7 +39,7 @@ beforeEach(() => {
     return json({ code: 'introuvable', message: 'Introuvable' }, 404);
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 async function open(hash: string) {
   sessionStorage.setItem('qcm.mockRole', 'eleve');
@@ -144,5 +145,39 @@ describe('ajout de pages (F10)', () => {
     await open('#/scan/ajout/C1');
     expect(await screen.findByLabelText("Prendre une photo avec l'appareil")).toHaveAttribute('capture', 'environment');
     expect(screen.getByLabelText('Choisir des photos dans la galerie')).toHaveAttribute('multiple');
+  });
+
+  it('une photo d\'appareil de 6 Mo passe après réduction (appareil photo et galerie)', async () => {
+    stubBrowser(4000, 3000);
+    await open('#/scan');
+    await userEvent.upload(await screen.findByLabelText("Prendre une photo avec l'appareil"), big(6, 'gros.jpg'));
+    expect(await screen.findByRole('button', { name: 'Envoyer 1 page' })).toBeInTheDocument();
+    await userEvent.upload(screen.getByLabelText('Choisir des photos dans la galerie'), big(7, 'autre.jpg'));
+    expect(await screen.findByRole('button', { name: 'Envoyer 2 pages' })).toBeInTheDocument();
+    expect(screen.queryByText(/trop lourde/)).toBeNull();
+  });
+
+  it("l'ajout de pages réduit aussi les photos", async () => {
+    stubBrowser(4000, 3000);
+    routes['GET /cours/C1'] = () => json(cours(4));
+    await open('#/scan/ajout/C1');
+    await userEvent.upload(await screen.findByLabelText('Choisir des photos dans la galerie'), big(6, 'gros.jpg'));
+    expect(await screen.findByRole('button', { name: /Ajouter 1 page au cours/ })).toBeInTheDocument();
+  });
+
+  it('si la réduction est impossible, le contrôle des 5 Mo s\'applique comme avant', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => { throw new Error('non'); }));
+    await open('#/scan');
+    await userEvent.upload(await screen.findByLabelText('Choisir des photos dans la galerie'), big(6, 'gros.jpg'));
+    expect(await screen.findByText(/« gros.jpg » est trop lourde \(5 Mo au maximum\)/)).toBeInTheDocument();
+  });
+
+  it('une photo qui reste au-dessus de 5 Mo après réduction est refusée', async () => {
+    stubBrowser(4000, 3000);
+    setOutSize(5.5 * MB);
+    await open('#/scan');
+    await userEvent.upload(await screen.findByLabelText('Choisir des photos dans la galerie'), big(9, 'enorme.jpg'));
+    expect(await screen.findByText(/« enorme.jpg » est trop lourde/)).toBeInTheDocument();
+    setOutSize(800 * 1024);
   });
 });

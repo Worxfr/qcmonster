@@ -26,6 +26,26 @@ test.describe('Parcours d\'erreur', () => {
     await expect(page.getByRole('list', { name: /Pages à envoyer/ }).getByRole('listitem')).toHaveCount(10);
   });
 
+  test('une vraie photo de plus de 5 Mo est réduite puis acceptée, avec l\'appareil photo', async ({ page }) => {
+    const b64 = await page.evaluate(async () => {
+      const c = document.createElement('canvas');
+      c.width = 4000; c.height = 3000;
+      const g = c.getContext('2d')!;
+      const id = g.createImageData(c.width, c.height);
+      for (let i = 0; i < id.data.length; i += 4) { id.data[i] = Math.random() * 255; id.data[i + 1] = Math.random() * 255; id.data[i + 2] = Math.random() * 255; id.data[i + 3] = 255; }
+      g.putImageData(id, 0, 0);
+      const blob: Blob = await new Promise((ok) => c.toBlob((b) => ok(b!), 'image/jpeg', 0.95));
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+      return btoa(bin);
+    });
+    const buffer = Buffer.from(b64, 'base64');
+    expect(buffer.length).toBeGreaterThan(5 * 1024 * 1024);
+    await page.getByLabel("Prendre une photo avec l'appareil").setInputFiles({ name: 'IMG_gros.jpg', mimeType: 'image/jpeg', buffer });
+    await expect(page.getByRole('button', { name: 'Envoyer 1 page' })).toBeVisible();
+    await expect(page.getByText('trop lourde')).toHaveCount(0);
+  });
+
   test('un fichier de plus de 5 Mo est refusé avec son nom', async ({ page }) => {
     await page.locator('input[type=file][multiple]').setInputFiles(bigFile(6));
     await expect(page.getByRole('alert')).toContainText('trop lourde');
