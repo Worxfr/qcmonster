@@ -9,6 +9,7 @@ import { errMsg, useLoad } from '../hooks';
 import { plural, subjectLabel } from '../labels';
 import { go } from '../router';
 import { MyScans } from './MyScans';
+import { shrinkPhoto } from '../resize';
 
 export const MAX_PAGES = 10;
 /** Un cours tient 30 pages et 20 sections au plus (contrat 1.6). */
@@ -65,15 +66,21 @@ function ScanForm({ coursId, cours }: { coursId?: string; cours?: { pages: numbe
   const busy = sent !== null;
   const tooMany = left !== undefined && pages.length > left;
 
-  function pick(e: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? []);
+  const pagesRef = useRef<Page[]>([]);
+  pagesRef.current = pages;
+
+  async function pick(e: ChangeEvent<HTMLInputElement>) {
+    const chosen = Array.from(e.target.files ?? []);
     e.target.value = '';
+    // Réduction avant le contrôle des 5 Mo (seulement pour les JPEG et PNG; le reste est refusé comme avant).
+    const files = await Promise.all(chosen.map((f) => (TYPES.includes(f.type) ? shrinkPhoto(f, MAX_BYTES) : f)));
+    const have = pagesRef.current.length;
     const msgs: string[] = [];
     const ok: Page[] = [];
     for (const f of files) {
       if (!TYPES.includes(f.type)) msgs.push(`« ${f.name} » n'est pas une photo JPEG ou PNG.`);
       else if (f.size > MAX_BYTES) msgs.push(`« ${f.name} » est trop lourde (5 Mo au maximum).`);
-      else if (pages.length + ok.length >= maxPages) {
+      else if (have + ok.length >= maxPages) {
         if (!msgs.some((m) => m.includes('au maximum'))) msgs.push(`${maxPages} ${plural(maxPages, 'page', 'pages')} au maximum${cours ? ' pour cet ajout' : ''} : les photos en trop n'ont pas été ajoutées.`);
       } else {
         const url = URL.createObjectURL(f);
@@ -83,7 +90,10 @@ function ScanForm({ coursId, cours }: { coursId?: string; cours?: { pages: numbe
     }
     setMessages(msgs);
     setError(null);
-    if (ok.length) setPages((p) => [...p, ...ok]);
+    if (ok.length) {
+      pagesRef.current = [...pagesRef.current, ...ok];
+      setPages((p) => [...p, ...ok]);
+    }
   }
 
   const move = (i: number, d: number) => setPages((p) => {
