@@ -18,6 +18,9 @@ updates:
       # Le runtime (Lambdas et CI) est Node 22.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # @eslint/js 10 exige eslint 10 (ERESOLVE a l'installation) et active no-useless-assignment (4 erreurs de lint). Migrer eslint et @eslint/js ensemble.
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /infra/layers/sharp
     schedule:
