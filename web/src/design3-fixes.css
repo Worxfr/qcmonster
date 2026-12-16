@@ -2,7 +2,7 @@
 
 /* Confettis: seulement autour de la mascotte, jamais sur le texte (la zone s'arrete au-dessus du titre) et toujours derriere. */
 .confetti { inset: 0 0 auto 0; height: 15rem; overflow: hidden; z-index: 0; }
-.result > .mascot, .result > h2, .result > p, .result > ul, .result > div { position: relative; z-index: 1; }
+.result > .mascot, .result > h2, .result > p, .result > ul { position: relative; z-index: 1; }
 
 /* Quiz « trous »: une fois la reponse donnee, le bouton Valider grise est masque (la banniere de retour prend la place). */
 .gap-form.is-answered .btn-big { display: none; }
@@ -22,3 +22,19 @@
 .student .hero-row > .mascot { grid-row: 1; width: 96px !important; margin: 0; }
 .student .hero-row > .grow { min-width: 0; }
 .student h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+
+/* Les confettis restent en position absolue (la regle ci-dessus ne vise que les blocs de contenu). */
+.result > .result-actions { position: relative; z-index: 1; }
+.result > .confetti { position: absolute; }
+
+/* 320 px: cartes plus serrees, boutons de taille et reponses qui ne depassent jamais de la carte. */
+.train > *, .card > *, .paper > * { min-width: 0; }
+@media (max-width: 359px) {
+  .card { padding: 1rem .85rem; }
+  .size-picker .btn-row { gap: .35rem; }
+  .size-picker .btn { min-width: 0; padding-inline: 0; }
+  .q-ask .mascot { width: 72px !important; }
+  .q-ask .prompt { font-size: 1.15rem; padding: 1rem .9rem 1.1rem; }
+  .btn-choice { padding: .6rem .7rem; gap: .6rem; }
+  .stat-tiles li { overflow-wrap: anywhere; }
+}
