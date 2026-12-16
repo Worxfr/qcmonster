@@ -96,7 +96,15 @@ function Shell() {
   }, []);
 
   if (!me && noFamily) return <CreateFamily onReady={() => { setNoFamily(false); setError(null); setAttempt((n) => n + 1); }} />;
-  if (!me) return <main className="page">{error ? <ErrorBox message={error} /> : <Loading />}{error && <button className="btn" onClick={signOut}>Se déconnecter</button>}</main>;
+  if (!me) {
+    return (
+      <main className="page">
+        {error ? <ErrorBox message={error} /> : <Loading />}
+        {error && <button className="btn" onClick={() => { setError(null); setAttempt((n) => n + 1); }}>Réessayer</button>}
+        {error && <button className="btn btn-ghost" onClick={signOut}>Se déconnecter</button>}
+      </main>
+    );
+  }
 
   const parent = me.role === 'parent';
   const [, seg, arg, arg2] = route.split('?')[0].split('/');
