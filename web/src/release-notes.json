@@ -1,0 +1,18 @@
+{
+  "releases": [
+    {
+      "version": "0.2.0",
+      "date": "2026-12-16",
+      "eleves": [
+        "QCMonster a un nouveau look, avec ton monstre qui grandit.",
+        "Dans Scanner, tu peux prendre ta leçon en photo avec le bouton « Prendre une photo »."
+      ],
+      "parents": [
+        "QCMonster a un nouveau look, plus clair et plus joyeux.",
+        "Dans Scanner, votre enfant peut prendre son cours en photo directement.",
+        "Nouvelle page Nouveautés pour suivre les changements de l'application."
+      ],
+      "release": false
+    }
+  ]
+}
