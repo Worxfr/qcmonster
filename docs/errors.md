@@ -10,6 +10,11 @@ Genere par `web/src/errors-doc.test.ts`. Le code est stable; le message peut etr
 | QCM-CON-02 | Cognito: trop d'essais | Trop d'essais. Attends quelques minutes, puis réessaie. | retry |
 | QCM-CON-03 | Cognito: compte a confirmer | Ton compte doit encore être confirmé. Demande de l'aide à ton parent. | home |
 | QCM-CON-05 | Cognito: code MFA | Ce code n'est pas bon ou a expiré. Réessaie. | retry |
+| QCM-COR-01 | phrase_introuvable | Cette phrase n'est plus dans le cours : elle a déjà été corrigée ou retirée. | home |
+| QCM-COR-02 | phrase_modifiee | La phrase a changé depuis que tu l'as vue. Recharge la page. | reload |
+| QCM-COR-03 | modification_impossible | Cette modification n'est pas possible pour cette phrase. Essaie de la corriger plutôt que de la retirer. | home |
+| QCM-COR-04 | plafond_signalements_ouverts | Il y a déjà trois signalements en attente sur cette fiche. Attends qu'un parent les traite. | home |
+| QCM-COR-05 | plafond_propositions | Trop de propositions automatiques aujourd'hui. Écris la correction toi-même, ou reviens demain. | home |
 | QCM-COU-01 | cours_plein | Ce cours est complet : 30 pages et 20 parties au plus. Tu peux scanner ces pages comme un nouveau cours. | home |
 | QCM-COU-02 | fiche_trop_revisee | Cette fiche a été trop modifiée. Supprime-la et scanne le cours à nouveau. | home, report |
 | QCM-COU-03 | plafond_revisions | Tu as atteint la limite de modifications pour aujourd'hui. Reviens demain. | home |
