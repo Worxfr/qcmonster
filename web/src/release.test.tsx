@@ -42,6 +42,10 @@ describe('fetchLiveNotes', () => {
     reply(JSON.stringify({ releases: [entry('0.3.0')] }), 'application/json');
     expect((await fetchLiveNotes())?.releases[0].version).toBe('0.3.0');
   });
+  it('exige un type JSON meme si le corps est un JSON valide', async () => {
+    reply(JSON.stringify({ releases: [entry('0.3.0')] }), 'text/plain');
+    expect(await fetchLiveNotes()).toBeNull();
+  });
   it('ignore le index.html du fallback SPA (200, text/html)', async () => {
     reply('<!doctype html><html></html>', 'text/html');
     expect(await fetchLiveNotes()).toBeNull();
