@@ -9,6 +9,7 @@ import { plural } from '../labels';
 import { LIMITS, dayLabel, shareUrl } from '../share';
 import type { MyShare, ShareCreated, ShareableQuestion } from '../types';
 import './share.css';
+import { FriendlyError } from '../errors';
 
 /**
  * La regle du partage, en une phrase pour l'eleve. Source: `shared/share-rules.ts` (`shareableReason`) et `api/src/game/answers.ts`:
@@ -35,7 +36,7 @@ export function shareError(e: unknown): string {
 }
 
 const friendly = (e: unknown): never => {
-  throw new Error(shareError(e));
+  throw new FriendlyError(shareError(e));
 };
 
 /** Creer un lien depuis une fiche: 5 a 20 questions deja reussies, un titre, une duree. Le lien n'est montre qu'une fois. */

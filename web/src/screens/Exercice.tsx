@@ -10,6 +10,7 @@ import { go } from '../router';
 import type { Exercice as Exo } from '../types';
 import { usePoll } from '../usePoll';
 import './exo.css';
+import { FriendlyError } from '../errors';
 
 interface Photo { key: number; file: File; url: string }
 let seq = 0;
@@ -184,7 +185,7 @@ function Rendre({ exo, onSent }: { exo: Exo; onSent: (copieId: string) => void }
     try {
       if (!draft.current) {
         const c = await api.createCopie(exo.exoId, photos.length, photos[0].file.type);
-        if (c.envois.length < photos.length) throw new Error('Le serveur n\'a pas préparé assez d\'envois.');
+        if (c.envois.length < photos.length) throw new FriendlyError('Le serveur n\'a pas préparé assez d\'envois.');
         for (let i = 0; i < photos.length; i++) {
           const envoi = c.envois.find((x) => x.page === i + 1) ?? c.envois[i];
           try { await uploadScan(envoi, photos[i].file); } catch { await uploadScan(envoi, photos[i].file); } // un deuxieme essai par page

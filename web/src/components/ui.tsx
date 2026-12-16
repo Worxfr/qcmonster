@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
+import { signOut } from '../auth';
+import { describedOf, shortRequestId } from '../errors';
 import { CLAIM_LABEL } from '../game';
+import { ReportProblem } from './ReportProblem';
 import { Icon, type IconName } from './Icon';
 import type { Claim } from '../types';
 
@@ -13,8 +16,33 @@ export function Pill({ status }: { status: Claim['status'] }) {
   );
 }
 
-export function ErrorBox({ message }: { message: string | null }) {
-  return message ? <p role="alert" className="error">{message}</p> : null;
+/**
+ * Bandeau d'erreur. Si le texte vient du catalogue (`errMsg`), le code `QCM-XXX-NN` et l'identifiant de requete (8 caracteres) s'affichent discretement dessous.
+ * `full`: l'erreur remplace tout l'ecran; le bandeau propose alors toujours une issue (Reessayer si `onRetry`, Recharger, Se reconnecter, Retour a l'accueil).
+ */
+export function ErrorBox({ message, full, onRetry }: { message: string | null; full?: boolean; onRetry?: () => void }) {
+  if (!message) return null;
+  const d = describedOf(message);
+  const rid = shortRequestId(d?.requestId);
+  return (
+    <>
+      <p role="alert" className="error">{message}</p>
+      {d && (
+        <p className="err-code" aria-label={`Code de l'erreur ${d.code}${rid ? `, requête ${rid}` : ''}`}>
+          <span aria-hidden="true">{d.code}{rid ? ` · ${rid}` : ''}</span>
+        </p>
+      )}
+      {full && (
+        <div className="err-actions">
+          {onRetry && (!d || d.actions.includes('retry')) && <button className="btn" onClick={onRetry}>Réessayer</button>}
+          {d?.actions.includes('reload') && <button className="btn" onClick={() => window.location.reload()}>Recharger la page</button>}
+          {d?.actions.includes('login') && <button className="btn" onClick={signOut}>Se reconnecter</button>}
+          <a className="btn btn-ghost" href="#/">Retour à l'accueil</a>
+          {d?.actions.includes('report') && <ReportProblem described={d} />}
+        </div>
+      )}
+    </>
+  );
 }
 
 export function Loading({ text = 'Chargement…' }: { text?: string }) {

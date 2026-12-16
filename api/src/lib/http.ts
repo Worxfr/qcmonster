@@ -5,7 +5,7 @@ import type { ZodType } from 'zod';
 import { log } from '../../../shared/log/index.js';
 import { PSEUDO_REFUSED_MESSAGE, PSEUDO_TAKEN_MESSAGE } from '../../../shared/pseudo-rules.js';
 
-export type ErrorCode = 'erreur_interne' | 'requete_invalide' | 'interdit' | 'introuvable' | 'etat_invalide' | 'quota_epuise' | 'budget_epuise' | 'aucune_question' | 'pseudo_refuse' | 'pseudo_pris' | 'matiere_non_prevue' | 'plafond_exercices' | 'fiche_trop_courte' | 'pas_encore' | 'trop_tot' | 'deja_en_cours' | 'quota_copies' | 'plafond_copies' | 'copie_deja_rendue' | 'solution_vue' | 'en_correction' | 'titre_refuse' | 'questions_non_partageables' | 'plafond_partages' | 'lien_indisponible';
+export type ErrorCode = 'erreur_interne' | 'requete_invalide' | 'interdit' | 'introuvable' | 'etat_invalide' | 'quota_epuise' | 'budget_epuise' | 'aucune_question' | 'pseudo_refuse' | 'pseudo_pris' | 'matiere_non_prevue' | 'plafond_exercices' | 'fiche_trop_courte' | 'pas_encore' | 'trop_tot' | 'deja_en_cours' | 'quota_copies' | 'plafond_copies' | 'copie_deja_rendue' | 'solution_vue' | 'en_correction' | 'titre_refuse' | 'questions_non_partageables' | 'plafond_partages' | 'lien_indisponible' | 'trop_rapide' | 'plafond_signalements';
 
 /** Erreur attendue, convertie en reponse du contrat. Toute autre erreur est journalisee (code seul) puis devient un 500 generique: rien n'est relance, donc le runtime Lambda ne journalise ni message ni pile (A4). */
 export class HttpError extends Error {
@@ -115,29 +115,36 @@ export function parseBody<T>(event: { body?: string; isBase64Encoded?: boolean }
   return r.data;
 }
 
-export const json = (statusCode: number, body: unknown): APIGatewayProxyStructuredResultV2 => ({
+export const json = (statusCode: number, body: unknown, requestId?: string): APIGatewayProxyStructuredResultV2 => ({
   statusCode,
-  headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+  headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...(requestId ? { 'x-request-id': requestId } : {}) },
   body: JSON.stringify(body),
 });
 export const noContent = (): APIGatewayProxyStructuredResultV2 => ({ statusCode: 204, headers: { 'cache-control': 'no-store' } });
+
+/** Identifiant de requete de la passerelle (support): forme controlee, jamais un texte libre. */
+const requestIdOf = (event: APIGatewayProxyEventV2WithJWTAuthorizer): string | undefined => {
+  const id = event.requestContext?.requestId;
+  return typeof id === 'string' && /^[A-Za-z0-9=_-]{1,64}$/.test(id) ? id : undefined;
+};
 
 /** Enveloppe d'un handler: HttpError -> reponse du contrat; le reste est journalise (champs techniques seulement) puis repond 500 generique. */
 export function wrap(step: string, fn: (event: APIGatewayProxyEventV2WithJWTAuthorizer) => Promise<APIGatewayProxyStructuredResultV2>) {
   return async (event: APIGatewayProxyEventV2WithJWTAuthorizer): Promise<APIGatewayProxyStructuredResultV2> => {
     const t0 = Date.now();
+    const requestId = requestIdOf(event);
     try {
       const r = await fn(event);
-      log({ step, status: 'ok', durationMs: Date.now() - t0 });
-      return r;
+      log({ step, status: 'ok', durationMs: Date.now() - t0, requestId });
+      return requestId ? { ...r, headers: { ...r.headers, 'x-request-id': requestId } } : r;
     } catch (e) {
       if (e instanceof HttpError) {
-        log({ step, status: 'rejected', durationMs: Date.now() - t0 });
-        return json(e.status, { code: e.code, message: e.message, ...(e.resetDate ? { resetDate: e.resetDate } : {}) });
+        log({ step, status: 'rejected', durationMs: Date.now() - t0, requestId });
+        return json(e.status, { code: e.code, message: e.message, ...(e.resetDate ? { resetDate: e.resetDate } : {}), ...(requestId ? { requestId } : {}) }, requestId);
       }
       const name = e instanceof Error ? e.name : '';
-      log({ step, status: 'error', durationMs: Date.now() - t0, errorCode: /^[A-Za-z0-9]{1,64}$/.test(name) ? name : 'Unknown' });
-      return json(500, { code: 'erreur_interne' satisfies ErrorCode, message: 'Erreur interne' });
+      log({ step, status: 'error', durationMs: Date.now() - t0, errorCode: /^[A-Za-z0-9]{1,64}$/.test(name) ? name : 'Unknown', requestId });
+      return json(500, { code: 'erreur_interne' satisfies ErrorCode, message: 'Erreur interne', ...(requestId ? { requestId } : {}) }, requestId);
     }
   };
 }

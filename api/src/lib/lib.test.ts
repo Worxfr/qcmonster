@@ -68,7 +68,29 @@ describe('wrap', () => {
       spy.mockRestore();
     }
     expect(out.join('')).not.toContain('Secret');
-    expect(out.every((l) => Object.keys(JSON.parse(l)).every((k) => ['ts', 'step', 'status', 'durationMs', 'errorCode'].includes(k)))).toBe(true);
+    expect(out.every((l) => Object.keys(JSON.parse(l)).every((k) => ['ts', 'step', 'status', 'durationMs', 'errorCode', 'requestId'].includes(k)))).toBe(true);
+  });
+});
+
+describe('wrap: identifiant de requete', () => {
+  const withId = (id: unknown) => ({ requestContext: { requestId: id, authorizer: { jwt: { claims: { sub: 's' } } } } }) as unknown as APIGatewayProxyEventV2WithJWTAuthorizer;
+  it('en-tete x-request-id sur 200, 4xx et 500; requestId dans le corps d erreur et le journal', async () => {
+    const out: string[] = [];
+    const spy = vi.spyOn(process.stdout, 'write').mockImplementation((s) => (out.push(String(s)), true));
+    try {
+      const ok = await wrap('t', async () => json(200, {}))(withId('abc123XY='));
+      expect(ok.headers?.['x-request-id']).toBe('abc123XY=');
+      const ko = await wrap('t', async () => { throw badRequest(); })(withId('abc123XY='));
+      expect(ko.headers?.['x-request-id']).toBe('abc123XY=');
+      expect(JSON.parse(ko.body as string).requestId).toBe('abc123XY=');
+      const boom = await wrap('t', async () => { throw new Error('x'); })(withId('abc123XY='));
+      expect(JSON.parse(boom.body as string)).toEqual({ code: 'erreur_interne', message: 'Erreur interne', requestId: 'abc123XY=' });
+      const bad = await wrap('t', async () => json(200, {}))(withId('<script>'));
+      expect(bad.headers?.['x-request-id']).toBeUndefined();
+    } finally {
+      spy.mockRestore();
+    }
+    expect(out.some((l) => JSON.parse(l).requestId === 'abc123XY=')).toBe(true);
   });
 });
 
@@ -85,13 +107,13 @@ describe('garde: chaque handler verifie l\'identite du jeton', () => {
   const dir = new URL('../handlers/', import.meta.url);
   // E1: exo-gen, copie-correct et copie-fail sont invoquees par Lambda asynchrone et Step Functions (entree sans contenu), jamais par une route: pas de jeton.
   const ASYNC = ['exo-gen.ts', 'copie-correct.ts', 'copie-fail.ts'];
-  const files = readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'runtime.ts' && f !== 'shares-runtime.ts' && !ASYNC.includes(f));
+  const files = readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'runtime.ts' && f !== 'shares-runtime.ts' && f !== 'bugreport-runtime.ts' && !ASYNC.includes(f));
   it('20 handlers, tous relies a authOf ou requireAdmin (sauf l\'activation publique)', () => {
-    expect(files).toHaveLength(37); // 20 + 9 handlers E1 + 8 handlers du partage (S1) de la pile Game
+    expect(files).toHaveLength(39); // 20 + 9 handlers E1 + 8 handlers du partage (S1) + 2 du support (signalement, liste admin) de la pile Game
     for (const f of files) {
       const src = readFileSync(new URL(f, dir), 'utf8');
       if (f === 'activation-post.ts' || f === 'shares-open.ts' || f === 'shares-report.ts') expect(src, f).not.toMatch(/authOf/); // routes sans JWT
-      else if (f === 'admin-invitations.ts') expect(src).toMatch(/requireAdmin\(/); // groupe `admin` du jeton
+      else if (f === 'admin-invitations.ts' || f === 'bugreport-list.ts') expect(src).toMatch(/requireAdmin\(/); // groupe `admin` du jeton
       else expect(src, f).toMatch(/authOf\(/);
     }
   });
@@ -102,6 +124,9 @@ describe('garde: chaque handler verifie l\'identite du jeton', () => {
       if (f === 'tests-read.ts') {
         expect(src, f).not.toMatch(/rawQueryString|\be\.body\b|event\.body\b|headers|familyId|studentId|\bsid\b/);
         expect(src, f).toMatch(/requireStudent\(authOf\(e\)\)/);
+      } else if (f === 'bugreport-list.ts') {
+        // Support: seul le jour demande vient de la requete (valide en aaaa-mm-jj); le groupe `admin` vient du jeton.
+        expect(src, f).not.toMatch(/rawQueryString|\be\.body\b|event\.body\b|headers|familyId|studentId|\bsid\b/);
       } else if (f === 'session-get.ts') {
         // Q1: `size` (taille du test) vient de la requete; l'eleve et la famille viennent du jeton seul.
         expect(src, f).not.toMatch(/rawQueryString|\be\.body\b|event\.body\b|headers|familyId|studentId|\bsid\b/);

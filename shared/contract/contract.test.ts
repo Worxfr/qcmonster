@@ -40,7 +40,7 @@ const EXPECTED = [
   'GET /family/reports', 'GET /reports/{id}', 'POST /reports/{id}/proposal', 'POST /reports/{id}/apply', 'POST /reports/{id}/undo',
   // contract-v1.12 (S1 #34)
   'GET /docs/{docId}/shareable', 'POST /me/shares', 'GET /me/shares', 'DELETE /me/shares/{shareId}', 'GET /students/{sid}/shares', 'DELETE /students/{sid}/shares',
-  'DELETE /students/{sid}/shares/{shareId}', 'POST /shares/open', 'POST /shares/report',
+  'DELETE /students/{sid}/shares/{shareId}', 'POST /shares/open', 'POST /shares/report', 'POST /me/bug-reports', 'GET /admin/bug-reports',
 ];
 const ops = Object.entries(spec.paths as Record<string, Record<string, { operationId: string; responses: Record<string, unknown> }>>).flatMap(([path, item]) =>
   Object.entries(item).map(([method, op]) => ({ key: `${method.toUpperCase()} ${path}`, op })),

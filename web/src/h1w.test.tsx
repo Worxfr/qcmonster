@@ -64,6 +64,8 @@ describe('aides', () => {
   it('message d\'archive: quota horaire et limite de débit se distinguent', () => {
     expect(archiveError(new ApiError(429, 'quota_epuise', 'x'))).toMatch(/3 archives/);
     expect(archiveError(new ApiError(429, 'erreur', 'Too Many Requests'))).toMatch(/Patiente/);
+    for (const raw of ['Failed to fetch', 'Load failed']) expect(archiveError(new TypeError(raw))).toMatch(/joindre QCMonster/); // jamais le texte brut du navigateur
+    expect(archiveError(new Error('SECRET interne'))).not.toContain('SECRET');
   });
 });
 

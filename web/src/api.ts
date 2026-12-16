@@ -3,14 +3,17 @@ import { getToken, signOut } from './auth';
 import type {
   AnswerResult, PracticeRequest, PracticeSession, Dashboard, Doc, DocSummary, Job, Leaderboard, Me, Progress, ReadResult, ScanCreateResponse, Session,
   Student, ActivationResponse, FamilyCreateRequest, InvitationCreated, StudentCreateRequest, StudentCreateResponse, Transcription, Sentence,
+  BugReportRequest, BugReportCreated, BugReportList,
   ScanList, Cours, Folder, ConfirmSection, ScanQuery, Subject,
   TestPage, TestDetail, TestParentDetail, StudentProgressView, ExportArchive, TestQuery, ConfirmFigure, AddedSentence, ExportState, ReviseRequest, Revision,
   ShareableList, ShareCreateRequest, ShareCreated, MyShare, StudentShareList,
   Exercice, ExerciceResume, ExerciceCreated, ExerciceHint, ExerciceSolution, CopieCreateResponse, CopieSubmitResponse, Copie,
 } from './types';
 
+export const SESSION_ENDED = 'qcm.sessionEnded';
+
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string, public resetDate?: string) {
+  constructor(public status: number, public code: string, message: string, public resetDate?: string, public requestId?: string) {
     super(message);
   }
 }
@@ -22,10 +25,14 @@ async function call<T>(method: string, path: string, body?: unknown, auth = true
     headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  if (res.status === 401 && auth) signOut();
+  if (res.status === 401 && auth) {
+    sessionStorage.setItem(SESSION_ENDED, '1'); // l'ecran de connexion le dit une fois (QCM-SES-01)
+    signOut();
+  }
   if (!res.ok) {
-    const e = (await res.json().catch(() => ({}))) as { code?: string; message?: string; resetDate?: string };
-    throw new ApiError(res.status, e.code ?? 'erreur', e.message ?? `Erreur ${res.status}`, e.resetDate);
+    const e = (await res.json().catch(() => ({}))) as { code?: string; message?: string; resetDate?: string; requestId?: string };
+    const rid = res.headers.get('x-request-id') ?? res.headers.get('apigw-requestid') ?? e.requestId;
+    throw new ApiError(res.status, e.code ?? 'erreur', e.message ?? `Erreur ${res.status}`, e.resetDate, typeof rid === 'string' && /^[A-Za-z0-9=_-]{1,64}$/.test(rid) ? rid : undefined);
   }
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
@@ -125,6 +132,10 @@ export const api = {
   studentShares: (sid: string) => call<StudentShareList>('GET', `/students/${e(sid)}/shares`),
   deleteStudentShare: (sid: string, shareId: string) => call<void>('DELETE', `/students/${e(sid)}/shares/${e(shareId)}`),
   deleteStudentShares: (sid: string) => call<void>('DELETE', `/students/${e(sid)}/shares`),
+  /** Support (1.13.0): signalement d'un probleme, contexte minimal. 404 tant que la fonction est fermee. */
+  createBugReport: (b: BugReportRequest) => call<BugReportCreated>('POST', '/me/bug-reports', b),
+  /** Administrateur seulement. */
+  bugReports: (day?: string) => call<BugReportList>('GET', `/admin/bug-reports${day ? `?day=${e(day)}` : ''}`),
   deleteCopie: (copieId: string) => call<void>('DELETE', `/copies/${e(copieId)}`),
 };
 
@@ -133,7 +144,9 @@ export async function uploadScan(upload: { url: string; fields: Record<string, s
   const form = new FormData();
   for (const [k, v] of Object.entries(upload.fields)) form.append(k, v);
   form.append('file', file);
-  const res = await fetch(upload.url, { method: 'POST', body: form });
+  const res = await fetch(upload.url, { method: 'POST', body: form }).catch(() => {
+    throw new Error('Envoi impossible (reseau)'); // coupure pendant l'envoi: QCM-NET-02
+  });
   if (!res.ok) throw new Error(`Envoi impossible (${res.status})`);
 }
 
