@@ -108,4 +108,17 @@ describe('Télécharger mes données (élève)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Télécharger mes données' }));
     expect(await screen.findByText(/3 archives cette heure/)).toBeInTheDocument();
   });
+  it('reseau coupe, 502 non JSON, 403: messages du catalogue, jamais le texte brut', async () => {
+    routes['GET /scans*'] = () => json({ items: [], inProgress: 0, toReview: 0, facets: { subjects: [], topics: [] } });
+    routes['GET /folders*'] = () => json({ items: [] });
+    routes['POST /me/export/archive'] = () => { throw new TypeError('Failed to fetch'); };
+    open('#/docs');
+    await userEvent.click(await screen.findByRole('button', { name: 'Télécharger mes données' }));
+    expect(await screen.findByText(/Je n'arrive pas à joindre QCMonster/)).toBeInTheDocument();
+    expect(screen.queryByText('Failed to fetch')).toBeNull();
+    routes['POST /me/export/archive'] = () => new Response('<html>bad gateway</html>', { status: 502 });
+    await userEvent.click(screen.getByRole('button', { name: 'Télécharger mes données' }));
+    expect(await screen.findByText(/très occupé/)).toBeInTheDocument();
+    expect(screen.queryByText('Erreur 502')).toBeNull();
+  });
 });

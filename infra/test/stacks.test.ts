@@ -81,6 +81,9 @@ describe('Api', () => {
   it('CORS restreint a une origine, jamais *', () => {
     t.hasResourceProperties('AWS::ApiGatewayV2::Api', { CorsConfiguration: Match.objectLike({ AllowOrigins: ['https://front.example.invalid'] }) });
   });
+  it('CORS expose x-request-id et apigw-requestid: sans cela le navigateur ne peut pas lire l\'identifiant de requete (support)', () => {
+    t.hasResourceProperties('AWS::ApiGatewayV2::Api', { CorsConfiguration: Match.objectLike({ ExposeHeaders: Match.arrayWith(['x-request-id', 'apigw-requestid']) }) });
+  });
   it('limitation definie pour chaque route', () => {
     const stage = Object.values(t.findResources('AWS::ApiGatewayV2::Stage'))[0] as { Properties: { RouteSettings: Record<string, unknown> } };
     expect(Object.keys(stage.Properties.RouteSettings).sort()).toEqual(contract);

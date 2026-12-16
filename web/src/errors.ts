@@ -81,7 +81,7 @@ export const BY_CODE: Record<string, Entry> = {
 /** Messages du serveur deja ecrits pour l'eleve: repris tels quels. Les autres codes ont leur texte propre ci-dessus. */
 /** Codes generiques dont le message precis (ecrit pour l'eleve par le handler) vaut mieux que le texte du catalogue. Les autres codes ont un texte fixe ci-dessus. */
 const SERVER_MESSAGE_CODES = new Set(['requete_invalide', 'etat_invalide', 'interdit', 'introuvable', 'indisponible']);
-const GENERIC_SERVER_MESSAGES = new Set(['Requête invalide', 'Erreur interne', 'Introuvable', 'État incompatible', 'Réessaie', 'Accès refusé']);
+const GENERIC_SERVER_MESSAGES = new Set(['Requête invalide', 'Erreur interne', 'Introuvable', 'État incompatible', 'Réessaie', 'Accès refusé', "Reserve a l'eleve", 'Réservé au parent']);
 
 const NETWORK_TEXT = /failed to fetch|load failed|networkerror|network request failed|network error|fetch failed/i;
 /** Noms d'erreurs de la bibliotheque Cognito (`e.name` ou `e.code`). */
