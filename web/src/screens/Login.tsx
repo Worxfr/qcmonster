@@ -2,6 +2,7 @@ import { AuthShell } from '../components/AuthShell';
 import { useState, type FormEvent } from 'react';
 import { signIn, mockSignIn, mockAdminSignIn, type MockRole } from '../auth';
 import { CONFIG_ERROR, MOCK_AUTH, SIGNUP_ENABLED } from '../env';
+import { ApiError, SESSION_ENDED } from '../api';
 import { ErrorBox } from '../components/ui';
 import { errMsg } from '../hooks';
 import { takeRememberedLoginId } from '../activation';
@@ -12,7 +13,11 @@ export function Login({ onDone }: { onDone: () => void }) {
   const [pass, setPass] = useState('');
   const [code, setCode] = useState('');
   const [confirm, setConfirm] = useState<((c: string) => Promise<void>) | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => {
+    if (sessionStorage.getItem(SESSION_ENDED) !== '1') return null;
+    sessionStorage.removeItem(SESSION_ENDED);
+    return errMsg(new ApiError(401, 'erreur', 'session'));
+  });
   const [busy, setBusy] = useState(false);
 
   const pick = (role: MockRole) => {
@@ -34,7 +39,7 @@ export function Login({ onDone }: { onDone: () => void }) {
         else onDone();
       }
     } catch (err) {
-      setError(errMsg(err));
+      setError(errMsg(err, { where: 'login' }));
     } finally {
       setBusy(false);
     }

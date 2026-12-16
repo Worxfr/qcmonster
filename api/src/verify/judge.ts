@@ -1,6 +1,6 @@
 // Etapes 8 a 10: jugement (Sonnet), controle par CODE des verdicts, seconde lecture. Le modele ne fournit que des identifiants et des citations.
 import { z } from 'zod';
-import { buildQuery, defang, isCitationOf, normalize, splitSentences } from './text.js';
+import { buildQuery, clipExtrait, defang, isCitationOf, normalize, splitSentences } from './text.js';
 import type { Passage } from './search.js';
 
 export type Statut = 'verifiee' | 'erreur' | 'non_verifiable';
@@ -122,11 +122,11 @@ export interface Checked {
   sources: Source[];
 }
 
-/** Phrase du passage qui contient la citation (sinon le debut du passage): l'extrait vient TOUJOURS du passage stocke. */
+/** Phrase du passage qui contient la citation (sinon le debut du passage): l'extrait vient TOUJOURS du passage stocke. Au plus 1000 caracteres (contrat), coupe sur un mot avec « … ». */
 export function extraitOf(passage: Passage, citation: string): string {
   const c = citation.split(/\s*(?:\.{3}|…)\s*/u).map(normalize).sort((a, b) => b.length - a.length)[0] ?? '';
   const s = splitSentences(passage.texte).find((x) => normalize(x).includes(c));
-  return (s ?? passage.texte).slice(0, 300);
+  return clipExtrait(s ?? passage.texte);
 }
 
 /**

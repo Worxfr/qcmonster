@@ -117,3 +117,19 @@
   .btn-choice { padding: .6rem .7rem; gap: .6rem; }
   .stat-tiles li { overflow-wrap: anywhere; }
 }
+
+/* Erreurs: code discret sous le bandeau et actions d un ecran d erreur (jamais d ecran sans issue). */
+.err-code { margin: .25rem .2rem 0; font-size: .75rem; color: var(--muted); letter-spacing: .02em; user-select: all; }
+.err-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.err-actions .btn { text-align: center; text-decoration: none; }
+.error:has(+ .err-code) { margin-bottom: 0; }
+
+/* Signaler un probleme: feuille (bas d'ecran sur telephone, centree sur grand ecran). */
+.sheet-back { position: fixed; inset: 0; z-index: 50; background: rgba(40, 20, 90, .45); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: #fff; width: 100%; max-width: 32rem; max-height: 92vh; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 1.2rem 1rem 1.4rem; display: flex; flex-direction: column; gap: .7rem; }
+.sheet h2 { margin: 0; }
+.sheet textarea { width: 100%; box-sizing: border-box; min-height: 6rem; font: inherit; padding: .7rem; border: 2px solid var(--line); border-radius: 14px; resize: vertical; }
+@media (min-width: 640px) { .sheet-back { align-items: center; } .sheet { border-radius: 24px; } }
+.bug-list { list-style: none; padding: 0; margin: .8rem 0 0; display: flex; flex-direction: column; gap: .7rem; }
+.bug-list li { overflow-wrap: anywhere; }
+.bug-comment { margin: .3rem 0 0; background: #f3f0ff; border-radius: 10px; padding: .5rem .7rem; }

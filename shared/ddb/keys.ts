@@ -94,6 +94,12 @@ export const keys = {
   shareSlot: (fid: string, k: number): Key => ({ PK: `FAMILY#${fid}`, SK: `SHARESLOT#${k}` }),
   /** Compteur de creations du jour de l'eleve (`n`, plafond 10), `ttl` 2 jours. */
   shareCreateDay: (sid: string, day: string): Key => ({ PK: `STUDENT#${sid}`, SK: `SHAREJ#${day}` }),
+  /** Signalement de probleme (support, 1.13.0): partition du JOUR (UTC) pour lister sans index; `SK` = heure + reference. `ttl` 90 jours. Ecrit par `bugreport-post` seul. */
+  bugReport: (day: string, sk: string): Key => ({ PK: `BUGREPORT#${day}`, SK: sk }),
+  /** Compteur du jour d'un compte (`n`, plafond 5): `actor` = SHA-256 tronque du `sub`. `ttl` 2 jours. Ecrit par `bugreport-post` seul. */
+  bugCount: (actor: string, day: string): Key => ({ PK: `BUGCOUNT#${actor}`, SK: `D#${day}` }),
+  /** Fenetre d'e-mail du support: heure du dernier e-mail et signalements regroupes depuis. Un seul element par environnement. */
+  bugMail: (env: string): Key => ({ PK: `BUGMAIL#${env}`, SK: 'LAST' }),
   /** Jeton d'activation en clair; seul son hache est stocke. */
   activation: (token: string): Key => ({ PK: `ACTIVATION#${sha256(token)}`, SK: 'META' }),
 };

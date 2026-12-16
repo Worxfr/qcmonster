@@ -27,7 +27,7 @@ export function DocView({ id, claimId }: { id: string; claimId?: string }) {
   const [reading, setReading] = useState(false);
   const [size, setSize] = useState(10); // taille du test (Q1)
   if (d.loading) return <Loading />;
-  if (!d.data) return <ErrorBox message={d.error} />;
+  if (!d.data) return <ErrorBox message={d.error} full onRetry={d.reload} />;
   const doc = d.data;
 
   async function remove() {

@@ -10,6 +10,7 @@ import type { ExportArchive, Student } from '../types';
 import { POLICY_VERSION } from '../../../shared/policy';
 import { PolicyLink } from './Policy';
 import { LoginIdCard } from '../components/LoginIdCard';
+import { ReportProblem } from '../components/ReportProblem';
 import { REPORTFIX_ENABLED, SHARE_ENABLED } from '../env';
 import { ShareParent } from './ShareParent';
 import { nicknameFormOk } from '../../../shared/pseudo-rules';
@@ -27,7 +28,7 @@ export function Parent() {
   const [error, setError] = useState<string | null>(null);
 
   if (d.loading) return <Loading />;
-  if (!d.data) return <ErrorBox message={d.error} />;
+  if (!d.data) return <ErrorBox message={d.error} full onRetry={d.reload} />;
   const dash = d.data;
   const used = dash.familyPagesLimit - dash.familyPagesRemaining;
   const pct = dash.familyPagesLimit ? Math.round((used / dash.familyPagesLimit) * 100) : 0;
@@ -172,6 +173,10 @@ export function Parent() {
           </ol>
         </Card>
       )}
+      <Card title="Un problème ?">
+        <p className="muted">Quelque chose ne marche pas ? Dis-le-nous, nous lisons chaque message.</p>
+        <ReportProblem label="Signaler un problème" />
+      </Card>
     </div>
   );
 }

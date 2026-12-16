@@ -2,6 +2,7 @@ import { useApp } from '../app-context';
 import { Icon } from '../components/Icon';
 import { LoginIdCard } from '../components/LoginIdCard';
 import { Mascot } from '../components/Mascot';
+import { ReportProblem } from '../components/ReportProblem';
 import { Back } from '../components/ui';
 import { SHARE_ENABLED } from '../env';
 
@@ -17,6 +18,7 @@ export function Profile() {
         <p className="profile-name">Ton surnom : <strong>{me.displayName ?? me.pseudo ?? '—'}</strong></p>
         {me.loginId ? <LoginIdCard loginId={me.loginId} label="Ton identifiant pour te connecter" /> : <p>Demande ton identifiant à ton parent.</p>}
         <p className="muted">Tu t'en sers avec ton mot de passe. Pour changer ton surnom ou ton identifiant, demande à ton parent.</p>
+        <ReportProblem label="Un problème ? Signale-le" />
         {SHARE_ENABLED && <a className="btn btn-big btn-ghost" href="#/partages"><Icon name="link" size={20} /> Mes liens de partage</a>}
       </section>
     </div>

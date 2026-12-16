@@ -363,5 +363,5 @@ function restoreText(texts: Item[], blocks: Item | undefined, fx: z.infer<typeof
 /** Plafond de signalements ouverts par eleve et par fiche (docs-report). */
 export async function checkOpenReports(ctx: Ctx, fid: string, docId: string, sid: string): Promise<void> {
   const open = (await ctx.db.query(`FAMILY#${fid}`, 'REPORT#')).filter((r) => r.docId === docId && r.statut === 'ouvert' && (r.studentId === sid || r.studentId === undefined));
-  if (open.length >= OPEN_REPORTS_PER_DOC) fail('plafond_signalements', MSG_FIX.reportLimit);
+  if (open.length >= OPEN_REPORTS_PER_DOC) fail('plafond_signalements_ouverts', MSG_FIX.reportLimit);
 }

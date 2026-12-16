@@ -2,7 +2,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { errMsg, NETWORK_MSG } from './hooks';
+import { NET } from './errors';
+import { errMsg } from './hooks';
+
+const NETWORK_MSG = NET.message as string;
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
 const ME = { userId: 'u1', role: 'eleve', familyId: 'f1', studentId: 's1', pseudo: 'Test' };
@@ -14,7 +17,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('erreur réseau (« Failed to fetch » brut du navigateur)', () => {
   it('errMsg traduit les messages bruts des navigateurs et garde les autres', () => {
     for (const raw of ['Failed to fetch', 'Load failed', 'NetworkError when attempting to fetch resource.']) expect(errMsg(new TypeError(raw))).toBe(NETWORK_MSG);
-    expect(errMsg(new Error('Envoi impossible (403)'))).toBe('Envoi impossible (403)');
+    expect(errMsg(new Error('Envoi impossible (403)'))).not.toContain('403');
   });
 
   it('profil injoignable: message français et bouton Réessayer qui recharge le profil', async () => {

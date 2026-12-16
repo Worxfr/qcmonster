@@ -6,7 +6,8 @@ import { Logo } from '../components/Logo';
 import { Mascot } from '../components/Mascot';
 import { Card, ErrorBox, Loading } from '../components/ui';
 import { errMsg } from '../hooks';
-import type { InvitationCreated } from '../types';
+import { BUGREPORT_ENABLED } from '../env';
+import type { BugReportList, InvitationCreated } from '../types';
 
 /** Vrai si le jeton porte le groupe `admin`. Simple confort d'affichage: le serveur refuse (403) tout autre compte. */
 export function useIsAdmin(): boolean | null {
@@ -22,6 +23,50 @@ export function useIsAdmin(): boolean | null {
     };
   }, []);
   return admin;
+}
+
+/** Signalements d'un jour (lecture seule). Le jour est celui de l'heure UTC, comme le stockage. */
+function BugReports() {
+  const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [state, setState] = useState<{ items: BugReportList['items'] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    setBusy(true);
+    setError(null);
+    try {
+      setState(await api.bugReports(day));
+    } catch (e) {
+      setState(null);
+      setError(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title="Signalements">
+      <label>Jour (UTC)
+        <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+      </label>
+      <button className="btn" onClick={() => void load()} disabled={busy || !day}>{busy ? 'Chargement…' : 'Voir les signalements'}</button>
+      <ErrorBox message={error} />
+      {state && state.items.length === 0 && <p className="muted">Aucun signalement ce jour-là.</p>}
+      {state && (
+        <ul className="bug-list">
+          {state.items.map((b) => (
+            <li key={b.ref}>
+              <strong>{b.ref}</strong> · {new Date(b.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · {b.role}
+              <br />
+              <span className="muted">{b.errorCode ?? 'sans code'} · {b.screen ?? '-'} · v{b.appVersion ?? '?'} · {b.browser ?? '?'}{b.requestId ? ` · ${b.requestId}` : ''}</span>
+              {b.comment && <p className="bug-comment">{b.comment}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
 }
 
 /** Page `#/admin`: génère un code d'invitation parent. Le code n'est montré qu'une fois, dans cette page, et jamais conservé. */
@@ -88,6 +133,7 @@ export function Admin() {
                 <p className="muted">Il te reste {created.remainingToday} code{created.remainingToday > 1 ? 's' : ''} aujourd'hui.</p>
               </Card>
             )}
+            {BUGREPORT_ENABLED && <BugReports />}
             <a className="back" href="#/"><Icon name="back" size={18} />Retour à l'accueil</a>
           </>
         )}

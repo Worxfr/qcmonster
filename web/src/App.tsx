@@ -8,6 +8,8 @@ import { Logo } from './components/Logo';
 import { Back, ErrorBox, Loading } from './components/ui';
 import { MOCK_AUTH, REPORTFIX_ENABLED, SHARE_ENABLED, SIGNUP_ENABLED } from './env';
 import { errMsg, useLoad } from './hooks';
+import { describedOf } from './errors';
+import { ReportProblem } from './components/ReportProblem';
 import { useRoute } from './router';
 import { Admin, useIsAdmin } from './screens/Admin';
 import { Activate } from './screens/Activate';
@@ -103,6 +105,7 @@ function Shell() {
         {error ? <ErrorBox message={error} /> : <Loading />}
         {error && <button className="btn" onClick={() => { setError(null); setAttempt((n) => n + 1); }}>Réessayer</button>}
         {error && <button className="btn btn-ghost" onClick={signOut}>Se déconnecter</button>}
+        {error && describedOf(error)?.actions.includes('report') && <ReportProblem described={describedOf(error)} />}
       </main>
     );
   }

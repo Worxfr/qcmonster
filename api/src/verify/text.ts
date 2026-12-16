@@ -67,6 +67,27 @@ export function cleanPassage(raw: string, maxChars = MAX_PASSAGE_CHARS): { text:
   return { text: defang(text), dropped: sentences.length - kept.length };
 }
 
+/** Longueur maximale d'un extrait de source (contrat: `Source.extrait`, 1000 caracteres). */
+export const SOURCE_EXTRAIT_MAX = 1000;
+
+/**
+ * Borne un extrait a `max` caracteres sans couper un mot: si le texte tient, il est rendu tel quel; sinon on garde les phrases entieres
+ * qui tiennent, a defaut les mots entiers qui tiennent, et on ajoute « … » (compte dans `max`).
+ */
+export function clipExtrait(text: string, max = SOURCE_EXTRAIT_MAX): string {
+  if (text.length <= max) return text;
+  let out = '';
+  for (const s of splitSentences(text)) {
+    const next = out ? `${out} ${s}` : s;
+    if (next.length > max) break;
+    out = next;
+  }
+  if (out) return out;
+  const room = text.slice(0, max - 1);
+  const cut = room.lastIndexOf(' ');
+  return `${(cut > 0 ? room.slice(0, cut) : room).replace(/[\s,;:]+$/u, '')}…`;
+}
+
 const STOP = new Set(
   'le la les un une des du de d l et ou en au aux a est sont etait ete etre dans sur sous par pour avec sans ce cet cette ces se sa son ses leur leurs qui que quoi dont il elle ils elles on ne pas plus ni mais donc car comme the of and to in is are was'.split(' '),
 );

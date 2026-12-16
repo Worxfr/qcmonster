@@ -136,7 +136,7 @@ export async function docsReport(ctx: Ctx, event: APIGatewayProxyEventV2): Res {
   const { claimId, comment } = parsed.data;
   if (claimId !== undefined && !/^[0-9]{2}$/.test(claimId)) return fail('requete_invalide', 'Affirmation inconnue');
   if (claimId !== undefined && !(await ctx.db.get(keys.claim(docId, Number(claimId))))) return fail('requete_invalide', 'Affirmation inconnue');
-  await checkOpenReports(ctx, c.familyId, docId, sid); // #169: 3 signalements ouverts au plus par eleve et par fiche (429 plafond_signalements)
+  await checkOpenReports(ctx, c.familyId, docId, sid); // #169: 3 signalements ouverts au plus par eleve et par fiche (429 plafond_signalements_ouverts)
   const reportId = ctx.newId();
   const item = SignalementItemSchema.parse({ ...keys.report(c.familyId, reportId), docId, studentId: sid, ...(claimId ? { claimId } : {}), commentaire: comment.trim(), statut: 'ouvert', createdAt: iso(ctx) });
   await ctx.db.put({ ...item, reporterRole: c.role });

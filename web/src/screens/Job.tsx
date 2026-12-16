@@ -101,7 +101,7 @@ export function JobView({ id }: { id: string }) {
     if (state && JOB_FINAL.includes(state)) clearEdits(id); // etat final (annule, expire, echec, termine): plus de texte garde
   }, [state, id]);
 
-  if (!job) return error ? <ErrorBox message={error} /> : <Loading />;
+  if (!job) return error ? <ErrorBox message={error} full onRetry={again} /> : <Loading />;
 
   const stage = job.status?.stage ?? STAGE_OF[job.state] ?? 'lecture';
   const failed = ['rejete', 'echec', 'expire'].includes(job.state);
