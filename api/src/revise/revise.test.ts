@@ -1,5 +1,5 @@
 // Modification d'un cours confirme (M1 #90, partie 1): creation, plafonds, verrou, machine, echec, reprise, annulation, suppression. Aucun appel reel.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { keys } from '../../../shared/ddb/keys.js';
 import { deleteStudentTree, memoryTreeDb } from '../../../shared/delete-tree.js';
 import { REVISION_RESERVE_MICROS } from '../../../shared/scans.js';
@@ -446,5 +446,26 @@ describe('une modification n\'est jamais un scan', () => {
     expect(JSON.stringify([...k.db.items.entries()])).toBe(snap);
     const list = await guarded((await import('../scans/list.js')).scansList)(k.ctx, event({}));
     expect(list.body).not.toContain(b.revisionId);
+  });
+});
+
+describe('limits=off (dev)', () => {
+  afterEach(() => {
+    delete process.env.QCM_LIMITS_DISABLED;
+  });
+  it('plafond par eleve et par jour: refuse par defaut, accepte avec limits=off (le compteur du jour reste ecrit)', async () => {
+    const k = await setup();
+    await k.db.put({ ...keys.revDay('s1', '2026-12-01'), n: 2 });
+    expect((await create(k.ctx, correction)).statusCode).toBe(429);
+    process.env.QCM_LIMITS_DISABLED = 'true';
+    expect((await create(k.ctx, correction)).statusCode).toBe(202);
+    expect((await k.db.get(keys.revDay('s1', '2026-12-01')))?.n).toBe(3);
+  });
+  it('plafonds mensuels en cout reel (eleve et famille): refuses par defaut, acceptes avec limits=off', async () => {
+    const k = await setup();
+    await k.db.put({ ...keys.revMonth('s1', '2026-12'), coutMicros: 450_000 });
+    expect((await create(k.ctx, correction)).statusCode).toBe(429);
+    process.env.QCM_LIMITS_DISABLED = 'true';
+    expect((await create(k.ctx, correction)).statusCode).toBe(202);
   });
 });

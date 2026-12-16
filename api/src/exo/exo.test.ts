@@ -1,5 +1,5 @@
 // E1 (docs/E1-design.md section 15): parcours d'un exercice, correction, anti-triche, credit, droits declares. Faux modele, faux S3, aucun reseau.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { CostStore, ModelPort } from '../../../shared/bedrock.js';
 import { keys } from '../../../shared/ddb/keys.js';
 import { E1_HANDLERS, parseCopieInput, throughMachine, type HandlerAccess } from '../../../shared/exo-access.js';
@@ -761,5 +761,61 @@ describe('M1 #90: un exercice retire par une modification du cours', () => {
     expect(e).toBeInstanceOf(HttpError);
     expect((e as HttpError).status).toBe(409);
     expect((e as HttpError).message).toMatch(/retiré après une correction du cours/);
+  });
+});
+
+// limits=off (dev seulement): plafonds par jour, par exercice, par fiche et quota de pages de copie coupes. Par defaut et en prod: actifs.
+describe('limits=off (E1)', () => {
+  afterEach(() => {
+    delete process.env.QCM_LIMITS_DISABLED;
+  });
+  const submitReady = async (w: Awaited<ReturnType<typeof world>>) => {
+    const ref = await readyExo(w);
+    await getExo(w.t.deps, w.ctx, ref);
+    w.t.clk.advance(61_000);
+    const c = await createCopie(w.t.deps, w.ctx, ref, { pages: 1, contentType: 'image/jpeg' }, w.files);
+    w.files.objects.set(pageKey(SID, c.copieId, 1), new Uint8Array([1]));
+    return { c, ref };
+  };
+  it('5 corrections par jour et 3 par exercice: refusees par defaut, acceptees avec limits=off en dev', async () => {
+    for (const off of [false, true]) {
+      if (off) process.env.QCM_LIMITS_DISABLED = 'true';
+      const w = await world();
+      const { c, ref } = await submitReady(w);
+      await w.t.store.commit([{ item: { ...keys.copieJ(SID, '2026-12-01'), corr: 5, gen: 0 }, when: 'any' }]);
+      await w.t.store.commit([{ item: { ...(await w.t.store.get(keys.exop(SID, 'doc1', 1)))!, nbCopies: 3 }, when: 'any' }]);
+      if (!off) await rejects(submitCopie(w.t.deps, w.ctx, c.copieId, w.starter, w.files), 409, 'plafond_copies');
+      else expect(await submitCopie(w.t.deps, w.ctx, c.copieId, w.starter, w.files)).toEqual({ etat: 'en_correction' });
+      expect(ref).toBeTruthy();
+    }
+  });
+  it('quota de pages de copie: refuse par defaut, accepte avec limits=off; en prod la variable est ignoree', async () => {
+    for (const [env, off, refused] of [['dev', false, true], ['dev', true, false], ['prod', true, true]] as const) {
+      if (off) process.env.QCM_LIMITS_DISABLED = 'true';
+      else delete process.env.QCM_LIMITS_DISABLED;
+      const w = await world({ env });
+      const ref = await readyExo(w);
+      await w.t.store.commit([{ item: { ...keys.copieQ(`STUDENT#${SID}`, '2026-12'), pages: env === 'prod' ? 40 : 400 }, when: 'any' }]);
+      await getExo(w.t.deps, w.ctx, ref);
+      w.t.clk.advance(61_000);
+      const p = createCopie(w.t.deps, w.ctx, ref, { pages: 1, contentType: 'image/jpeg' }, w.files);
+      if (refused) await rejects(p, 409, 'quota_copies');
+      else await expect(p).resolves.toBeTruthy();
+    }
+  });
+  it('5 exercices par fiche et 1 demande par fiche et par jour: coupes avec limits=off', async () => {
+    const w = await world();
+    for (let nn = 1; nn <= 5; nn++) await readyExo(w, nn);
+    await rejects(createExo(w.t.deps, w.ctx, 'doc1', w.invoker), 409, 'plafond_exercices');
+    process.env.QCM_LIMITS_DISABLED = 'true';
+    expect((await createExo(w.t.deps, w.ctx, 'doc1', w.invoker)).etat).toBe('generation');
+  });
+  it('copiesRestantes reste positif avec limits=off', async () => {
+    const w = await world();
+    const ref = await readyExo(w);
+    await w.t.store.commit([{ item: { ...(await w.t.store.get(keys.exop(SID, 'doc1', 1)))!, nbCopies: 3 }, when: 'any' }]);
+    expect((await getExo(w.t.deps, w.ctx, ref)).copiesRestantes).toBe(0);
+    process.env.QCM_LIMITS_DISABLED = 'true';
+    expect((await getExo(w.t.deps, w.ctx, ref)).copiesRestantes).toBe(3);
   });
 });

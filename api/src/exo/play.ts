@@ -7,6 +7,7 @@ import {
 import type { Deps } from '../lib/deps.js';
 import { HttpError, conflict, notFound, type StudentCtx } from '../lib/http.js';
 import type { Item } from '../lib/store.js';
+import { limitsOff } from '../../../shared/limits.js';
 import { activeStudent } from '../game/access.js';
 import { parisDate } from '../game/time.js';
 import type { GenInvoker } from './ports.js';
@@ -54,9 +55,9 @@ export async function createExo(deps: Deps, ctx: StudentCtx, docId: string, invo
     const retiredNn = new Set(done.filter((d) => d.retiree === true).map((d) => Number(String(d.SK).slice(-2))));
     const live = rows.filter((r) => etatOf(r, now) !== 'echec' && !retiredNn.has(Number(String(r.SK).slice(-2))));
     if (live.some((r) => etatOf(r, now) === 'generation')) throw err409('etat_invalide', 'Un exercice est déjà en préparation');
-    if (live.length >= MAX_EXO_PER_DOC) throw err409('plafond_exercices', 'Cette fiche a déjà 5 exercices');
+    if (!limitsOff(deps.env) && live.length >= MAX_EXO_PER_DOC) throw err409('plafond_exercices', 'Cette fiche a déjà 5 exercices');
     const genDocs = (dayIt?.genDocs ?? {}) as Record<string, number>;
-    if (num(genDocs[docId]) >= 1 || num(dayIt?.gen) >= MAX_GEN_PER_DAY) throw err409('plafond_exercices', "Tu as déjà demandé un exercice aujourd'hui pour cette fiche, reviens demain");
+    if (!limitsOff(deps.env) && (num(genDocs[docId]) >= 1 || num(dayIt?.gen) >= MAX_GEN_PER_DAY)) throw err409('plafond_exercices', "Tu as déjà demandé un exercice aujourd'hui pour cette fiche, reviens demain");
     // `nn` jamais reutilise: le plus grand vu parmi les progressions (meme echouees) et les exercices ecrits, plus 1.
     const seen = [...rows.map((r) => Number(String(r.SK).slice(-2))), ...done.map((d) => Number(String(d.SK).slice(-2)))].filter(Number.isFinite);
     const nn = (seen.length ? Math.max(...seen) : 0) + 1;
@@ -143,7 +144,7 @@ export async function getExo(deps: Deps, ctx: StudentCtx, ref: string): Promise<
     indicesTotal: 3,
     indicesDonnes: list.slice(0, vus),
     nbCopies: num(cur.nbCopies),
-    copiesRestantes: Math.max(0, MAX_COPIES_PER_EXO - num(cur.nbCopies)),
+    copiesRestantes: limitsOff(deps.env) ? MAX_COPIES_PER_EXO : Math.max(0, MAX_COPIES_PER_EXO - num(cur.nbCopies)), // limits=off (dev): toujours des essais affiches
     solutionVue: cur.solutionVue === true,
   };
 }

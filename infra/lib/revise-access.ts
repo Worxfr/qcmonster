@@ -28,9 +28,8 @@ export const DDB_ACTIONS = {
 /** Motif de `LeadingKeys` d'une partition: le compteur de cout est limite a l'element de l'environnement. */
 export const leadingKey = (p: Partition, env: string): string => (p === 'COST#' ? `COST#${env}` : `${p}*`);
 
-/** Une instruction par verbe: la lecture, l'ecriture et la suppression n'ont pas toujours les memes partitions. `machineArn`: `states:StartExecution` sur CETTE machine seulement. */
-export function reviseStatements(role: NewRole, o: { env: string; tableArn: string; machineArn: string }): iam.PolicyStatement[] {
-  const a = accessOf(role);
+/** Une instruction par verbe, `LeadingKeys` sur les partitions declarees: la lecture, l'ecriture et la suppression n'ont pas toujours les memes partitions. */
+export function ddbStatements(a: Pick<ReviseAccess, 'get' | 'query' | 'put' | 'update' | 'batch'>, o: { env: string; tableArn: string }): iam.PolicyStatement[] {
   const out: iam.PolicyStatement[] = [];
   for (const k of ['get', 'query', 'put', 'update', 'batch'] as const) {
     const parts = a[k].filter((p) => p !== 'COST#');
@@ -38,6 +37,13 @@ export function reviseStatements(role: NewRole, o: { env: string; tableArn: stri
     // Compteur de cout: lecture seule de COST#<env> (garde de budget), sans l'index.
     if (a[k].includes('COST#')) out.push(new iam.PolicyStatement({ actions: [...DDB_ACTIONS[k]], resources: [o.tableArn], conditions: { 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': [leadingKey('COST#', o.env)] }, Null: { 'dynamodb:LeadingKeys': 'false' } } }));
   }
+  return out;
+}
+
+/** `machineArn`: `states:StartExecution` sur CETTE machine seulement. */
+export function reviseStatements(role: NewRole, o: { env: string; tableArn: string; machineArn: string }): iam.PolicyStatement[] {
+  const a = accessOf(role);
+  const out = ddbStatements(a, o);
   if (a.sfn) out.push(new iam.PolicyStatement({ actions: ['states:StartExecution'], resources: [o.machineArn] }));
   return out;
 }

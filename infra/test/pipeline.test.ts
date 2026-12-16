@@ -327,7 +327,8 @@ describe('FEAT-A (lot I): fonctions, roles et tags', () => {
         expect(c1.keys).toEqual(expect.arrayContaining(['STUDENT#*']));
         expect(c.some((x) => x.actions.includes('dynamodb:DeleteItem'))).toBe(false);
         expect(fnRole('pipeline-fail').role).toMatch(/^pipelinerole/i);
-        expect(actions(statements(t, /^pipelinerole/i))).toEqual(expect.arrayContaining(['dynamodb:DeleteItem', 'dynamodb:BatchWriteItem', 'dynamodb:Query']));
+        expect(actions(statements(t, /^pipelinerole/i))).toEqual(expect.arrayContaining(['dynamodb:BatchWriteItem', 'dynamodb:Query']));
+        expect(actions(statements(t, /^pipelinerole/i))).not.toContain('dynamodb:DeleteItem'); // #109: le port `remove` du pipeline est un BatchWriteItem (ports.ts), jamais DeleteItem
       });
       it('liste des fonctions Bedrock inchangee: aucun role FEAT-A ne peut appeler Bedrock', () => {
         expect(processingRoleNames(env)).toContain(`qcm-${env}-pipeline-role`);

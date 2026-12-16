@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { DocSchema, JobSchema, ScanCreateResponseSchema, TranscriptionSchema } from '../../../shared/contract/generated/schemas.js';
 import { keys } from '../../../shared/ddb/keys.js';
 import { DEV_TRIAL_CAP_EUR } from '../../../shared/names.js';
@@ -437,5 +437,45 @@ describe('fiches: lecture, suppression, signalement', () => {
     await k.db.put({ ...keys.verdict(docId, 1), statut: 'verifiee', sources: [{ url: 'x' }] });
     const d = body(await docsRead(k.ctx, event({ params: { docId } })));
     expect(d.claims[0]).toMatchObject({ status: 'non_verifiable', sources: [] });
+  });
+});
+
+describe('limits=off (dev): quota de pages, plafond de cout bloquant, 10 transcriptions par jour', () => {
+  afterEach(() => {
+    delete process.env.QCM_LIMITS_DISABLED;
+  });
+  it('compteur au plafond: refuse par defaut, accepte avec limits=off (le compteur reste lu)', async () => {
+    const k = await makeCtx(goodScript(), { cost: { monthEur: 500, totalEur: 500 } });
+    const ask = () => scansCreate(k.ctx, event({ body: { pages: 1, contentType: 'image/jpeg' } }));
+    expect((await ask()).statusCode).toBe(429);
+    process.env.QCM_LIMITS_DISABLED = 'true';
+    expect((await ask()).statusCode).toBe(201);
+  });
+  it('quota de pages: refuse par defaut, accepte avec limits=off; les compteurs bougent, pagesRemaining reste >= 0', async () => {
+    const k = await makeCtx(goodScript());
+    for (let n = 0; n < 20; n++) await scansCreate(k.ctx, event({ body: { pages: 10, contentType: 'image/jpeg' } }));
+    const ask = () => scansCreate(k.ctx, event({ body: { pages: 1, contentType: 'image/jpeg' } }));
+    expect((await ask()).statusCode).toBe(429);
+    process.env.QCM_LIMITS_DISABLED = 'true';
+    const r = await ask();
+    expect(r.statusCode).toBe(201);
+    expect(body(r).pagesRemaining).toBe(0);
+    expect(await k.quota.get(keys.quota('f1', '2026-12', 's1'))).toMatchObject({ reserve: 201, restant: -1 });
+  });
+  it('11e transcription du jour: refusee par defaut, acceptee avec limits=off', async () => {
+    for (const off of [false, true]) {
+      if (off) process.env.QCM_LIMITS_DISABLED = 'true';
+      const k = await makeCtx(goodScript());
+      for (let n = 0; n < 10; n++) {
+        const u = await upload(k);
+        await awaitUpload(k.ctx, { ...u.i, token: `t${n}` });
+        await scanCheck(k.ctx, u.i);
+        expect((await transcribe(k.ctx, u.i)).ok).toBe(true);
+      }
+      const u = await upload(k);
+      await awaitUpload(k.ctx, { ...u.i, token: 'last' });
+      await scanCheck(k.ctx, u.i);
+      expect((await transcribe(k.ctx, u.i)).ok).toBe(off);
+    }
   });
 });

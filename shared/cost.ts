@@ -2,6 +2,7 @@
 import { DynamoDBDocumentClient, GetCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
 import { CloudWatchClient, PutMetricDataCommand } from '@aws-sdk/client-cloudwatch';
 import { keys, type Key } from './ddb/keys.js';
+import { limitsOff } from './limits.js';
 import { COST_BLOCK_NEW_EUR, COST_STOP_ALL_EUR, DEV_TRIAL_CAP_EUR, costThresholdsFor, METRIC_COST_MONTH, METRIC_NAMESPACE, type Env } from './names.js';
 
 export type CostGate = 'ok' | 'block_new' | 'stop_all';
@@ -18,6 +19,7 @@ export function costGate(totalEur: number, t = { blockNewEur: COST_BLOCK_NEW_EUR
  * (decision du proprietaire), pas au mois. Les seuils mensuels (prod 15/18 EUR, dev 95/100 EUR) restent mensuels.
  */
 export function costGateFor(env: Env, c: CostTotals | number): CostGate {
+  if (limitsOff(env)) return 'ok'; // limits=off (dev): le compteur, la metrique et l'alarme restent; seul le blocage est coupe
   const { monthEur, totalEur } = typeof c === 'number' ? { monthEur: c, totalEur: c } : c;
   if (!Number.isFinite(monthEur) || !Number.isFinite(totalEur)) return 'stop_all'; // fail-closed
   if (env === 'dev' && totalEur >= DEV_TRIAL_CAP_EUR) return 'stop_all';

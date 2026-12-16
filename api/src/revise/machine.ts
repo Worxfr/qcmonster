@@ -5,7 +5,7 @@ import { keys } from '../../../shared/ddb/keys.js';
 import { ClaimItemSchema, CoursBlocksItemSchema, CoursTextItemSchema, GapItemSchema, QcmItemSchema, questionId } from '../../../shared/items.js';
 import { sanitizeLatex } from '../../../shared/latex.js';
 import { log } from '../../../shared/log/index.js';
-import { REVISION_COST_CAP_EUR } from '../../../shared/names.js';
+import { revisionCapEur } from '../../../shared/names.js';
 import { parseReviseInput, parseReviseStepInput, type ReviseInput } from '../../../shared/revise-access.js';
 import { REVISION_BANK_MAX, REVISION_NEW_CLAIMS, REVISION_NEW_QUESTIONS, REVISION_TTL_S } from '../../../shared/scans.js';
 import { releaseLock } from '../pipeline/append.js';
@@ -53,7 +53,7 @@ export async function revPrepare(ctx: Ctx, raw: unknown): Promise<{ indices: num
 
 // ---------------------------------------------------------------- 2. extraction (dediee: jamais `extract` tel quel)
 /** Budget transmis a la verification: plafond de la modification (0,10 EUR) moins le depense et la reserve de generation, partage entre les fiches restantes. */
-export const revBudgetLeftCents = (micros: number, share = 1): number => Math.max(0, Math.floor((Math.floor(REVISION_COST_CAP_EUR * 100) - centsFromMicros(micros) - REVISION_GEN_RESERVE_CENTS) * Math.min(1, Math.max(0, share))));
+export const revBudgetLeftCents = (micros: number, share = 1): number => Math.max(0, Math.floor((Math.floor(revisionCapEur() * 100) - centsFromMicros(micros) - REVISION_GEN_RESERVE_CENTS) * Math.min(1, Math.max(0, share))));
 
 export async function revExtract(ctx: Ctx, raw: unknown): Promise<{ ok: true; docId: string; claims: number; budgetRestantCentimes: number }> {
   const i = parseReviseStepInput(raw);

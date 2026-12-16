@@ -50,10 +50,11 @@ const both = (k: { student: Key; family: Key }, add: Record<string, number>, nee
   [k.student, k.family].map((key) => ({ key, add, requireAtLeast: need === undefined ? undefined : { attr: 'restant', value: need } }));
 
 /** Reserve `pages`. Renvoie false si l'eleve ou la famille n'a plus assez de pages. */
-export async function reservePages(db: QuotaDb, s: QuotaScope, pages: number): Promise<boolean> {
+export async function reservePages(db: QuotaDb, s: QuotaScope, pages: number, enforce = true): Promise<boolean> {
   if (!Number.isInteger(pages) || pages < 1) throw new RangeError('pages doit etre un entier >= 1');
   const k = await ensure(db, s);
-  return db.transact(both(k, { reserve: pages, restant: -pages }, pages));
+  // enforce=false (limits=off, dev): les compteurs bougent comme d'habitude (la consommation reste visible) mais rien n'est refuse; `restant` peut devenir negatif.
+  return db.transact(both(k, { reserve: pages, restant: -pages }, enforce ? pages : undefined));
 }
 
 /** Rend des pages reservees (job rejete, annule ou expire avant l'etape 8). */

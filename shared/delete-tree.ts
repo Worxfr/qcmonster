@@ -78,11 +78,11 @@ const HASH = /^[0-9a-f]{64}$/;
 export async function deleteSharesOf(db: TreeDb, familyId: string, sid: string, filter: { docId?: string } = {}): Promise<number> {
   assertIds(familyId, sid);
   if (filter.docId !== undefined) assertIds(filter.docId);
-  const refs = (await db.list(`STUDENT#${sid}`, 'SHAREREF#')).filter((k) => /^SHAREREF#[1-5]$/.test(k.SK) && (filter.docId === undefined || k.docId === filter.docId));
+  const refs = (await db.list(`STUDENT#${sid}`, 'SHAREREF#')).filter((k) => /^SHAREREF#[1-9][0-9]*$/.test(k.SK) && (filter.docId === undefined || k.docId === filter.docId));
   if (refs.length === 0 && filter.docId !== undefined) return 0;
   let n = 0;
   for (const hash of new Set(refs.map((r) => r.hash).filter((h): h is string => typeof h === 'string' && HASH.test(h)))) n += await removeAll(db, (await db.list(`SHARE#${hash}`)).map(({ PK, SK }) => ({ PK, SK })));
-  const slots = (await db.list(`FAMILY#${familyId}`, 'SHARESLOT#')).filter((k) => /^SHARESLOT#([1-9]|10)$/.test(k.SK) && k.sid === sid && (filter.docId === undefined || refs.some((r) => `SHARESLOT#${r.famSlot}` === k.SK)));
+  const slots = (await db.list(`FAMILY#${familyId}`, 'SHARESLOT#')).filter((k) => /^SHARESLOT#[1-9][0-9]*$/.test(k.SK) && k.sid === sid && (filter.docId === undefined || refs.some((r) => `SHARESLOT#${r.famSlot}` === k.SK)));
   return n + (await removeAll(db, [...refs, ...slots].map(({ PK, SK }) => ({ PK, SK }))));
 }
 

@@ -219,7 +219,7 @@ export const ShareItemSchema = z.object({
   docRev: z.number().int().min(0),
   ttl: z.number().int(),
 });
-/** `STUDENT#<sid>` / `SHAREREF#<k>` (k de 1 a 5): reference du proprietaire. Pas de jeton. */
+/** `STUDENT#<sid>` / `SHAREREF#<k>` (k de 1 a 5): reference du proprietaire. Pas de jeton. Schema de reference des limites normales: avec limits=off (dev), `k` peut depasser 5 (et `famSlot` 10); aucun code d'execution ne valide ces elements avec ce schema. */
 export const ShareRefItemSchema = z.object({
   PK: z.string(),
   SK: z.string().regex(/^SHAREREF#[1-5]$/),

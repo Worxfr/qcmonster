@@ -3,6 +3,7 @@
 // Jeton mal forme: 404 (contrat 1.12.0, description des deux routes), sans hachage ni acces a la table. 400 seulement pour un corps illisible, un jeton non textuel ou un motif hors liste.
 import { z } from 'zod';
 import { keys } from '../../../shared/ddb/keys.js';
+import { limitsOff } from '../../../shared/limits.js';
 import { SHARE_READS_PER_DAY, SHARE_REPORTS_TO_SUSPEND, SHARE_REPORT_REASONS, SHARE_REPORT_TTL_S, SHARE_TOKEN_RE, SHARE_TTL_GRACE_S } from '../../../shared/share-rules.js';
 import type { Item } from '../pipeline/ports.js';
 import { dayOf, hashToken, isExpired, lienIndisponible, type ShareCtx } from './ctx.js';
@@ -12,7 +13,7 @@ export const OpenBodySchema = z.object({ token: z.string() });
 export const ReportBodySchema = z.object({ token: z.string(), reason: z.enum(SHARE_REPORT_REASONS) });
 
 /** Copie figee lisible: existe, `actif`, pas echue, moins de 3 signalements. */
-const usable = (m: Item | undefined, c: ShareCtx): m is Item => !!m && m.state === 'actif' && !isExpired(m, c) && Number(m.reports ?? 0) < SHARE_REPORTS_TO_SUSPEND;
+const usable = (m: Item | undefined, c: ShareCtx): m is Item => !!m && m.state === 'actif' && !isExpired(m, c) && (limitsOff(c.env) || Number(m.reports ?? 0) < SHARE_REPORTS_TO_SUSPEND); // limits=off (dev): pas de suspension apres 3 signalements (ils restent comptes)
 
 /** Jeton -> hache, ou 404 (interrupteur ferme ou forme invalide) AVANT toute lecture. */
 function hashOrGone(c: ShareCtx, token: string): string {
@@ -48,5 +49,5 @@ export async function reportShare(c: ShareCtx, token: string, reason: (typeof SH
   ]);
   if (!ok) throw lienIndisponible();
   const after = await c.db.get(keys.share(hash));
-  if (after && Number(after.reports ?? 0) >= SHARE_REPORTS_TO_SUSPEND) await c.db.update(keys.share(hash), { set: { state: 'suspendu' }, cond: { exists: true } });
+  if (!limitsOff(c.env) && after && Number(after.reports ?? 0) >= SHARE_REPORTS_TO_SUSPEND) await c.db.update(keys.share(hash), { set: { state: 'suspendu' }, cond: { exists: true } });
 }

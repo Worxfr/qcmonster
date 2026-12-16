@@ -211,13 +211,12 @@ describe('T3 B2/B3: la consigne ne devient ni resume ni question', () => {
 });
 
 describe('generation: sorties illisibles et relances', () => {
-  it('generation illisible: fiche publiee sans questions, pages consommees', async () => {
+  it('generation illisible: erreur (le scan echoue, pages rendues par failJob), aucune fiche vide publiee', async () => {
     const k = await makeCtx(goodScript({ generation: 'pas du json' }));
     const u = await toVerified(k);
     await quotaConsume(k.ctx, { ...u.i, verify: { coutCentimes: 3 } });
-    expect(await genFin(k.ctx, u.i)).toMatchObject({ qcm: 0, gaps: 0 });
-    expect((await job(k, u.jobId)).state).toBe('termine');
-    expect(await quota(k)).toMatchObject({ utilise: 1 });
+    await expect(genFin(k.ctx, u.i)).rejects.toThrow('sortie du modele');
+    expect(await k.db.get(keys.doc('s1', u.docId))).toBeUndefined();
   });
   it('controle a l aveugle illisible: aucun QCM non controle, les trous restent', async () => {
     const k = await makeCtx(goodScript({ solve: '{"reponses": "oups"}' }));
