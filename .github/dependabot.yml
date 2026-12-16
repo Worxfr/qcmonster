@@ -5,6 +5,19 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Vite 7+ utilise Rolldown, qui ignore vite-plugin-pwa (pas de manifest.webmanifest). Rester sur Vite 6 (Rollup).
+      - dependency-name: vite
+        update-types: ["version-update:semver-major"]
+      # jsdom 31 casse le test web ConfirmView.
+      - dependency-name: jsdom
+        update-types: ["version-update:semver-major"]
+      # json-schema-ref-parser 16 change les schemas generes (gen:check en echec).
+      - dependency-name: "@apidevtools/json-schema-ref-parser"
+        update-types: ["version-update:semver-major"]
+      # Le runtime (Lambdas et CI) est Node 22.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /infra/layers/sharp
     schedule:
