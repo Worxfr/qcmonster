@@ -31,6 +31,11 @@ const eleve: Auth = { sub: 'sub-eleve-1', username: 'stu1', role: 'eleve', famil
 const body = { errorCode: 'QCM-NET-01', status: 0, screen: '/cours/:id', appVersion: '047a9ca', requestId: 'AbCd1234=', browser: 'Chrome Android', at: '2026-12-16T20:00:00.000Z', comment: 'ça ne marche pas' };
 
 describe('createBugReport', () => {
+  it('valeurs decidees par le proprietaire: 5 par jour, 90 jours, un e-mail par 10 minutes', () => {
+    expect(BUG_PER_DAY).toBe(5);
+    expect(BUG_TTL_S).toBe(90 * 86_400);
+    expect(BUG_MAIL_WINDOW_S).toBe(600);
+  });
   it('stocke le contexte minimal, 90 jours, sans identifiant de compte ni de famille lisible', async () => {
     const s = setup();
     const r = await createBugReport(s.deps, eleve, parseBug(body));

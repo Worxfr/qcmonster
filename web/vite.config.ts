@@ -2,6 +2,18 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { execSync } from 'node:child_process';
+
+// Version de l'application jointe a un signalement: SHA court du commit (ou VITE_APP_VERSION), jamais autre chose.
+function appVersion(): string {
+  const v = process.env.VITE_APP_VERSION ?? '';
+  if (/^[A-Za-z0-9._-]{1,40}$/.test(v)) return v;
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return 'inconnue';
+  }
+}
 
 // CSP posee en <meta> au build (le HTML de dev a besoin de scripts inline pour le rechargement a chaud).
 // Pour une politique en en-tete CloudFront, voir docs/ops (lot de deploiement): memes directives.
@@ -32,7 +44,7 @@ function csp(env: Record<string, string>): Plugin {
 
 // Vite 6 (Rollup) volontairement: Vite 7 passe a Rolldown, que vite-plugin-pwa 0.21 ne gere pas.
 export default defineConfig(({ mode }) => ({
-  define: { global: 'globalThis' }, // amazon-cognito-identity-js attend `global` dans le navigateur
+  define: { global: 'globalThis', __APP_VERSION__: JSON.stringify(appVersion()) }, // amazon-cognito-identity-js attend `global` dans le navigateur
   plugins: [
     react(),
     csp(loadEnv(mode, process.cwd(), 'VITE_')),

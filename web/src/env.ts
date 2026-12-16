@@ -17,3 +17,6 @@ export const REVISE_ENABLED: boolean = e.VITE_REVISE_ENABLED === 'true';
 
 /** S1 #34: partage de QCM par lien (bouton, ecrans, page publique /p). Ferme par defaut, comme `SHARE_PUBLIC_ENABLED` cote serveur; a ouvrir ensemble (VITE_SHARE_ENABLED=true). */
 export const SHARE_ENABLED: boolean = e.VITE_SHARE_ENABLED === 'true';
+
+/** Support: bouton « Signaler un probleme ». Ferme par defaut, comme `BUGREPORT_ENABLED` cote serveur; a ouvrir ensemble (VITE_BUGREPORT_ENABLED=true). */
+export const BUGREPORT_ENABLED: boolean = e.VITE_BUGREPORT_ENABLED === 'true';
