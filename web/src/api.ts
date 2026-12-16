@@ -10,7 +10,7 @@ import type {
 } from './types';
 
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string, public resetDate?: string) {
+  constructor(public status: number, public code: string, message: string, public resetDate?: string, public requestId?: string) {
     super(message);
   }
 }
@@ -24,8 +24,9 @@ async function call<T>(method: string, path: string, body?: unknown, auth = true
   });
   if (res.status === 401 && auth) signOut();
   if (!res.ok) {
-    const e = (await res.json().catch(() => ({}))) as { code?: string; message?: string; resetDate?: string };
-    throw new ApiError(res.status, e.code ?? 'erreur', e.message ?? `Erreur ${res.status}`, e.resetDate);
+    const e = (await res.json().catch(() => ({}))) as { code?: string; message?: string; resetDate?: string; requestId?: string };
+    const rid = res.headers.get('x-request-id') ?? res.headers.get('apigw-requestid') ?? e.requestId;
+    throw new ApiError(res.status, e.code ?? 'erreur', e.message ?? `Erreur ${res.status}`, e.resetDate, typeof rid === 'string' && /^[A-Za-z0-9=_-]{1,64}$/.test(rid) ? rid : undefined);
   }
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
