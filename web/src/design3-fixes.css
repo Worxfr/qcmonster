@@ -122,3 +122,4 @@
 .err-code { margin: .25rem .2rem 0; font-size: .75rem; color: var(--muted); letter-spacing: .02em; user-select: all; }
 .err-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
 .err-actions .btn { text-align: center; text-decoration: none; }
+.error:has(+ .err-code) { margin-bottom: 0; }
