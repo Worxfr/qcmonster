@@ -32,7 +32,7 @@ describe.each(['dev', 'prod'] as Env[])('GameStack (%s)', (env) => {
     const names = fns.map((f) => f.Properties.FunctionName as string).sort();
     expect(names).toEqual(GAME_HANDLERS.map((h) => `qcm-${env}-${h.name}`).sort());
     // Les handlers du lot sont exactement ceux que la table ROUTES attribue a L3 et a E1 (les fonctions `exo-gen`, `copie-correct` et `copie-fail` sont dans la stack Exo).
-    const l3 = [...new Set(ROUTES.map((r) => r.handler).filter((h) => HANDLER_LOT[h] === 'L3' || HANDLER_LOT[h] === 'E1' || HANDLER_LOT[h] === 'S1' || HANDLER_LOT[h] === 'V1'))].sort();
+    const l3 = [...new Set(ROUTES.map((r) => r.handler).filter((h) => HANDLER_LOT[h] === 'L3' || HANDLER_LOT[h] === 'E1' || HANDLER_LOT[h] === 'S1' || HANDLER_LOT[h] === 'BR' || HANDLER_LOT[h] === 'V1'))].sort();
     expect(GAME_HANDLERS.map((h) => h.name).sort()).toEqual(l3);
     for (const f of fns) {
       expect(f.Properties).toMatchObject({ Runtime: 'nodejs22.x', Architectures: ['arm64'] });
@@ -117,7 +117,7 @@ describe.each(['dev', 'prod'] as Env[])('GameStack (%s)', (env) => {
 
   it('moindre privilege: ressources nommees, jamais de joker, rien sur Bedrock, roles distincts du traitement', () => {
     const byRole = statementsByRole(t);
-    expect(Object.keys(byRole).sort()).toEqual(['account', 'activation', 'admin', 'archive', 'copieDelete', 'copieStart', 'invite', 'loginId', 'manage', 'play', 'progress', 'read', 'readDocs', 'shareMake', 'shareManage', 'sharePublic', 'shareRead', 'shareView', 'validate'].map((k) => `qcm-${env}-game-${k}-role`).sort());
+    expect(Object.keys(byRole).sort()).toEqual(['account', 'activation', 'admin', 'archive', 'bugReport', 'bugReportAdmin', 'copieDelete', 'copieStart', 'invite', 'loginId', 'manage', 'play', 'progress', 'read', 'readDocs', 'shareMake', 'shareManage', 'sharePublic', 'shareRead', 'shareView', 'validate'].map((k) => `qcm-${env}-game-${k}-role`).sort());
     for (const [role, stmts] of Object.entries(byRole)) {
       expect(processingRoleNames(env)).not.toContain(role);
       for (const s of stmts) {
@@ -130,6 +130,30 @@ describe.each(['dev', 'prod'] as Env[])('GameStack (%s)', (env) => {
         expect(JSON.stringify(s.Resource), role).not.toContain('"*"');
       }
     }
+  });
+
+  it('support: signalement FERME par defaut (BUGREPORT_ENABLED=false), ouvert seulement par -c bugReportEnabled=true; le sujet d\'alerte existant est reference par nom', () => {
+    const post = fns.find((f) => f.Properties.FunctionName === `qcm-${env}-bugreport-post`) as { Properties: { Environment: { Variables: Record<string, unknown> } } };
+    expect(post.Properties.Environment.Variables.BUGREPORT_ENABLED).toBe('false');
+    expect(JSON.stringify(post.Properties.Environment.Variables.BUGREPORT_TOPIC_ARN)).toContain(`qcm-${env}-cost-alerts`);
+    const open = Template.fromStack(buildApp(env, 'test@example.invalid', { bugReportEnabled: 'true' }).node.findChild(stackName(env, 'game')) as never);
+    const vals = (Object.values(open.findResources('AWS::Lambda::Function')) as { Properties: { FunctionName: string; Environment: { Variables: Record<string, unknown> } } }[]).filter((f) => f.Properties.FunctionName === `qcm-${env}-bugreport-post`).map((f) => f.Properties.Environment.Variables.BUGREPORT_ENABLED);
+    expect(vals).toEqual(['true']);
+  });
+
+  it('support: bugReport ecrit seulement BUGREPORT#, BUGCOUNT#, BUGMAIL# (jamais de lecture) et publie sur le seul sujet d\'alerte; bugReportAdmin lit BUGREPORT# seulement', () => {
+    const byRole = statementsByRole(t);
+    const st = byRole[`qcm-${env}-game-bugReport-role`].filter((s) => actions(s).some((a) => a.startsWith('dynamodb:')));
+    expect(st).toHaveLength(1);
+    expect(actions(st[0]).sort()).toEqual(['dynamodb:PutItem', 'dynamodb:UpdateItem']);
+    expect((st[0] as unknown as { Condition: Record<string, Record<string, string[]>> }).Condition['ForAllValues:StringLike']['dynamodb:LeadingKeys'].sort()).toEqual(['BUGCOUNT#*', 'BUGMAIL#*', 'BUGREPORT#*']);
+    const sns = byRole[`qcm-${env}-game-bugReport-role`].filter((s) => actions(s).some((a) => a.startsWith('sns:')));
+    expect(sns.map((s) => actions(s))).toEqual([['sns:Publish']]);
+    expect(JSON.stringify(sns[0].Resource)).toContain(`qcm-${env}-cost-alerts`);
+    const adm = byRole[`qcm-${env}-game-bugReportAdmin-role`].filter((s) => actions(s).some((a) => a.startsWith('dynamodb:')));
+    expect(adm.flatMap(actions)).toEqual(['dynamodb:Query']);
+    expect((adm[0] as unknown as { Condition: Record<string, Record<string, string[]>> }).Condition['ForAllValues:StringLike']['dynamodb:LeadingKeys']).toEqual(['BUGREPORT#*']);
+    for (const [r, stmts] of Object.entries(byRole)) if (!/bugReport/.test(r)) for (const s of stmts) expect(actions(s), r).not.toContain('sns:Publish');
   });
 
   it('DynamoDB: chaque instruction est limitee a des partitions (dynamodb:LeadingKeys)', () => {

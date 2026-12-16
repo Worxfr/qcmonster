@@ -3,6 +3,9 @@ import type { components } from '../../shared/contract/generated/types';
 
 type S = components['schemas'];
 export type Me = S['Me'];
+export type BugReportRequest = S['BugReportRequest'];
+export type BugReportCreated = S['BugReportCreated'];
+export type BugReportList = S['BugReportList'];
 export type Progress = S['Progress'];
 export type Job = S['Job'];
 export type JobState = S['JobState'];

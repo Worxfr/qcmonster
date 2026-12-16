@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { signOut } from '../auth';
 import { describedOf, shortRequestId } from '../errors';
 import { CLAIM_LABEL, VALIDATED_PILL } from '../game';
+import { ReportProblem } from './ReportProblem';
 import { Icon, type IconName } from './Icon';
 import type { Claim } from '../types';
 
@@ -37,6 +38,7 @@ export function ErrorBox({ message, full, onRetry }: { message: string | null; f
           {d?.actions.includes('reload') && <button className="btn" onClick={() => window.location.reload()}>Recharger la page</button>}
           {d?.actions.includes('login') && <button className="btn" onClick={signOut}>Se reconnecter</button>}
           <a className="btn btn-ghost" href="#/">Retour à l'accueil</a>
+          {d?.actions.includes('report') && <ReportProblem described={d} />}
         </div>
       )}
     </>
