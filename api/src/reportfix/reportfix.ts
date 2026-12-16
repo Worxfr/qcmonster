@@ -19,6 +19,8 @@ import { fichesOf, loadCours, etatOf, type Changes } from '../revise/store.js';
 import { HttpError } from '../pipeline/http.js';
 
 type Res = Promise<APIGatewayProxyStructuredResultV2>;
+/** Signalements rendus par `family-reports` (chacun coute plusieurs lectures pour `hasSentence`): les plus recents d'abord. */
+const LIST_MAX = 20;
 
 export const MSG_FIX = {
   off: 'Introuvable',
@@ -131,7 +133,7 @@ export async function familyReports(ctx: Ctx, event: APIGatewayProxyEventV2): Re
   const c = await parentOf(ctx, event, false);
   const q = StatusQ.safeParse(event.queryStringParameters?.status ?? 'ouvert');
   if (!q.success) return fail('requete_invalide', 'Demande invalide');
-  const all = (await ctx.db.query(`FAMILY#${c.familyId}`, 'REPORT#')).filter((r) => r.statut === q.data).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 100);
+  const all = (await ctx.db.query(`FAMILY#${c.familyId}`, 'REPORT#')).filter((r) => r.statut === q.data).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, LIST_MAX);
   const items = [];
   for (const r of all) {
     const l = await locate(ctx, c.familyId, r.SK.slice('REPORT#'.length)).catch(() => undefined);
@@ -218,12 +220,25 @@ export async function reportsApply(ctx: Ctx, event: APIGatewayProxyEventV2): Res
   } else {
     changes = { corrections: [], removed: [s.phraseId], added: [] };
   }
-  // Etat d'avant: la trace est ecrite AVANT le lancement (rev-commit reecrit la fiche plus tard); supprimee si le lancement echoue.
+  // Etat d'avant, lu AVANT le lancement (rev-commit reecrit la fiche bien plus tard).
   const order = sentencesOf(s.texts);
   const at = order.findIndex((x) => x.id === s.phraseId);
   const block = (s.blocks?.blocks as { id: string; sentenceIds?: string[] }[] | undefined)?.find((b) => b.sentenceIds?.includes(s.phraseId));
   const doc = l.doc!;
   const fixKey = keys.fix(c.familyId, reportId);
+  const before = { ...(typeof doc.resume === 'string' ? { resume: doc.resume } : {}), ...(Array.isArray(doc.body) ? { body: doc.body } : {}), ...(Array.isArray(doc.recall) ? { recall: doc.recall } : {}), ...(typeof doc.nbQuestions === 'number' ? { nbQuestions: doc.nbQuestions } : {}) };
+  // Le verrou du cours (transaction de `startRevision`) designe UN gagnant: seul lui ecrit la trace, apres avoir pris le verrou. Un appel perdant ne touche jamais `FIX#`
+  // (un double clic ne peut plus effacer la trace de l'appel qui a reussi). Le lancement refuse n'a rien ecrit: rien a nettoyer.
+  let started: APIGatewayProxyStructuredResultV2;
+  try {
+    started = await startRevision(ctx, { sid: l.sid!, fid: c.familyId }, s.coursId, changes, { reportId, parentSub: c.sub });
+  } catch (e) {
+    // Refus d'analyse (premiere phrase d'une partie, partie vide, texte trop court): message constant de M1, code propre.
+    if (e instanceof HttpError && e.code === 'requete_invalide') return fail('modification_impossible', e.message);
+    throw e;
+  }
+  const rev = JSON.parse(started.body ?? '{}') as { revisionId?: string; etat?: string };
+  if (!rev.revisionId) throw new Error('revision sans identifiant');
   const trace = FixItemSchema.parse({
     ...fixKey,
     docId: l.data.docId,
@@ -236,24 +251,16 @@ export async function reportsApply(ctx: Ctx, event: APIGatewayProxyEventV2): Res
     apres: at > 0 ? order[at - 1].id : null,
     bloc: block?.id ?? null,
     page: s.page,
-    revisionId: 'pending',
+    revisionId: rev.revisionId,
     parSub: c.sub,
     leIso: iso(ctx),
-    fiche: { ...(typeof doc.resume === 'string' ? { resume: doc.resume } : {}), ...(Array.isArray(doc.body) ? { body: doc.body } : {}), ...(Array.isArray(doc.recall) ? { recall: doc.recall } : {}), ...(typeof doc.nbQuestions === 'number' ? { nbQuestions: doc.nbQuestions } : {}) },
+    fiche: before,
   });
-  await ctx.db.put(trace as Item);
-  let started: APIGatewayProxyStructuredResultV2;
-  try {
-    started = await startRevision(ctx, { sid: l.sid!, fid: c.familyId }, s.coursId, changes, { reportId, parentSub: c.sub });
-  } catch (e) {
-    await ctx.db.remove([fixKey]);
-    // Refus d'analyse (premiere phrase d'une partie, partie vide, texte trop court): message constant de M1, code propre.
-    if (e instanceof HttpError && e.code === 'requete_invalide') return fail('modification_impossible', e.message);
-    throw e;
+  // `attribute_not_exists`: une trace existante n'est remplacee que si elle est annulee ou vient d'une autre revision (reapplication apres annulation ou echec).
+  if (!(await ctx.db.put(trace as Item, true))) {
+    const old = await ctx.db.get(fixKey);
+    if (old && (old.annuleLe !== undefined || old.revisionId !== rev.revisionId)) await ctx.db.put(trace as Item);
   }
-  const rev = JSON.parse(started.body ?? '{}') as { revisionId?: string; etat?: string };
-  if (!rev.revisionId) throw new Error('revision sans identifiant');
-  await ctx.db.update(fixKey, { set: { revisionId: rev.revisionId }, cond: { exists: true } });
   await ctx.db.update(keys.report(c.familyId, reportId), { set: { fix: { revisionId: rev.revisionId, action, at: iso(ctx) } }, cond: { exists: true, eq: { statut: 'ouvert' } } });
   return json(202, { reportId, status: 'ouvert', fix: { state: rev.etat === 'terminee' ? 'termine' : 'en_cours', action } });
 }
@@ -275,6 +282,11 @@ export async function reportsUndo(ctx: Ctx, event: APIGatewayProxyEventV2): Res 
   if (typeof head.appendJobId === 'string') return fail('etat_invalide', MSG_REVISION.other);
   const tag = `fix:${reportId}`;
   const f = fichesOf(job).find((x) => x.docId === fx.docId);
+  // Une autre modification terminee du meme cours apres celle-ci a pu reecrire la fiche (resume, paragraphes, rappel): restaurer l'instantane d'avant l'ecraserait.
+  if (!fx.undoing) {
+    const later = (await ctx.db.query(`STUDENT#${sid}`, 'JOB#')).some((j) => j.kind === 'revision' && j.coursId === fx.coursId && j.state === 'termine' && j.SK > job.SK); // identifiants ULID: l'ordre des cles est l'ordre de creation
+    if (later) return fail('phrase_modifiee', MSG_FIX.changed);
+  }
 
   if (!(fx as { undoing?: boolean }).undoing) {
     const { texts, blocks } = await loadCours(ctx, sid, fx.coursId, head);
