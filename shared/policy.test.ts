@@ -7,6 +7,11 @@ describe('politique de confidentialite', () => {
   it('la version du texte est celle que l\'API exige', () => {
     expect(md).toContain(`**Version : ${POLICY_VERSION}**`);
   });
+  it('signalement de probleme: passages presents mais marques « texte de travail » tant que la version n\'a pas change (hausse unique dans une PR dediee)', () => {
+    expect(md).toContain('Les signalements de problème');
+    if (POLICY_VERSION === '2026-12-05') expect(md).toContain('*Texte de travail : les passages sur les signalements de problème');
+    else expect(md).not.toContain('*Texte de travail : les passages sur les signalements de problème');
+  });
   it('declare l\'envoi de mots a Wikimedia, les delais reels et la rectification', () => {
     expect(md).toMatch(/Wikim[ée]dia/);
     expect(md).toContain('au plus 8 mots');

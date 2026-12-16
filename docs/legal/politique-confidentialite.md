@@ -2,7 +2,9 @@
 
 Cette page explique, simplement, ce que QCMonster fait de tes données. Elle est écrite pour les élèves et pour leurs parents.
 
-**Version : 2026-12-16**
+**Version : 2026-12-05**
+
+*Texte de travail : les passages sur les signalements de problème sont écrits d'avance. La fonction est fermée et ces passages entrent en vigueur avec la prochaine hausse de version, faite une seule fois pour plusieurs fonctions.*
 
 *Version de travail, à faire relire par une personne compétente avant toute ouverture au-delà de la famille.*
 
