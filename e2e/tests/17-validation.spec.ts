@@ -134,7 +134,7 @@ for (const dev of [
 
     test('élève: question sur un contenu validé (bandeau), banque vide avec le chemin vers la validation', async ({ page }) => {
       const { docId, f } = await setup(page, 'eleve');
-      f.st.claims.forEach((c) => { if (c.claimId === '02') c.validation = { by: 'eleve', at: '2026-12-17T10:00:00Z' }; });
+      f.st.claims.forEach((c) => { if (c.claimId === '02') c.validation = { at: '2026-12-17T10:00:00Z' }; });
       await page.route(new RegExp(`/docs/${docId}/session`), (r) => (r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: CORS }) : r.fulfill(ok({
         docId, available: 1, short: false, xpRemaining: 50,
         questions: [{ questionId: `${docId}:qcm:01`, kind: 'qcm', prompt: 'Que rejette la plante pendant la photosynthèse ?', choices: ['Du dioxygène', 'Du fer', 'Du sel', 'Du sable'], validated: true }],
