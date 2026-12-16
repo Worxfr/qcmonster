@@ -50,6 +50,8 @@ export type E1Role = 'exoRole' | 'copieRole' | 'copieStart' | 'play' | 'copieDel
 export const E1_HANDLERS: Record<string, { role: E1Role; access: HandlerAccess }> = {
   // Generation (Bedrock Haiku). Ecrit EXO# dans DOC#, met EXOP# et COPIEJ# a jour (STUDENT#), compteur de cout (COST#).
   'exo-gen': { role: 'exoRole', access: A({ get: ['DOC#', 'STUDENT#', 'COST#'], query: ['DOC#', 'STUDENT#'], write: ['DOC#', 'STUDENT#', 'COST#'] }) },
+  // V1: questions des affirmations validees (Bedrock Haiku, role `exo-role`). Lit CLAIM#, QCM#, GAP# (DOC#) et VALID# (STUDENT#), ecrit QCM# et GAP# (DOC#), VJOB# et la fiche (STUDENT#), compteur de cout (COST#).
+  'validated-gen': { role: 'exoRole', access: A({ get: ['DOC#', 'STUDENT#', 'COST#'], query: ['DOC#', 'STUDENT#'], write: ['DOC#', 'STUDENT#', 'COST#'] }) },
   // Correction (Bedrock Haiku et Sonnet). Lit la copie en S3 puis la supprime. N'ecrit NI PROFILE NI TEST# (code: jamais ces cles).
   'copie-correct': { role: 'copieRole', access: A({ get: ['STUDENT#', 'FAMILY#', 'DOC#', 'COST#'], write: ['STUDENT#', 'FAMILY#', 'COST#'], s3: { get: true, delete: true } }) },
   'copie-fail': { role: 'copieRole', access: A({ get: ['STUDENT#', 'FAMILY#'], write: ['STUDENT#', 'FAMILY#'], s3: { delete: true } }) },

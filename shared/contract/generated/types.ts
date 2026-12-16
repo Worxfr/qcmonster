@@ -212,6 +212,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/docs/{docId}/claims/validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Valide des affirmations non verifiees (handler validation-put, V1). Eleve proprietaire ou parent de la famille. Ferme par defaut: 404.
+         * @description Une affirmation `non_verifiable` validee reste `non_verifiable` (`Claim.status`) et gagne `Claim.validation` (qui, quand). Une `erreur` (contredite par des sources) n'est jamais validable.
+         *     `{ all: true }` valide toutes les affirmations non verifiees de la fiche puis lance la creation des questions (un lot). Une validation deja faite est ignoree (`skipped`, premiere trace conservee).
+         */
+        put: operations["validateClaims"];
+        post?: never;
+        /** Annule des validations (handler validation-delete, V1). Eleve proprietaire ou parent. Les questions deja creees ne sont plus tirees; revalider les reactive sans nouvel appel du modele. */
+        delete: operations["unvalidateClaims"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/docs/{docId}/validated-questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cree les questions des affirmations validees qui n'en ont pas encore (un lot asynchrone; handler validation-questions-post, V1) */
+        post: operations["createValidatedQuestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/folders": {
         parameters: {
             query?: never;
@@ -1087,10 +1126,10 @@ export interface components {
     schemas: {
         Error: {
             /**
-             * @description 1.13.0 (additif): `trop_rapide` (429): reponse donnee moins d'une seconde apres la precedente (portait `etat_invalide`; un client ancien lit le statut HTTP); `erreur_interne` (500): erreur generique du serveur, deja renvoyee mais absente de la liste. S1 #34 (1.12.0): `titre_refuse` (400): le titre d'un partage contient une donnee personnelle ou un mot refuse (message neutre); `questions_non_partageables` (409): une question choisie n'est pas partageable; `plafond_partages` (429): 5 liens actifs par eleve, 10 par famille ou 10 creations par jour; `lien_indisponible` (404, routes publiques): reponse unique pour tout lien inutilisable. M1 #90 (1.11.0): `fiche_trop_revisee` (409): la fiche a epuise ses numeros de questions ou d'affirmations, la supprimer et rescanner; `plafond_revisions` (429): 1 modification par cours et par jour, 2 par eleve et par jour, ou plafond mensuel de cout atteint (0,50 EUR par eleve, 1,50 EUR par famille). E1 (1.9.0, tous 409 sauf mention): `matiere_non_prevue` (maths et physique seulement), `plafond_exercices` (5 par fiche, 1 generation par fiche et par jour, 5 par jour), `fiche_trop_courte` (moins de 2 affirmations verifiees), `pas_encore` (solution pas encore disponible), `trop_tot` (copie rendue moins de 60 s apres l'ouverture), `deja_en_cours` (une correction a la fois), `quota_copies` (40 pages par mois, `resetDate`), `plafond_copies` (3 corrections par exercice, 5 par jour), `copie_deja_rendue` (etat `echec` d'une copie dont une page a deja ete corrigee), `solution_vue` (copie sans points), `en_correction` (suppression refusee pendant la correction). `pseudo_refuse` (400, ajoute en 1.8.0): surnom refuse (forme, mot de la liste, donnee personnelle); message neutre, le mot n'est jamais nomme. `pseudo_pris` (409, ajoute en 1.8.0): surnom deja porte par un autre eleve de la famille. `aucune_question` (409, ajoute en 1.7.0): `POST /practice/session` sans aucune question disponible. `cours_plein` (409, ajoute en 1.6.0): le cours depasserait 30 pages ou 20 sections; un client ancien lit le statut HTTP. `indisponible` (503, ajoute en 1.5.1): erreur de stockage reessayable, l'etat n'a pas change (confirmation avec figures). `dossier_nom_pris` (409) et `dossiers_limite` (400) ajoutes en 1.3 pour les dossiers; un client 1.2 qui ne les connait pas lit le statut HTTP.
+             * @description V1 (1.14.0): `rien_a_valider` (409), `affirmation_contredite` (409), `plafond_validation` (429). 1.13.0 (additif): `trop_rapide` (429): reponse donnee moins d'une seconde apres la precedente (portait `etat_invalide`; un client ancien lit le statut HTTP); `erreur_interne` (500): erreur generique du serveur, deja renvoyee mais absente de la liste. S1 #34 (1.12.0): `titre_refuse` (400): le titre d'un partage contient une donnee personnelle ou un mot refuse (message neutre); `questions_non_partageables` (409): une question choisie n'est pas partageable; `plafond_partages` (429): 5 liens actifs par eleve, 10 par famille ou 10 creations par jour; `lien_indisponible` (404, routes publiques): reponse unique pour tout lien inutilisable. M1 #90 (1.11.0): `fiche_trop_revisee` (409): la fiche a epuise ses numeros de questions ou d'affirmations, la supprimer et rescanner; `plafond_revisions` (429): 1 modification par cours et par jour, 2 par eleve et par jour, ou plafond mensuel de cout atteint (0,50 EUR par eleve, 1,50 EUR par famille). E1 (1.9.0, tous 409 sauf mention): `matiere_non_prevue` (maths et physique seulement), `plafond_exercices` (5 par fiche, 1 generation par fiche et par jour, 5 par jour), `fiche_trop_courte` (moins de 2 affirmations verifiees), `pas_encore` (solution pas encore disponible), `trop_tot` (copie rendue moins de 60 s apres l'ouverture), `deja_en_cours` (une correction a la fois), `quota_copies` (40 pages par mois, `resetDate`), `plafond_copies` (3 corrections par exercice, 5 par jour), `copie_deja_rendue` (etat `echec` d'une copie dont une page a deja ete corrigee), `solution_vue` (copie sans points), `en_correction` (suppression refusee pendant la correction). `pseudo_refuse` (400, ajoute en 1.8.0): surnom refuse (forme, mot de la liste, donnee personnelle); message neutre, le mot n'est jamais nomme. `pseudo_pris` (409, ajoute en 1.8.0): surnom deja porte par un autre eleve de la famille. `aucune_question` (409, ajoute en 1.7.0): `POST /practice/session` sans aucune question disponible. `cours_plein` (409, ajoute en 1.6.0): le cours depasserait 30 pages ou 20 sections; un client ancien lit le statut HTTP. `indisponible` (503, ajoute en 1.5.1): erreur de stockage reessayable, l'etat n'a pas change (confirmation avec figures). `dossier_nom_pris` (409) et `dossiers_limite` (400) ajoutes en 1.3 pour les dossiers; un client 1.2 qui ne les connait pas lit le statut HTTP.
              * @enum {string}
              */
-            code: "requete_invalide" | "interdit" | "introuvable" | "etat_invalide" | "quota_epuise" | "budget_epuise" | "dossier_nom_pris" | "dossiers_limite" | "indisponible" | "cours_plein" | "aucune_question" | "pseudo_refuse" | "pseudo_pris" | "matiere_non_prevue" | "plafond_exercices" | "fiche_trop_courte" | "pas_encore" | "trop_tot" | "deja_en_cours" | "quota_copies" | "plafond_copies" | "copie_deja_rendue" | "solution_vue" | "en_correction" | "fiche_trop_revisee" | "plafond_revisions" | "titre_refuse" | "questions_non_partageables" | "plafond_partages" | "lien_indisponible" | "trop_rapide" | "erreur_interne";
+            code: "requete_invalide" | "interdit" | "introuvable" | "etat_invalide" | "quota_epuise" | "budget_epuise" | "dossier_nom_pris" | "dossiers_limite" | "indisponible" | "cours_plein" | "aucune_question" | "pseudo_refuse" | "pseudo_pris" | "matiere_non_prevue" | "plafond_exercices" | "fiche_trop_courte" | "pas_encore" | "trop_tot" | "deja_en_cours" | "quota_copies" | "plafond_copies" | "copie_deja_rendue" | "solution_vue" | "en_correction" | "fiche_trop_revisee" | "plafond_revisions" | "titre_refuse" | "questions_non_partageables" | "plafond_partages" | "lien_indisponible" | "trop_rapide" | "erreur_interne" | "rien_a_valider" | "plafond_validation" | "affirmation_contredite";
             message: string;
             /**
              * Format: date
@@ -1398,6 +1437,11 @@ export interface components {
             status: "verifiee" | "erreur" | "non_verifiable";
             docId: string;
             claimId: string;
+            /**
+             * @description V1 (1.13.0): l'affirmation non verifiee a ete validee (`status` reste `non_verifiable`)
+             * @enum {boolean}
+             */
+            validated?: true;
         };
         FicheParagraph: {
             /** @description Intertitre facultatif */
@@ -1413,6 +1457,11 @@ export interface components {
             text: string;
             /** @description Affirmation d'ou vient l'element (`Doc.claims`) */
             claimId: string;
+            /**
+             * @description V1 (1.13.0): l'affirmation `non_verifiable` a ete validee
+             * @enum {boolean}
+             */
+            validated?: true;
             /** @description true: l'affirmation est `verifiee`. false: elle est `non_verifiable` (reprise du cours, signalee comme telle). Une affirmation en `erreur` n'est jamais reprise. */
             verified: boolean;
         };
@@ -1511,6 +1560,11 @@ export interface components {
             sectionIndex?: number;
             /** @description Exercices de la fiche (1.9.0): un nombre, jamais un contenu */
             exerciceCount?: number;
+            /** @description V1 (1.13.0), `GET /docs/{docId}` seulement: affirmations validees */
+            validatedCount?: number;
+            /** @description V1 (1.13.0), `GET /docs/{docId}` seulement: affirmations non verifiees pas encore validees (jamais une `erreur`) */
+            validableCount?: number;
+            questionJob?: components["schemas"]["QuestionJobState"];
         };
         /** @enum {string} */
         ExerciceEtat: "generation" | "prete" | "echec";
@@ -1626,6 +1680,44 @@ export interface components {
             extrait: string;
             niveau: number;
         };
+        /** @description Soit `claimIds` (1 a 40 numeros d'affirmation sur 2 chiffres), soit `all: true`; jamais les deux. */
+        ValidationRequest: {
+            claimIds?: string[];
+            /** @enum {boolean} */
+            all?: true;
+        };
+        ValidationSkip: {
+            claimId: string;
+            /** @enum {string} */
+            reason: "inconnue" | "deja_verifiee" | "non_factuelle" | "contredite" | "deja_validee";
+        };
+        /**
+         * @description Etat du lot de questions sur les affirmations validees. `en_cours` depuis plus de 4 minutes est lu `echec`.
+         * @enum {string}
+         */
+        QuestionJobState: "en_cours" | "prete" | "echec";
+        ValidationResult: {
+            validated: number;
+            skipped: components["schemas"]["ValidationSkip"][];
+            /**
+             * @description `aucune` tant qu'aucun lot n'a ete lance. Apres `all: true`, le lot est lance dans la foulee (sauf plafond atteint).
+             * @enum {string}
+             */
+            questions: "aucune" | "en_cours" | "prete" | "echec";
+        };
+        ValidationRemoved: {
+            removed: number;
+        };
+        ValidatedQuestionsStarted: {
+            questionJob: components["schemas"]["QuestionJobState"];
+        };
+        /** @description Trace de la validation (V1). L'identifiant du parent n'est jamais renvoye. */
+        ClaimValidation: {
+            /** @enum {string} */
+            by: "eleve" | "parent";
+            /** Format: date-time */
+            at: string;
+        };
         Claim: {
             claimId: string;
             /** @description Texte de l'affirmation. Depuis la v1.5 le texte peut contenir du LaTeX (`$...$`), controle par le serveur et rendu par le site (voir `Sentence.text`). */
@@ -1633,6 +1725,7 @@ export interface components {
             /** @enum {string} */
             status: "verifiee" | "erreur" | "non_verifiable" | "non_factuelle";
             aRisque: boolean;
+            validation?: components["schemas"]["ClaimValidation"];
             /** @description Facultatif (v1.5): phrase du cours d'ou vient l'affirmation (celle de `Cours.texts` et `Cours.marks`). Absent pour une fiche ancienne ou si le cours a ete supprime. */
             sentenceId?: string;
             sources: components["schemas"]["Source"][];
@@ -1676,6 +1769,11 @@ export interface components {
             docId?: string;
             /** @description Titre de la fiche d'origine (v1.7), seulement pour un test sur plusieurs fiches */
             docTitle?: string;
+            /**
+             * @description V1 (1.13.0): question sur une affirmation validee, non verifiee dans des sources (le site affiche un bandeau)
+             * @enum {boolean}
+             */
+            validated?: true;
         };
         Session: {
             docId: string;
@@ -2115,7 +2213,7 @@ export interface components {
              * @description Present quand `shareable` est faux
              * @enum {string}
              */
-            reason?: "a_jouer" | "donnee_personnelle" | "retiree";
+            reason?: "a_jouer" | "donnee_personnelle" | "retiree" | "validee";
         };
         ShareableList: {
             questions: components["schemas"]["ShareableQuestion"][];
@@ -3126,6 +3224,163 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    validateClaims: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                docId: components["parameters"]["DocId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "claimIds": [
+                 *         "01",
+                 *         "02"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["ValidationRequest"];
+            };
+        };
+        responses: {
+            /** @description Validations ecrites */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "validated": 2,
+                     *       "skipped": [],
+                     *       "questions": "aucune"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ValidationResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `rien_a_valider` (aucune affirmation validable) ou `affirmation_contredite` (des sources la contredisent) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "rien_a_valider",
+                     *       "message": "Rien à valider"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    unvalidateClaims: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                docId: components["parameters"]["DocId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "all": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["ValidationRequest"];
+            };
+        };
+        responses: {
+            /** @description Validations annulees */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "removed": 2
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ValidationRemoved"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createValidatedQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                docId: components["parameters"]["DocId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lot lance; l'ecran interroge `GET /docs/{docId}` (`questionJob`) */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "questionJob": "en_cours"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ValidatedQuestionsStarted"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `rien_a_valider` (aucune affirmation validee sans question) ou `deja_en_cours` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "deja_en_cours",
+                     *       "message": "Des questions sont déjà en préparation"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `plafond_validation`: 3 lots par fiche et par jour, 10 par eleve et par jour */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "plafond_validation",
+                     *       "message": "Tu as déjà demandé assez de questions aujourd'hui, reviens demain"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     listFolders: {

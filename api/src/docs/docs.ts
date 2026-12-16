@@ -12,6 +12,8 @@ import { claimStatus } from '../pipeline/steps-doc.js';
 import { ficheLockedByRevision } from '../revise/lock.js';
 import { figuresOfSection, loadCoursBlocks, sectionRank, sentenceOrder, signFigures } from '../cours/view.js';
 import { ALLOWED_HOSTS } from '../verify/fetch.js';
+import { VALIDATION_JOB_STALE_MS, effectiveStatus } from '../../../shared/validated.js';
+import { claimHash } from '../validate/hash.js';
 
 type Res = Promise<APIGatewayProxyStructuredResultV2>;
 
@@ -67,6 +69,9 @@ export async function docsRead(ctx: Ctx, event: APIGatewayProxyEventV2): Res {
   const part = await ctx.db.query(`DOC#${docId}`);
   const verdicts = new Map(part.filter((x) => x.SK.startsWith('VERDICT#')).map((x) => [x.SK.slice('VERDICT#'.length), x]));
   const retiredNn = retiredClaims(doc);
+  // V1: validations (STUDENT#) et etat du lot de questions. Le verdict n'est pas modifie: `status` reste celui des sources, `validation` s'ajoute.
+  const valids = new Map((await ctx.db.query(`STUDENT#${sid}`, `VALID#${docId}:`)).map((v) => [v.SK.slice(-2), v]));
+  const vjob = await ctx.db.get(keys.validJob(sid, docId));
   const claims = part
     .filter((x) => x.SK.startsWith('CLAIM#') && !retiredNn.has(Number(x.SK.slice('CLAIM#'.length))))
     .map((cl) => {
@@ -75,10 +80,14 @@ export async function docsRead(ctx: Ctx, event: APIGatewayProxyEventV2): Res {
       const parsed = v ? VerdictItemSchema.safeParse(v) : undefined;
       // Verdict illisible: on l'ignore (non verifiable, sans source) plutot que d'afficher une source douteuse.
       const ok = parsed?.success ? parsed.data : undefined;
+      const status = claimStatus(cl, ok ? v : undefined);
+      const vl = valids.get(nn);
+      const validated = vl !== undefined && effectiveStatus(status, { hashOk: vl.texteHash === claimHash(String(cl.texte)) }) === 'validee';
       return {
         claimId: nn,
         text: cl.texte,
-        status: claimStatus(cl, ok ? v : undefined),
+        status,
+        ...(validated ? { validation: { by: vl.par === 'parent' ? 'parent' : 'eleve', at: String(vl.le) } } : {}),
         aRisque: cl.aRisque === true,
         ...(c.role === 'eleve' && typeof doc.coursId === 'string' && typeof (cl.origine as { phraseId?: unknown } | undefined)?.phraseId === 'string' ? { sentenceId: (cl.origine as { phraseId: string }).phraseId } : {}),
         sources: ok ? ok.sources.filter((src) => sourceAllowed(src.url)) : [],
@@ -98,12 +107,20 @@ export async function docsRead(ctx: Ctx, event: APIGatewayProxyEventV2): Res {
       figures = await signFigures(ctx, sid, coursId, figuresOfSection(head, sentenceOrder(texts), cb.blocks, cb.figures, sectionRank(head, docId, doc.sectionIndex)));
     }
   }
+  const validatedCount = claims.filter((x) => 'validation' in x).length;
+  const validableCount = claims.filter((x) => x.status === 'non_verifiable' && !('validation' in x)).length;
+  const now = ctx.now().getTime();
+  const e = vjob?.etat;
+  const questionJob = vjob && (e === 'en_cours' || e === 'prete' || e === 'echec') ? (e === 'en_cours' && now - Number(vjob.startedAt ?? 0) > VALIDATION_JOB_STALE_MS ? 'echec' : e) : undefined;
   return json(200, {
     ...summary(doc),
+    validatedCount,
+    validableCount,
+    ...(questionJob ? { questionJob } : {}),
     summary: typeof doc.resume === 'string' ? doc.resume : '',
     claims,
     ...(mine && Array.isArray(doc.body) && doc.body.length ? { body: doc.body } : {}),
-    ...(mine && Array.isArray(doc.recall) && doc.recall.length ? { recall: doc.recall } : {}),
+    ...(mine && Array.isArray(doc.recall) && doc.recall.length ? { recall: (doc.recall as { claimId?: string; verified?: boolean }[]).map((r) => (r.verified !== true && claims.some((c) => c.claimId === r.claimId && 'validation' in c) ? { ...r, validated: true } : r)) } : {}),
     ...(figures.length ? { figures } : {}),
   });
 }

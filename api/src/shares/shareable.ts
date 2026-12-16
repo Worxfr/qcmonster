@@ -43,19 +43,19 @@ export async function loadShareable(c: ShareCtx, s: StudentCtx, docId: string, s
   const docFull = paidXp(att) >= DOC_XP_CAP;
   const filter = { names };
   const rows: ShareableRow[] = [];
-  const add = (kind: 'qcm' | 'gap', questionId: string, retiree: boolean | undefined, copy: CopyQuestion) => {
-    const why = shareableReason({ retiree }, rewarded.has(questionId), docFull);
+  const add = (kind: 'qcm' | 'gap', questionId: string, retiree: boolean | undefined, via: boolean | undefined, copy: CopyQuestion) => {
+    const why = shareableReason({ retiree, viaValidation: via }, rewarded.has(questionId), docFull);
     if (why) return void rows.push({ questionId, kind, shareable: false, reason: why });
     if (!questionClean(copy, filter)) return void rows.push({ questionId, kind, shareable: false, reason: 'donnee_personnelle' });
     rows.push({ questionId, kind, shareable: true, copy });
   };
   for (const i of qcms as Item[]) {
     const r = QcmItemSchema.safeParse(i);
-    if (r.success) add('qcm', r.data.questionId, r.data.retiree, { kind: 'qcm', prompt: r.data.enonce, choices: [...r.data.choix], answer: r.data.cle });
+    if (r.success) add('qcm', r.data.questionId, r.data.retiree, r.data.viaValidation, { kind: 'qcm', prompt: r.data.enonce, choices: [...r.data.choix], answer: r.data.cle });
   }
   for (const i of gaps as Item[]) {
     const r = GapItemSchema.safeParse(i);
-    if (r.success) add('gap', r.data.questionId, r.data.retiree, { kind: 'gap', prompt: r.data.phrase, expected: r.data.attendu });
+    if (r.success) add('gap', r.data.questionId, r.data.retiree, r.data.viaValidation, { kind: 'gap', prompt: r.data.phrase, expected: r.data.attendu });
   }
   return { student: st, doc, rows };
 }

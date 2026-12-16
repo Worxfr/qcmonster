@@ -163,7 +163,7 @@ describe.each(ENVS)('E1: copies/ (%s)', (env) => {
     expect(def.TimeoutSeconds).toBeGreaterThan(0);
     // les deux taches invoquent copie-correct puis copie-fail
     const fnNames = Object.values(exo.Resources).filter((r) => r.Type === 'AWS::Lambda::Function').map((r) => r.Properties.FunctionName);
-    expect(fnNames.sort()).toEqual([`qcm-${env}-copie-correct`, `qcm-${env}-copie-fail`, `qcm-${env}-exo-gen`]);
+    expect(fnNames.sort()).toEqual([`qcm-${env}-copie-correct`, `qcm-${env}-copie-fail`, `qcm-${env}-exo-gen`, `qcm-${env}-validated-gen`]);
   });
 
   it('pile Exo: delais 120 s, copie-correct 1 Go avec la couche sharp de Pipeline (ARN lu dans SSM), exo-gen sans reprise asynchrone, tous les droits Bedrock sans Converse', () => {

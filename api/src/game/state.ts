@@ -138,7 +138,7 @@ export interface Credit {
 }
 
 /** Credite `amount` XP (plafond quotidien, quarantaine), met a jour semaine, matiere, jour valide et serie. */
-export function credit(st: State, amount: number, subject: string): Credit {
+export function credit(st: State, amount: number, subject: string, opts: { noWeek?: boolean } = {}): Credit {
   const p = st.profile;
   if (p.quarantineDay === st.today) {
     p.quarantineXp += amount; // compte mais non credite: visible du parent
@@ -148,7 +148,7 @@ export function credit(st: State, amount: number, subject: string): Credit {
   if (gained === 0) return { gained: 0, streakBonus: false };
   p.xp += gained;
   st.day.xp += gained;
-  st.wk.xp += gained;
+  if (opts.noWeek !== true) st.wk.xp += gained; // V1: l'XP d'une question validee (non verifiee) ne compte pas au classement familial
   p.xpBySubject[subject] = (p.xpBySubject[subject] ?? 0) + gained;
   if (subject !== 'autre') {
     if (p.subjects.month !== st.month) p.subjects = { month: st.month, list: [] };

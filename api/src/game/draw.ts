@@ -15,6 +15,8 @@ export interface QuestionView {
   choices?: string[];
   docId?: string;
   docTitle?: string;
+  /** V1: question sur une affirmation validee (non verifiee dans des sources). */
+  validated?: true;
 }
 
 /** `size` demande: 5, 10, 15 ou 20 (defaut 10); autre valeur: 400. */
@@ -38,7 +40,9 @@ export interface DocDraw {
 export async function loadDoc(deps: Deps, sid: string, fiche: Item): Promise<DocDraw> {
   const docId = fiche.SK.slice('DOC#'.length);
   const title = String(fiche.titre ?? '').slice(0, 200);
-  const [qcms, gaps, att] = await Promise.all([deps.store.query(`DOC#${docId}`, 'QCM#'), deps.store.query(`DOC#${docId}`, 'GAP#'), deps.store.query(`STUDENT#${sid}`, `ATT#${docId}:`)]);
+  const [qcms, gaps, att, valids] = await Promise.all([deps.store.query(`DOC#${docId}`, 'QCM#'), deps.store.query(`DOC#${docId}`, 'GAP#'), deps.store.query(`STUDENT#${sid}`, `ATT#${docId}:`), deps.store.query(`STUDENT#${sid}`, `VALID#${docId}:`)]);
+  // V1: une question nee d'une validation n'est tiree que tant que la validation existe (annuler la retire du tirage sans toucher a DOC#).
+  const validNn = new Set(valids.map((v) => String(v.SK).slice(-2)));
   const lastSeen = new Map<string, string>();
   for (const a of att) {
     const cut = a.SK.lastIndexOf('#');
@@ -51,17 +55,17 @@ export async function loadDoc(deps: Deps, sid: string, fiche: Item): Promise<Doc
   const base = { docId, docTitle: title };
   for (const i of qcms) {
     const r = QcmItemSchema.safeParse(i);
-    if (!r.success || r.data.retiree === true) continue; // M1 #90: une question retiree n'est jamais tiree
+    if (!r.success || r.data.retiree === true || (r.data.viaValidation === true && !validNn.has(r.data.claimId))) continue; // M1 #90: une question retiree n'est jamais tiree; V1: ni une question dont la validation est annulee
     const d = r.data;
     candidates.push({ id: d.questionId, docId, claimId: d.claimId, kind: 'qcm', texte: d.enonce, reponse: d.choix[d.cle], ...(lastSeen.has(d.questionId) ? { lastSeen: lastSeen.get(d.questionId) } : {}) });
-    views.set(d.questionId, { questionId: d.questionId, kind: 'qcm', prompt: d.enonce, choices: [...d.choix], ...base });
+    views.set(d.questionId, { questionId: d.questionId, kind: 'qcm', prompt: d.enonce, choices: [...d.choix], ...base, ...(d.viaValidation ? { validated: true as const } : {}) });
   }
   for (const i of gaps) {
     const r = GapItemSchema.safeParse(i);
-    if (!r.success || r.data.retiree === true) continue;
+    if (!r.success || r.data.retiree === true || (r.data.viaValidation === true && !validNn.has(r.data.claimId))) continue;
     const d = r.data;
     candidates.push({ id: d.questionId, docId, claimId: d.claimId, kind: 'gap', texte: d.phrase, reponse: d.attendu, ...(lastSeen.has(d.questionId) ? { lastSeen: lastSeen.get(d.questionId) } : {}) });
-    views.set(d.questionId, { questionId: d.questionId, kind: 'gap', prompt: d.phrase, ...base });
+    views.set(d.questionId, { questionId: d.questionId, kind: 'gap', prompt: d.phrase, ...base, ...(d.viaValidation ? { validated: true as const } : {}) });
   }
   return { docId, title, candidates, views, xpRemaining: Math.max(0, DOC_XP_CAP - paidXp(att)) };
 }

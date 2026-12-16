@@ -87,6 +87,8 @@ export const QcmItemSchema = z.object({
   claimId: z.string(),
   /** M1 #90: question sortie du tirage apres une modification du cours (jamais supprimee: l'historique et les points la citent). */
   retiree: z.boolean().optional(),
+  /** V1: question nee d'une affirmation validee (non verifiee). Tirable seulement tant que `VALID#` existe; jamais partageable, hors classement. */
+  viaValidation: z.boolean().optional(),
 });
 
 /** Trou (ecrit par L2a). La comparaison normalise casse, accents et espaces. */
@@ -99,6 +101,8 @@ export const GapItemSchema = z.object({
   claimId: z.string(),
   /** M1 #90: voir `QcmItemSchema.retiree`. */
   retiree: z.boolean().optional(),
+  /** V1: voir `QcmItemSchema.viaValidation`. */
+  viaValidation: z.boolean().optional(),
 });
 
 /** Affirmation (ecrite par L2a aux etapes 5 et 6; jamais modifiee ensuite). */

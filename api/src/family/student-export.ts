@@ -137,6 +137,11 @@ export async function buildStudentExport(deps: StudentExportDeps, i: { sid: stri
       return { ...coursMeta(h, existing), texts, ...(b ? { blocks: b.blocks, figures: b.figures } : {}) };
     });
 
+    // V1: trace de validation (qui: eleve ou parent, quand); jamais l'identifiant du parent.
+    const validationOf = (rows: { SK: string; par?: unknown; le?: unknown }[], docId: string, nn: string) => {
+      const v = rows.find((r) => r.SK === `VALID#${docId}:${nn}`);
+      return v ? { validation: { by: v.par === 'parent' ? 'parent' : 'eleve', at: String(v.le) } } : {};
+    };
     const docs = [];
     for (const d of docItems) {
       const docId = d.SK.slice('DOC#'.length);
@@ -146,7 +151,7 @@ export async function buildStudentExport(deps: StudentExportDeps, i: { sid: stri
       docs.push({
         ...strip(d, ['empreinteMinHash', 'familyId', 'studentId']),
         docId,
-        claims: rows.filter((r) => r.SK.startsWith('CLAIM#') && !gone.has(Number(r.SK.slice('CLAIM#'.length)))).map((c) => ({ claimId: c.SK.slice('CLAIM#'.length), text: c.texte, status: verdicts.get(c.SK.slice('CLAIM#'.length))?.statut ?? 'non_verifiable', sources: verdicts.get(c.SK.slice('CLAIM#'.length))?.sources ?? [] })),
+        claims: rows.filter((r) => r.SK.startsWith('CLAIM#') && !gone.has(Number(r.SK.slice('CLAIM#'.length)))).map((c) => ({ claimId: c.SK.slice('CLAIM#'.length), text: c.texte, status: verdicts.get(c.SK.slice('CLAIM#'.length))?.statut ?? 'non_verifiable', sources: verdicts.get(c.SK.slice('CLAIM#'.length))?.sources ?? [], ...validationOf(part, docId, c.SK.slice('CLAIM#'.length)) })),
       });
     }
     const folders = part.filter((x) => x.SK.startsWith('FOLDER#')).map((f) => ({ folderId: f.SK.slice('FOLDER#'.length), name: f.nom, createdAt: f.createdAt }));

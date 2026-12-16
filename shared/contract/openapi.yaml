@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: QCMonster API
-  version: 1.12.2
+  version: 1.13.0
   description: |
-    Contrat d'API QCMonster (contract-v1.12.1 (S1-A, relecture #111 m4): `ShareOpenRequest.token` et `ShareReportRequest.token` sont des chaines libres (le motif de `ShareToken` ne les valide plus): tout jeton mal forme, quelle que soit sa longueur, recoit le meme `404 lien_indisponible` decrit par les deux routes; `ShareToken` reste le format du jeton EMIS (`ShareCreated.token`); contract-v1.12.0 (S1, docs/S1-design.md, issue #34): partage de QCM avec des tiers par lien (`GET /docs/{docId}/shareable`, `/me/shares`, `/students/{sid}/shares`, routes publiques `POST /shares/open` et `POST /shares/report`, `SharedQuiz`, `StudentUpdateRequest.sharing`, `Student.sharing`, `StudentExport.shares`), codes d'erreur `titre_refuse` (400), `questions_non_partageables` (409), `plafond_partages` (429) et `lien_indisponible` (404); le partage reste ferme tant que le parent ne l'active pas et que `SHARE_PUBLIC_ENABLED` est a `false`; contract-v1.11.0 (M1, docs/M1-design.md, issue #90, partie 1): modifier un cours apres confirmation (`POST /cours/{coursId}/revisions`, `GET /cours/{coursId}/revisions/{revisionId}`, `POST /cours/{coursId}/revisions/{revisionId}/cancel`, `ReviseRequest`, `Revision`, `Cours.revision`), codes d'erreur `fiche_trop_revisee` (409) et `plafond_revisions` (429), `TestDetail` `retired` et `AnswerResult.retired` (lus par la partie 2); contract-v1.10.0 (M1, docs/M1-design.md, issue #89): phrase oubliee ajoutee a la relecture (`ConfirmRequest.added`, `AddedSentence`, `ConfirmSection.fromSentenceId` accepte une cle d'ajout, `Sentence.added` dans `Cours`); contract-v1.9.0 (E1, docs/E1-design.md, issue #43): exercices de raisonnement a la demande (`/docs/{docId}/exercices`, `/exercices/{exoId}`, indices, solution) et correction de la copie photographiee (`/exercices/{exoId}/copies`, `/copies/{copieId}`), `kind: exo` dans les lignes de test, `DocSummary.exerciceCount`, codes d'erreur `matiere_non_prevue`, `plafond_exercices`, `fiche_trop_courte`, `pas_encore`, `trop_tot`, `deja_en_cours`, `quota_copies`, `plafond_copies`, `copie_deja_rendue`, `solution_vue`, `en_correction`; contract-v1.8.0 (ID1, docs/ID1-design.md, issue #33): identifiant de connexion visible et surnom d'affichage separes (`loginId`, `displayName` sur `Student` et `Me`; `Student.pseudo` et `Me.pseudo` gardent la valeur de `loginId` le temps du deploiement), surnom choisi a l'activation (`ActivationRequest.displayName`), `POST /activation` repond 200 `ActivationResponse` au lieu de 204 (seul changement non additif; un client qui ignore le corps reste valide), renommage par le parent (`StudentUpdateRequest.displayName`), nouvel identifiant (`POST /students/{sid}/login-id`), codes d'erreur `pseudo_refuse` (400) et `pseudo_pris` (409); contract-v1.7.0, additif par rapport a v1.6.0 (Q1, docs/Q1-design.md): banque de questions variees par fiche (`DocSummary.questionCount`), taille du test (`size`), `Session.available`, `Session.short`, `Session.xpRemaining`, S'entrainer sur plusieurs fiches ou un dossier (`POST /practice/session`, `PracticeRequest`, `PracticeSession`), `Question.docId`, `Question.docTitle`, plafond de 50 XP par fiche (`AnswerResult.capped`), passage multi-fiches (`TestSummary.scope`, `TestSummary.docIds`), code d'erreur `aucune_question` (409), une reponse n'est acceptee que pour une question du test ouvert (409 `etat_invalide`); contract-v1.6.0, additif par rapport a v1.5.1 (F10, docs/F10-design.md): ajout de pages a la fin d'un cours existant (`ScanCreateRequest.coursId`, un ajout = un scan ordinaire), relecture des seules nouvelles pages avec deux phrases de contexte en lecture seule (`Transcription.context`, `Sentence.continuesId`), code d'erreur `cours_plein` (409), cours jusqu'a 30 pages et 20 sections (`CoursMeta`), `Job.coursId`; contract-v1.5.1, additif par rapport a v1.5.0 (R1-A): archive de l'eleve construite en asynchrone (`POST /me/export/archive`, `GET /me/export/archive/{exportId}`, `ExportStatus`, `ExportArchive.omittedCourses`) et code d'erreur `indisponible` (503, confirmation avec figures); contract-v1.5, additif par rapport a v1.4.1 (R1, docs/R1-design.md): structure du cours en blocs (titres, paragraphes, listes, formules, figures) au-dessus des phrases (`Transcription.blocks`, `Cours.blocks`), phrases douteuses a la relecture (`Sentence.doubt`), figures recadrees confirmees par l'eleve (`Transcription.figures`, `ConfirmRequest.figures`, `Cours.figures`), retrait de phrases (`ConfirmRequest.removed`), statut de verification par phrase du cours (`Cours.marks`, `Claim.sentenceId`), fiche en paragraphes avec rappel final (`Doc.body`, `Doc.recall`); formules en LaTeX dans le texte des phrases; champs facultatifs `courses` et `figures` de `ExportArchive` (archive de l'eleve, route a ajouter par le lot A, voir docs/R1-design.md 3.6); aucun champ requis nouveau dans une requete; contract-v1.4.1, additif par rapport a v1.4.0: `Me.policyOutdated` et `POST /family/policy` pour la re-acceptation de la politique de confidentialite; contract-v1.4, additif par rapport a v1.3: historique des tests de l'eleve (`/me/tests`, regroupe par annee scolaire), vue parent en lecture seule (`/students/{sid}/progress`, `/students/{sid}/tests`, resultat par question), archive d'export (`POST /family/export/archive`); contract-v1.3, additif par rapport a v1.2: scans de plusieurs pages (`uploads`, `contentTypes`), liste de scans filtrable et triable (GET /scans), statut detaille (`status`), matiere et sujet modifiables (PATCH /docs/{docId}), dossiers de l'eleve (/folders); contract-v1.2: ajoute POST /admin/invitations, reserve au groupe Cognito `admin`; v1.1, additif par rapport a v1.0: activation eleve publique, creation de famille, lecture de fiche, badges, cout par job). Fixe par L1c (design-v2 section 6).
+    Contrat d'API QCMonster (contract-v1.13.0 (V1, docs/VALIDATED-design.md): contenu non verifie mais VALIDE par l'eleve ou le parent (`PUT` et `DELETE /docs/{docId}/claims/validation`, `POST /docs/{docId}/validated-questions`, `Claim.validation`, `DocSummary.validatedCount`, `validableCount`, `questionJob`, `Question.validated`, `RecallItem.validated`, `SentenceMark.validated`), codes d'erreur `rien_a_valider` (409), `affirmation_contredite` (409) et `plafond_validation` (429), raison de partage `validee`; additif, `Claim.status` ne change pas (un client 1.12 voit `non_verifiable`); ferme par defaut (`VALIDATION_ENABLED`: toutes les routes de validation repondent `404`); contract-v1.12.1 (S1-A, relecture #111 m4): `ShareOpenRequest.token` et `ShareReportRequest.token` sont des chaines libres (le motif de `ShareToken` ne les valide plus): tout jeton mal forme, quelle que soit sa longueur, recoit le meme `404 lien_indisponible` decrit par les deux routes; `ShareToken` reste le format du jeton EMIS (`ShareCreated.token`); contract-v1.12.0 (S1, docs/S1-design.md, issue #34): partage de QCM avec des tiers par lien (`GET /docs/{docId}/shareable`, `/me/shares`, `/students/{sid}/shares`, routes publiques `POST /shares/open` et `POST /shares/report`, `SharedQuiz`, `StudentUpdateRequest.sharing`, `Student.sharing`, `StudentExport.shares`), codes d'erreur `titre_refuse` (400), `questions_non_partageables` (409), `plafond_partages` (429) et `lien_indisponible` (404); le partage reste ferme tant que le parent ne l'active pas et que `SHARE_PUBLIC_ENABLED` est a `false`; contract-v1.11.0 (M1, docs/M1-design.md, issue #90, partie 1): modifier un cours apres confirmation (`POST /cours/{coursId}/revisions`, `GET /cours/{coursId}/revisions/{revisionId}`, `POST /cours/{coursId}/revisions/{revisionId}/cancel`, `ReviseRequest`, `Revision`, `Cours.revision`), codes d'erreur `fiche_trop_revisee` (409) et `plafond_revisions` (429), `TestDetail` `retired` et `AnswerResult.retired` (lus par la partie 2); contract-v1.10.0 (M1, docs/M1-design.md, issue #89): phrase oubliee ajoutee a la relecture (`ConfirmRequest.added`, `AddedSentence`, `ConfirmSection.fromSentenceId` accepte une cle d'ajout, `Sentence.added` dans `Cours`); contract-v1.9.0 (E1, docs/E1-design.md, issue #43): exercices de raisonnement a la demande (`/docs/{docId}/exercices`, `/exercices/{exoId}`, indices, solution) et correction de la copie photographiee (`/exercices/{exoId}/copies`, `/copies/{copieId}`), `kind: exo` dans les lignes de test, `DocSummary.exerciceCount`, codes d'erreur `matiere_non_prevue`, `plafond_exercices`, `fiche_trop_courte`, `pas_encore`, `trop_tot`, `deja_en_cours`, `quota_copies`, `plafond_copies`, `copie_deja_rendue`, `solution_vue`, `en_correction`; contract-v1.8.0 (ID1, docs/ID1-design.md, issue #33): identifiant de connexion visible et surnom d'affichage separes (`loginId`, `displayName` sur `Student` et `Me`; `Student.pseudo` et `Me.pseudo` gardent la valeur de `loginId` le temps du deploiement), surnom choisi a l'activation (`ActivationRequest.displayName`), `POST /activation` repond 200 `ActivationResponse` au lieu de 204 (seul changement non additif; un client qui ignore le corps reste valide), renommage par le parent (`StudentUpdateRequest.displayName`), nouvel identifiant (`POST /students/{sid}/login-id`), codes d'erreur `pseudo_refuse` (400) et `pseudo_pris` (409); contract-v1.7.0, additif par rapport a v1.6.0 (Q1, docs/Q1-design.md): banque de questions variees par fiche (`DocSummary.questionCount`), taille du test (`size`), `Session.available`, `Session.short`, `Session.xpRemaining`, S'entrainer sur plusieurs fiches ou un dossier (`POST /practice/session`, `PracticeRequest`, `PracticeSession`), `Question.docId`, `Question.docTitle`, plafond de 50 XP par fiche (`AnswerResult.capped`), passage multi-fiches (`TestSummary.scope`, `TestSummary.docIds`), code d'erreur `aucune_question` (409), une reponse n'est acceptee que pour une question du test ouvert (409 `etat_invalide`); contract-v1.6.0, additif par rapport a v1.5.1 (F10, docs/F10-design.md): ajout de pages a la fin d'un cours existant (`ScanCreateRequest.coursId`, un ajout = un scan ordinaire), relecture des seules nouvelles pages avec deux phrases de contexte en lecture seule (`Transcription.context`, `Sentence.continuesId`), code d'erreur `cours_plein` (409), cours jusqu'a 30 pages et 20 sections (`CoursMeta`), `Job.coursId`; contract-v1.5.1, additif par rapport a v1.5.0 (R1-A): archive de l'eleve construite en asynchrone (`POST /me/export/archive`, `GET /me/export/archive/{exportId}`, `ExportStatus`, `ExportArchive.omittedCourses`) et code d'erreur `indisponible` (503, confirmation avec figures); contract-v1.5, additif par rapport a v1.4.1 (R1, docs/R1-design.md): structure du cours en blocs (titres, paragraphes, listes, formules, figures) au-dessus des phrases (`Transcription.blocks`, `Cours.blocks`), phrases douteuses a la relecture (`Sentence.doubt`), figures recadrees confirmees par l'eleve (`Transcription.figures`, `ConfirmRequest.figures`, `Cours.figures`), retrait de phrases (`ConfirmRequest.removed`), statut de verification par phrase du cours (`Cours.marks`, `Claim.sentenceId`), fiche en paragraphes avec rappel final (`Doc.body`, `Doc.recall`); formules en LaTeX dans le texte des phrases; champs facultatifs `courses` et `figures` de `ExportArchive` (archive de l'eleve, route a ajouter par le lot A, voir docs/R1-design.md 3.6); aucun champ requis nouveau dans une requete; contract-v1.4.1, additif par rapport a v1.4.0: `Me.policyOutdated` et `POST /family/policy` pour la re-acceptation de la politique de confidentialite; contract-v1.4, additif par rapport a v1.3: historique des tests de l'eleve (`/me/tests`, regroupe par annee scolaire), vue parent en lecture seule (`/students/{sid}/progress`, `/students/{sid}/tests`, resultat par question), archive d'export (`POST /family/export/archive`); contract-v1.3, additif par rapport a v1.2: scans de plusieurs pages (`uploads`, `contentTypes`), liste de scans filtrable et triable (GET /scans), statut detaille (`status`), matiere et sujet modifiables (PATCH /docs/{docId}), dossiers de l'eleve (/folders); contract-v1.2: ajoute POST /admin/invitations, reserve au groupe Cognito `admin`; v1.1, additif par rapport a v1.0: activation eleve publique, creation de famille, lecture de fiche, badges, cout par job). Fixe par L1c (design-v2 section 6).
     Les schemas Zod et les types TypeScript sont GENERES dans shared/contract/generated/ (npm run gen).
     Ne jamais editer les fichiers generes. Une demande de changement = PR sur ce fichier, relue par le proprietaire de L1c (shared/**, contrat).
 servers:
@@ -421,6 +421,76 @@ paths:
                     kind: gap
                     prompt: La photosynthese produit du ____.
         '404': { $ref: '#/components/responses/NotFound' }
+  /docs/{docId}/claims/validation:
+    put:
+      operationId: validateClaims
+      tags: [docs]
+      summary: "Valide des affirmations non verifiees (handler validation-put, V1). Eleve proprietaire ou parent de la famille. Ferme par defaut: 404."
+      description: |
+        Une affirmation `non_verifiable` validee reste `non_verifiable` (`Claim.status`) et gagne `Claim.validation` (qui, quand). Une `erreur` (contredite par des sources) n'est jamais validable.
+        `{ all: true }` valide toutes les affirmations non verifiees de la fiche puis lance la creation des questions (un lot). Une validation deja faite est ignoree (`skipped`, premiere trace conservee).
+      parameters: [{ $ref: '#/components/parameters/DocId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ValidationRequest' }
+            example: { claimIds: ['01', '02'] }
+      responses:
+        '200':
+          description: Validations ecrites
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationResult' }
+              example: { validated: 2, skipped: [], questions: aucune }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`rien_a_valider` (aucune affirmation validable) ou `affirmation_contredite` (des sources la contredisent)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' }, example: { code: rien_a_valider, message: Rien à valider } } }
+    delete:
+      operationId: unvalidateClaims
+      tags: [docs]
+      summary: "Annule des validations (handler validation-delete, V1). Eleve proprietaire ou parent. Les questions deja creees ne sont plus tirees; revalider les reactive sans nouvel appel du modele."
+      parameters: [{ $ref: '#/components/parameters/DocId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ValidationRequest' }
+            example: { all: true }
+      responses:
+        '200':
+          description: Validations annulees
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationRemoved' }
+              example: { removed: 2 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /docs/{docId}/validated-questions:
+    post:
+      operationId: createValidatedQuestions
+      tags: [docs]
+      summary: "Cree les questions des affirmations validees qui n'en ont pas encore (un lot asynchrone; handler validation-questions-post, V1)"
+      parameters: [{ $ref: '#/components/parameters/DocId' }]
+      responses:
+        '202':
+          description: Lot lance; l'ecran interroge `GET /docs/{docId}` (`questionJob`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidatedQuestionsStarted' }
+              example: { questionJob: en_cours }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`rien_a_valider` (aucune affirmation validee sans question) ou `deja_en_cours`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' }, example: { code: deja_en_cours, message: Des questions sont déjà en préparation } } }
+        '429':
+          description: "`plafond_validation`: 3 lots par fiche et par jour, 10 par eleve et par jour"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' }, example: { code: plafond_validation, message: "Tu as déjà demandé assez de questions aujourd'hui, reviens demain" } } }
   /folders:
     get:
       operationId: listFolders
@@ -1592,7 +1662,7 @@ components:
       type: object
       required: [code, message]
       properties:
-        code: { type: string, enum: [requete_invalide, interdit, introuvable, etat_invalide, quota_epuise, budget_epuise, dossier_nom_pris, dossiers_limite, indisponible, cours_plein, aucune_question, pseudo_refuse, pseudo_pris, matiere_non_prevue, plafond_exercices, fiche_trop_courte, pas_encore, trop_tot, deja_en_cours, quota_copies, plafond_copies, copie_deja_rendue, solution_vue, en_correction, fiche_trop_revisee, plafond_revisions, titre_refuse, questions_non_partageables, plafond_partages, lien_indisponible, trop_rapide, erreur_interne], description: "1.13.0 (additif): `trop_rapide` (429): reponse donnee moins d'une seconde apres la precedente (portait `etat_invalide`; un client ancien lit le statut HTTP); `erreur_interne` (500): erreur generique du serveur, deja renvoyee mais absente de la liste. S1 #34 (1.12.0): `titre_refuse` (400): le titre d'un partage contient une donnee personnelle ou un mot refuse (message neutre); `questions_non_partageables` (409): une question choisie n'est pas partageable; `plafond_partages` (429): 5 liens actifs par eleve, 10 par famille ou 10 creations par jour; `lien_indisponible` (404, routes publiques): reponse unique pour tout lien inutilisable. M1 #90 (1.11.0): `fiche_trop_revisee` (409): la fiche a epuise ses numeros de questions ou d'affirmations, la supprimer et rescanner; `plafond_revisions` (429): 1 modification par cours et par jour, 2 par eleve et par jour, ou plafond mensuel de cout atteint (0,50 EUR par eleve, 1,50 EUR par famille). E1 (1.9.0, tous 409 sauf mention): `matiere_non_prevue` (maths et physique seulement), `plafond_exercices` (5 par fiche, 1 generation par fiche et par jour, 5 par jour), `fiche_trop_courte` (moins de 2 affirmations verifiees), `pas_encore` (solution pas encore disponible), `trop_tot` (copie rendue moins de 60 s apres l'ouverture), `deja_en_cours` (une correction a la fois), `quota_copies` (40 pages par mois, `resetDate`), `plafond_copies` (3 corrections par exercice, 5 par jour), `copie_deja_rendue` (etat `echec` d'une copie dont une page a deja ete corrigee), `solution_vue` (copie sans points), `en_correction` (suppression refusee pendant la correction). `pseudo_refuse` (400, ajoute en 1.8.0): surnom refuse (forme, mot de la liste, donnee personnelle); message neutre, le mot n'est jamais nomme. `pseudo_pris` (409, ajoute en 1.8.0): surnom deja porte par un autre eleve de la famille. `aucune_question` (409, ajoute en 1.7.0): `POST /practice/session` sans aucune question disponible. `cours_plein` (409, ajoute en 1.6.0): le cours depasserait 30 pages ou 20 sections; un client ancien lit le statut HTTP. `indisponible` (503, ajoute en 1.5.1): erreur de stockage reessayable, l'etat n'a pas change (confirmation avec figures). `dossier_nom_pris` (409) et `dossiers_limite` (400) ajoutes en 1.3 pour les dossiers; un client 1.2 qui ne les connait pas lit le statut HTTP." }
+        code: { type: string, enum: [requete_invalide, interdit, introuvable, etat_invalide, quota_epuise, budget_epuise, dossier_nom_pris, dossiers_limite, indisponible, cours_plein, aucune_question, pseudo_refuse, pseudo_pris, matiere_non_prevue, plafond_exercices, fiche_trop_courte, pas_encore, trop_tot, deja_en_cours, quota_copies, plafond_copies, copie_deja_rendue, solution_vue, en_correction, fiche_trop_revisee, plafond_revisions, titre_refuse, questions_non_partageables, plafond_partages, lien_indisponible, trop_rapide, erreur_interne, rien_a_valider, plafond_validation, affirmation_contredite], description: "V1 (1.14.0): `rien_a_valider` (409), `affirmation_contredite` (409), `plafond_validation` (429). 1.13.0 (additif): `trop_rapide` (429): reponse donnee moins d'une seconde apres la precedente (portait `etat_invalide`; un client ancien lit le statut HTTP); `erreur_interne` (500): erreur generique du serveur, deja renvoyee mais absente de la liste. S1 #34 (1.12.0): `titre_refuse` (400): le titre d'un partage contient une donnee personnelle ou un mot refuse (message neutre); `questions_non_partageables` (409): une question choisie n'est pas partageable; `plafond_partages` (429): 5 liens actifs par eleve, 10 par famille ou 10 creations par jour; `lien_indisponible` (404, routes publiques): reponse unique pour tout lien inutilisable. M1 #90 (1.11.0): `fiche_trop_revisee` (409): la fiche a epuise ses numeros de questions ou d'affirmations, la supprimer et rescanner; `plafond_revisions` (429): 1 modification par cours et par jour, 2 par eleve et par jour, ou plafond mensuel de cout atteint (0,50 EUR par eleve, 1,50 EUR par famille). E1 (1.9.0, tous 409 sauf mention): `matiere_non_prevue` (maths et physique seulement), `plafond_exercices` (5 par fiche, 1 generation par fiche et par jour, 5 par jour), `fiche_trop_courte` (moins de 2 affirmations verifiees), `pas_encore` (solution pas encore disponible), `trop_tot` (copie rendue moins de 60 s apres l'ouverture), `deja_en_cours` (une correction a la fois), `quota_copies` (40 pages par mois, `resetDate`), `plafond_copies` (3 corrections par exercice, 5 par jour), `copie_deja_rendue` (etat `echec` d'une copie dont une page a deja ete corrigee), `solution_vue` (copie sans points), `en_correction` (suppression refusee pendant la correction). `pseudo_refuse` (400, ajoute en 1.8.0): surnom refuse (forme, mot de la liste, donnee personnelle); message neutre, le mot n'est jamais nomme. `pseudo_pris` (409, ajoute en 1.8.0): surnom deja porte par un autre eleve de la famille. `aucune_question` (409, ajoute en 1.7.0): `POST /practice/session` sans aucune question disponible. `cours_plein` (409, ajoute en 1.6.0): le cours depasserait 30 pages ou 20 sections; un client ancien lit le statut HTTP. `indisponible` (503, ajoute en 1.5.1): erreur de stockage reessayable, l'etat n'a pas change (confirmation avec figures). `dossier_nom_pris` (409) et `dossiers_limite` (400) ajoutes en 1.3 pour les dossiers; un client 1.2 qui ne les connait pas lit le statut HTTP." }
         message: { type: string, maxLength: 500 }
         resetDate: { type: string, format: date, description: Remise a zero du quota (1er du mois a Paris) }
         requestId: { type: string, maxLength: 64, description: "1.13.0: identifiant de la requete (meme valeur que l'en-tete `x-request-id`), a donner au support. Facultatif." }
@@ -1897,6 +1967,7 @@ components:
         status: { type: string, enum: [verifiee, erreur, non_verifiable] }
         docId: { type: string }
         claimId: { type: string }
+        validated: { type: boolean, enum: [true], description: "V1 (1.13.0): l'affirmation non verifiee a ete validee (`status` reste `non_verifiable`)" }
     FicheParagraph:
       type: object
       required: [text]
@@ -1911,6 +1982,7 @@ components:
         kind: { type: string, enum: [date, formule, definition, nombre] }
         text: { type: string, minLength: 1, maxLength: 1000, description: "Texte de l'affirmation citee, COPIE par le serveur (le modele ne choisit que `claimId` et `kind`), jamais reecrit. Depuis la v1.5 le texte peut contenir du LaTeX (`$...$`), controle par le serveur et rendu par le site (voir `Sentence.text`)." }
         claimId: { type: string, description: "Affirmation d'ou vient l'element (`Doc.claims`)" }
+        validated: { type: boolean, enum: [true], description: "V1 (1.13.0): l'affirmation `non_verifiable` a ete validee" }
         verified: { type: boolean, description: "true: l'affirmation est `verifiee`. false: elle est `non_verifiable` (reprise du cours, signalee comme telle). Une affirmation en `erreur` n'est jamais reprise." }
     Transcription:
       type: object
@@ -2028,6 +2100,9 @@ components:
         questionCount: { type: integer, minimum: 0, description: "Taille de la banque de questions (v1.7): un nombre, jamais un contenu (visible aussi par le parent). Absent pour une fiche ancienne." }
         sectionIndex: { type: integer, minimum: 0, maximum: 5 }
         exerciceCount: { type: integer, minimum: 0, maximum: 5, description: "Exercices de la fiche (1.9.0): un nombre, jamais un contenu" }
+        validatedCount: { type: integer, minimum: 0, description: "V1 (1.13.0), `GET /docs/{docId}` seulement: affirmations validees" }
+        validableCount: { type: integer, minimum: 0, description: "V1 (1.13.0), `GET /docs/{docId}` seulement: affirmations non verifiees pas encore validees (jamais une `erreur`)" }
+        questionJob: { $ref: '#/components/schemas/QuestionJobState' }
     ExerciceEtat: { type: string, enum: [generation, prete, echec] }
     ExerciceResume:
       type: object
@@ -2144,6 +2219,43 @@ components:
         titre: { type: string }
         extrait: { type: string, maxLength: 1000 }
         niveau: { type: integer, minimum: 1, maximum: 3 }
+    ValidationRequest:
+      type: object
+      description: "Soit `claimIds` (1 a 40 numeros d'affirmation sur 2 chiffres), soit `all: true`; jamais les deux."
+      properties:
+        claimIds: { type: array, minItems: 1, maxItems: 40, items: { type: string, pattern: '^[0-9]{2}$' } }
+        all: { type: boolean, enum: [true] }
+    ValidationSkip:
+      type: object
+      required: [claimId, reason]
+      properties:
+        claimId: { type: string }
+        reason: { type: string, enum: [inconnue, deja_verifiee, non_factuelle, contredite, deja_validee] }
+    QuestionJobState: { type: string, enum: [en_cours, prete, echec], description: "Etat du lot de questions sur les affirmations validees. `en_cours` depuis plus de 4 minutes est lu `echec`." }
+    ValidationResult:
+      type: object
+      required: [validated, skipped, questions]
+      properties:
+        validated: { type: integer, minimum: 0, maximum: 40 }
+        skipped: { type: array, items: { $ref: '#/components/schemas/ValidationSkip' } }
+        questions: { type: string, enum: [aucune, en_cours, prete, echec], description: "`aucune` tant qu'aucun lot n'a ete lance. Apres `all: true`, le lot est lance dans la foulee (sauf plafond atteint)." }
+    ValidationRemoved:
+      type: object
+      required: [removed]
+      properties:
+        removed: { type: integer, minimum: 0 }
+    ValidatedQuestionsStarted:
+      type: object
+      required: [questionJob]
+      properties:
+        questionJob: { $ref: '#/components/schemas/QuestionJobState' }
+    ClaimValidation:
+      type: object
+      required: [by, at]
+      description: "Trace de la validation (V1). L'identifiant du parent n'est jamais renvoye."
+      properties:
+        by: { type: string, enum: [eleve, parent] }
+        at: { type: string, format: date-time }
     Claim:
       type: object
       required: [claimId, text, status, aRisque, sources]
@@ -2152,6 +2264,7 @@ components:
         text: { type: string, maxLength: 1000, description: "Texte de l'affirmation. Depuis la v1.5 le texte peut contenir du LaTeX (`$...$`), controle par le serveur et rendu par le site (voir `Sentence.text`)." }
         status: { type: string, enum: [verifiee, erreur, non_verifiable, non_factuelle] }
         aRisque: { type: boolean }
+        validation: { $ref: '#/components/schemas/ClaimValidation' }
         sentenceId: { type: string, pattern: '^p[0-9]+-s[0-9]+$', description: "Facultatif (v1.5): phrase du cours d'ou vient l'affirmation (celle de `Cours.texts` et `Cours.marks`). Absent pour une fiche ancienne ou si le cours a ete supprime." }
         sources: { type: array, items: { $ref: '#/components/schemas/Source' } }
     Doc:
@@ -2208,6 +2321,7 @@ components:
         choices: { type: array, minItems: 4, maxItems: 4, items: { type: string, maxLength: 300 }, description: "Choix; ils peuvent contenir du LaTeX comme l'enonce." }
         docId: { type: string, description: "Fiche d'origine (v1.7), seulement pour un test sur plusieurs fiches" }
         docTitle: { type: string, maxLength: 200, description: "Titre de la fiche d'origine (v1.7), seulement pour un test sur plusieurs fiches" }
+        validated: { type: boolean, enum: [true], description: "V1 (1.13.0): question sur une affirmation validee, non verifiee dans des sources (le site affiche un bandeau)" }
     Session:
       type: object
       required: [docId, questions]
@@ -2643,7 +2757,7 @@ components:
         answer: { type: integer, minimum: 0, maximum: 3, description: "Indice du bon choix (qcm)" }
         expected: { type: string, maxLength: 300, description: "Mot attendu (trou)" }
         shareable: { type: boolean }
-        reason: { type: string, enum: [a_jouer, donnee_personnelle, retiree], description: "Present quand `shareable` est faux" }
+        reason: { type: string, enum: [a_jouer, donnee_personnelle, retiree, validee], description: "Present quand `shareable` est faux" }
     ShareableList:
       type: object
       required: [questions]
