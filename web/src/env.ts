@@ -17,3 +17,6 @@ export const REVISE_ENABLED: boolean = e.VITE_REVISE_ENABLED === 'true';
 
 /** S1 #34: partage de QCM par lien (bouton, ecrans, page publique /p). Ferme par defaut, comme `SHARE_PUBLIC_ENABLED` cote serveur; a ouvrir ensemble (VITE_SHARE_ENABLED=true). */
 export const SHARE_ENABLED: boolean = e.VITE_SHARE_ENABLED === 'true';
+
+/** #169: ecran « Signalements » du parent (corriger ou retirer une phrase). Ferme par defaut, comme `REPORTFIX_ENABLED` cote serveur (qui exige aussi REVISE_ENABLED); a ouvrir ensemble (VITE_REPORTFIX_ENABLED=true). */
+export const REPORTFIX_ENABLED: boolean = e.VITE_REPORTFIX_ENABLED === 'true';

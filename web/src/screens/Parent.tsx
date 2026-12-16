@@ -10,7 +10,7 @@ import type { ExportArchive, Student } from '../types';
 import { POLICY_VERSION } from '../../../shared/policy';
 import { PolicyLink } from './Policy';
 import { LoginIdCard } from '../components/LoginIdCard';
-import { SHARE_ENABLED } from '../env';
+import { REPORTFIX_ENABLED, SHARE_ENABLED } from '../env';
 import { ShareParent } from './ShareParent';
 import { nicknameFormOk } from '../../../shared/pseudo-rules';
 
@@ -61,7 +61,7 @@ export function Parent() {
 
   return (
     <div className="parentpage">
-      <PageHead icon="users" title="Ma famille" sub="Le suivi de tes enfants, sans jamais voir le texte de leurs cours." tone="sun" />
+      <PageHead icon="users" title="Ma famille" sub={REPORTFIX_ENABLED ? "Le suivi de tes enfants, sans voir le texte de leurs cours (sauf la phrase d’un signalement)." : "Le suivi de tes enfants, sans jamais voir le texte de leurs cours."} tone="sun" />
       <Card title="Pages de la famille">
         <p className="pages-used"><Icon name="pages" size={22} /> <span>{used} page{used > 1 ? 's' : ''} utilisée{used > 1 ? 's' : ''} sur {dash.familyPagesLimit} ce mois-ci.</span></p>
         <Bar pct={pct} label="Pages utilisées par la famille" />
@@ -79,6 +79,11 @@ export function Parent() {
             </>
           )}
           <button className="btn btn-small btn-ghost" onClick={() => setLink(null)}>Fermer</button>
+        </Card>
+      )}
+      {REPORTFIX_ENABLED && (
+        <Card title="Signalements">
+          <a className="rf-card-link" href="#/signalements"><Icon name="flag" size={22} /> <span className="grow">Corriger ou retirer une phrase signalée par tes enfants</span><Icon name="next" size={18} /></a>
         </Card>
       )}
       <Card title="Les élèves">

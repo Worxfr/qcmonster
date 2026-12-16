@@ -35,6 +35,11 @@ export type Folder = S['Folder'];
 export type ConfirmSection = S['ConfirmSection'];
 export type SuggestedSection = S['SuggestedSection'];
 export type Subject = S['Subject'];
+export type ReportItem = S['ReportItem'];
+export type ReportDetail = S['ReportDetail'];
+export type ReportProposal = S['ReportProposal'];
+export type ReportApplyRequest = S['ReportApplyRequest'];
+export type ReportResult = S['Report'];
 export type ScanQuery = {
   studentId?: string; subject?: Subject | 'none'; topic?: string; folderId?: string;
   status?: 'en_cours' | 'a_confirmer' | 'termine' | 'echec'; sort?: 'date' | 'subject' | 'topic' | 'status'; order?: 'asc' | 'desc';
