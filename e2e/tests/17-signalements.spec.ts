@@ -30,7 +30,7 @@ for (const dev of [
 
     async function setup(page: Page, o: { proposal?: Record<string, unknown> | 'indispo' } = {}) {
       await fake.reset({ role: 'parent' });
-      const st = { status: 'ouvert', fix: undefined as undefined | { state: string; action: string }, polls: 0, applied: null as unknown, validated: [] as string[], undone: 0, proposals: 0 };
+      const st = { status: 'ouvert', fix: undefined as undefined | { state: string; action: string }, polls: 0, applied: null as unknown, validated: [] as string[], validateWhileRunning: 0, undone: 0, proposals: 0 };
       const detail = () => ({
         ...ITEM, status: st.status, ...(st.fix ? { fix: st.fix } : {}),
         sentence: { text: OLD }, previewHash: 'abcdef012345', impact: { questionsRemoved: 2 },
@@ -51,7 +51,7 @@ for (const dev of [
         return ok({ proposal: o.proposal ?? { action: 'corriger', texte: NEW, raison: 'Il manque un mot.' } });
       });
       await route('**/reports/R1/apply', (_m, body) => { st.applied = body; st.fix = { state: 'en_cours', action: (body as { action: string }).action }; return ok({ reportId: 'R1', status: 'ouvert', fix: st.fix }, 202); });
-      await route('**/reports/R1/validate', (_m, body) => { const d = (body as { decision: string }).decision; st.validated.push(d); st.status = d; return ok({ reportId: 'R1', status: d }); });
+      await route('**/reports/R1/validate', (_m, body) => { const d = (body as { decision: string }).decision; if (st.fix?.state === 'en_cours') { st.validateWhileRunning++; return ok({ code: 'etat_invalide', message: 'La correction n’est pas terminée' }, 409); } st.validated.push(d); st.status = d; return ok({ reportId: 'R1', status: d }); });
       await route('**/reports/R1/undo', () => { st.undone++; st.fix = undefined; st.status = 'ouvert'; return ok({ reportId: 'R1', status: 'ouvert' }); });
       return st;
     }
@@ -83,6 +83,7 @@ for (const dev of [
       await shot(page, `en-cours-${dev.name}`);
       await expect(page.getByRole('button', { name: /Annuler la correction/ })).toBeVisible({ timeout: 15_000 });
       expect(st.validated).toEqual(['valide']); // payé une fois, après la fin
+      expect(st.validateWhileRunning).toBe(0); // jamais demandé pendant la correction
       await expect(page.getByRole('status')).toContainText('points');
       await noOverflow(page);
       await shot(page, `termine-${dev.name}`);
