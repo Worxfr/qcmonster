@@ -32,7 +32,7 @@ export const fake = {
   async policyOutdated(outdated = true) {
     if (isMock) await post('/__test/policy', { outdated });
   },
-  async fail(mode: 's3' | null) {
+  async fail(mode: 's3' | 'me' | null) {
     if (isMock) await post('/__test/fail', { mode });
   },
   async state(): Promise<{ jobs: number; docs: number; cours: number; pagesRemaining: number; uploadedBytes: number }> {
