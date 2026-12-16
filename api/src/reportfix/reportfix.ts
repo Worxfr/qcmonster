@@ -317,8 +317,9 @@ export async function reportsUndo(ctx: Ctx, event: APIGatewayProxyEventV2): Res 
     }
   }
   await ctx.db.update(keys.fix(c.familyId, reportId), { set: { annuleLe: iso(ctx), annulePar: c.sub }, cond: { exists: true } });
-  await ctx.db.update(keys.report(c.familyId, reportId), { remove: ['fix'], cond: { exists: true } });
-  return json(200, { reportId, status: l.data.statut });
+  // Le signalement redevient ouvert (le parent peut en decider autrement); `xpPaid` reste pose: une nouvelle validation ne repaie pas.
+  await ctx.db.update(keys.report(c.familyId, reportId), { set: { statut: 'ouvert' }, remove: ['fix'], cond: { exists: true } });
+  return json(200, { reportId, status: 'ouvert' });
 }
 
 /** Operations d'ecriture du texte (page, blocs) qui remettent l'ancienne phrase; `undefined` si sa place n'existe plus (bloc ou page disparus). */

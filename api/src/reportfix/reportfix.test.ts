@@ -178,6 +178,7 @@ describe('annulation sans modele', () => {
     expect((await w.db.get(keys.qcm(DOC, 9)))?.retiree).toBe(true); // retiree pour une autre cause: reste retiree
     expect(await w.db.get(keys.fix('f1', 'R1'))).toMatchObject({ annuleLe: expect.any(String), annulePar: 'sub-p' });
     expect((await w.db.get(keys.report('f1', 'R1')))?.fix).toBeUndefined();
+    expect((await w.db.get(keys.report('f1', 'R1')))?.statut).toBe('ouvert'); // le parent peut en decider autrement
     expect((await call(reportsUndo, w.ctx, P({ id: 'R1' }))).statusCode).toBe(409); // une seule fois
   });
   it('refusee si la phrase a change depuis, ou si le cours est verrouille', async () => {
