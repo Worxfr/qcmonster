@@ -1,0 +1,40 @@
+name: release
+# Publie une release GitHub (tag vX.Y.Z + notes automatiques) pour la version annoncee dans web/src/release-notes.json.
+# LANCEMENT MANUEL SEULEMENT, depuis main, APRES le deploiement prod de ce meme commit. Aucun acces au cloud (ni OIDC), aucun push: le tag est cree par l'API GitHub.
+# `contents: write` est limite a ce seul job. Aucune entree de lancement: rien d'externe n'est interpole dans les commandes.
+# Procedure: docs/ops/release.md.
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # creer la release et son tag
+      actions: read # lire les runs du workflow deploy (controle du deploiement prod)
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Version annoncee
+        id: version
+        run: bash scripts/release-guard.sh version >> "$GITHUB_OUTPUT"
+      - name: Le tag n'existe pas encore
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: bash scripts/release-guard.sh tag-free
+      - name: Ce commit est deploye en prod
+        run: bash scripts/release-guard.sh prod-deployed
+      - name: Creer la release
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "$TAG" --repo "$REPO" --target "$SHA" --title "$TAG" --generate-notes
