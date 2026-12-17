@@ -100,6 +100,14 @@ export const keys = {
   bugCount: (actor: string, day: string): Key => ({ PK: `BUGCOUNT#${actor}`, SK: `D#${day}` }),
   /** Fenetre d'e-mail du support: heure du dernier e-mail et signalements regroupes depuis. Un seul element par environnement. */
   bugMail: (env: string): Key => ({ PK: `BUGMAIL#${env}`, SK: 'LAST' }),
+  // --- V1 (docs/VALIDATED-design.md): contenu non verifie mais valide par l'eleve ou le parent. Aucune table ni index nouveau.
+  // Dans la partition de l'eleve (et non DOC#): le role `play` n'ecrit pas DOC#, et deleteStudentTree les emporte. Ecrit par `api/src/validate/` seul.
+  /** Validation d'une affirmation (meme `nn` que CLAIM#). */
+  valid: (sid: string, docId: string, nn: number): Key => ({ PK: `STUDENT#${sid}`, SK: `VALID#${docId}:${String(nn).padStart(2, '0')}` }),
+  /** Etat de la creation des questions d'une fiche validee (`questionJob`): ecrit par `validation-questions-post` puis par `validated-gen`. */
+  validJob: (sid: string, docId: string): Key => ({ PK: `STUDENT#${sid}`, SK: `VJOB#${docId}` }),
+  /** Compteur de lots du jour (`n`, `docs`), `ttl` 2 jours. */
+  validDay: (sid: string, day: string): Key => ({ PK: `STUDENT#${sid}`, SK: `VDAY#${day}` }),
   /** Jeton d'activation en clair; seul son hache est stocke. */
   activation: (token: string): Key => ({ PK: `ACTIVATION#${sha256(token)}`, SK: 'META' }),
 };

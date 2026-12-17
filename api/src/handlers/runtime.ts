@@ -32,6 +32,9 @@ export function gameDeps(): Deps {
 
 const archivesOf = (): ArchiveStore => (process.env.SCANS_BUCKET ? s3Archives(process.env.SCANS_BUCKET) : { ...memoryArchives(), deleteFamily: () => Promise.reject(new Error('SCANS_BUCKET manquant')) });
 
+/** V1: interrupteur `VALIDATION_ENABLED` (ferme par defaut: seule la valeur exacte `true` ouvre). */
+export const validateDeps = (): Deps & { validationEnabled: boolean } => ({ ...gameDeps(), validationEnabled: process.env.VALIDATION_ENABLED === 'true' });
+
 /** Archive d'export (H1-B): lecture de la famille, ecriture S3 sous exports/ seulement. */
 export function archiveDeps(): ArchiveDeps {
   return { ...gameDeps(), archives: s3Archives(need('SCANS_BUCKET')) };

@@ -8,6 +8,7 @@ import { Card, ErrorBox, Loading } from '../components/ui';
 import { badgeLabel } from '../game';
 import { errMsg, useLoad } from '../hooks';
 import { emptyBankReason } from '../empty-bank';
+import { VALIDATION_ENABLED } from '../env';
 import { plural } from '../labels';
 import { go } from '../router';
 import type { AnswerResult, Question } from '../types';
@@ -25,18 +26,19 @@ export function Quiz({ docId, size }: { docId: string; size?: number }) {
     const d = await api.session(docId, size);
     if (d.questions.length > 0) return { d, why: undefined };
     const doc = await api.doc(docId).catch(() => null);
-    return { d, why: doc ? emptyBankReason(doc.claims) : undefined };
+    const canValidate = VALIDATION_ENABLED && (doc?.validableCount ?? 0) > 0;
+    return { d, why: doc ? emptyBankReason(doc.claims, canValidate) : undefined, canValidate };
   }, [docId, size]);
   if (s.loading) return <Loading />;
   if (!s.data) return <ErrorBox message={s.error} full onRetry={s.reload} />;
-  return <QuizRun initial={s.data.d} notice={s.data.why} reopen={() => api.session(docId, size)} multi={false} back={{ label: 'Retour à la fiche', path: `/doc/${encodeURIComponent(docId)}` }} />;
+  return <QuizRun initial={s.data.d} notice={s.data.why} validateTo={s.data.canValidate ? `/doc/${encodeURIComponent(docId)}/valider` : undefined} reopen={() => api.session(docId, size)} multi={false} back={{ label: 'Retour à la fiche', path: `/doc/${encodeURIComponent(docId)}` }} />;
 }
 
 /**
  * Le test lui-meme. `reopen` rappelle le serveur pour un nouveau tirage: sur un 409 (le test a ete rouvert ailleurs ou a expire),
  * jamais en boucle. Une question dont la fiche a ete supprimee (404) est sautee.
  */
-export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Draw; reopen: () => Promise<Draw>; multi: boolean; back: { label: string; path: string }; notice?: string }) {
+export function QuizRun({ initial, reopen, multi, back, notice, validateTo }: { initial: Draw; reopen: () => Promise<Draw>; multi: boolean; back: { label: string; path: string }; notice?: string; validateTo?: string }) {
   const { setProgress, addBadges, progress } = useApp();
   const stage = Math.max(2, Math.min(5, progress?.stage ?? 3)); // la mascotte garde le stade du joueur (le stade 1 est un œuf, sans visage)
   const [qs, setQs] = useState<Question[]>(initial.questions);
@@ -69,6 +71,7 @@ export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Dra
         {info && <p className="notice" role="status">{info}</p>}
         <div className="btn-row">
           <button className="btn" onClick={() => go(back.path)}>{back.label}</button>
+          {validateTo && <button className="btn btn-ghost" onClick={() => go(validateTo)}><Icon name="user" size={18} /> Voir ce que je peux valider</button>}
         </div>
       </Card>
     );
@@ -160,6 +163,7 @@ export function QuizRun({ initial, reopen, multi, back, notice }: { initial: Dra
       <h2 className="q-count">Question {i + 1} sur {total}</h2>
       {info && <p className="notice" role="status">{info}</p>}
       {multi && q.docTitle && <p className="muted from-doc"><Icon name="courses" size={16} /> {q.docTitle}</p>}
+      {q.validated && <p className="question-validated"><Icon name="user" size={16} /> D'après ton cours, non vérifié dans des sources</p>}
       <div className="q-ask">
         <Mascot stage={stage} mood={result ? (result.correct ? 'content' : 'triste') : 'neutre'} size={96} label={false} />
         <p className="prompt"><Rich text={q.prompt} /></p>

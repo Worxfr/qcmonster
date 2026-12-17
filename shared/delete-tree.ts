@@ -55,7 +55,9 @@ export async function deleteDocTree(db: TreeDb, sid: string, docId: string, opts
   const files = copies.flatMap((k) => Array.from({ length: Math.min(3, Math.max(0, k.pages ?? 0)) }, (_, i) => `copies/${sid}/${k.SK.slice('COPIE#'.length)}/p${i + 1}`));
   if (files.length && opts.deleteFiles) await opts.deleteFiles(files);
   n += await removeAll(db, await db.list(`DOC#${docId}`));
-  n += await removeAll(db, [...copies, ...(await db.list(`STUDENT#${sid}`, `EXOP#${docId}:`))].map(({ PK, SK }) => ({ PK, SK })));
+  // V1: validations de la fiche (`VALID#<docId>:nn`) et etat du lot de questions (`VJOB#<docId>`).
+  const valids = [...(await db.list(`STUDENT#${sid}`, `VALID#${docId}:`)), ...(await db.list(`STUDENT#${sid}`, `VJOB#${docId}`)).filter((k) => k.SK === `VJOB#${docId}`)];
+  n += await removeAll(db, [...copies, ...(await db.list(`STUDENT#${sid}`, `EXOP#${docId}:`)), ...valids].map(({ PK, SK }) => ({ PK, SK })));
   // Historique des tests (H1, decision P2): les passages sur cette fiche partent avec elle (`docId` est porte par chaque element TEST#).
   // Q1: un passage sur plusieurs fiches (`docIds` de 2 fiches ou plus) perd seulement les lignes de cette fiche; les autres passages partent comme avant.
   if (!opts.garderTests) {

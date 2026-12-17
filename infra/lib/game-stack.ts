@@ -15,12 +15,12 @@ export interface GameStackProps extends StackProps {
   envName: Env;
 }
 
-type RoleKey = 'read' | 'readDocs' | 'progress' | 'archive' | 'play' | 'account' | 'manage' | 'admin' | 'activation' | 'invite' | 'loginId' | 'copieStart' | 'copieDelete' | 'shareMake' | 'shareManage' | 'sharePublic' | 'shareRead' | 'shareView' | 'bugReport' | 'bugReportAdmin';
+type RoleKey = 'read' | 'readDocs' | 'progress' | 'archive' | 'play' | 'account' | 'manage' | 'admin' | 'activation' | 'invite' | 'loginId' | 'copieStart' | 'copieDelete' | 'shareMake' | 'shareManage' | 'sharePublic' | 'shareRead' | 'shareView' | 'bugReport' | 'bugReportAdmin' | 'validate';
 interface HandlerDef {
   name: string;
   role: RoleKey;
   /** Variables d'environnement en plus de TABLE_NAME et QCM_ENV. */
-  needs?: ('USER_POOL_ID' | 'WEB_ORIGIN' | 'SCANS_BUCKET' | 'FIGURES_BUCKET' | 'COPIE_STATE_MACHINE_ARN' | 'EXO_GEN_FUNCTION' | 'SHARE_PUBLIC_ENABLED' | 'BUGREPORT_ENABLED' | 'BUGREPORT_TOPIC_ARN')[];
+  needs?: ('USER_POOL_ID' | 'WEB_ORIGIN' | 'SCANS_BUCKET' | 'FIGURES_BUCKET' | 'COPIE_STATE_MACHINE_ARN' | 'EXO_GEN_FUNCTION' | 'SHARE_PUBLIC_ENABLED' | 'BUGREPORT_ENABLED' | 'BUGREPORT_TOPIC_ARN' | 'VALIDATED_GEN_FUNCTION' | 'VALIDATION_ENABLED')[];
   /** Memoire (Mo) et delai (s) si differents du defaut (256 Mo, 10 s; 30 s pour le role admin). */
   memoryMb?: number;
   timeoutS?: number;
@@ -80,6 +80,10 @@ export const GAME_HANDLERS: ReadonlyArray<HandlerDef> = [
   // contract-v1.13 (support): « Signaler un probleme ». Ferme par defaut (BUGREPORT_ENABLED). Roles dedies, voir `bugReport` et `bugReportAdmin`.
   { name: 'bugreport-post', role: 'bugReport', needs: ['BUGREPORT_ENABLED', 'BUGREPORT_TOPIC_ARN'] },
   { name: 'bugreport-list', role: 'bugReportAdmin' },
+  // contract-v1.15 (V1): valider le contenu non verifie. Role dedie `validate` (DeleteItem STUDENT# pour annuler, InvokeFunction sur `validated-gen`). Ferme par defaut (VALIDATION_ENABLED).
+  { name: 'validation-put', role: 'validate', needs: ['VALIDATION_ENABLED', 'VALIDATED_GEN_FUNCTION'] },
+  { name: 'validation-delete', role: 'validate', needs: ['VALIDATION_ENABLED'] },
+  { name: 'validation-questions-post', role: 'validate', needs: ['VALIDATION_ENABLED', 'VALIDATED_GEN_FUNCTION'] },
 ];
 
 export const gameRoleName = (env: Env, key: RoleKey) => `qcm-${env}-game-${key}-role`;
@@ -107,6 +111,7 @@ export class GameStack extends Stack {
     const scansBucketArn = `arn:${this.partition}:s3:::${scansBucket}`;
     // E1: fonction de generation et machine `copie` (stack Exo), referencees par NOM: pas d'import entre stacks.
     const exoGenArn = this.formatArn({ service: 'lambda', resource: 'function', resourceName: fn(envName, EXO_FUNCTIONS.gen), arnFormat: ArnFormat.COLON_RESOURCE_NAME });
+    const validatedGenArn = this.formatArn({ service: 'lambda', resource: 'function', resourceName: fn(envName, EXO_FUNCTIONS.validated), arnFormat: ArnFormat.COLON_RESOURCE_NAME });
     const copieMachineArn = this.formatArn({ service: 'states', resource: 'stateMachine', resourceName: copieStateMachineName(envName), arnFormat: ArnFormat.COLON_RESOURCE_NAME });
     // Sujet d'alerte de la stack Budget, reference par NOM (pas d'import entre stacks).
     const alertTopicArn = this.formatArn({ service: 'sns', resource: alertTopicName(envName), arnFormat: ArnFormat.NO_RESOURCE_NAME });
@@ -192,6 +197,9 @@ export class GameStack extends Stack {
       bugReport: [ddb(['PutItem', 'UpdateItem'], ['BUGREPORT#*', 'BUGCOUNT#*', 'BUGMAIL#*']), new iam.PolicyStatement({ actions: ['sns:Publish'], resources: [alertTopicArn] })],
       // Liste admin: Query de BUGREPORT#* seulement (le groupe `admin` est verifie par le handler).
       bugReportAdmin: [ddb(['Query'], ['BUGREPORT#*'])],
+      // V1: lit fiches, affirmations et questions (DOC#*, et la famille par GSI1 pour le parent), ecrit VALID#, VJOB#, VDAY# (STUDENT#), supprime VALID# (STUDENT# seulement),
+      // lance `validated-gen` (cette fonction seulement). Aucun droit sur DOC# en ecriture, aucun Bedrock, aucun S3.
+      validate: [ddb(READ, [...FAM, ...STU, 'DOC#*'], true), ddb(['PutItem', 'UpdateItem', 'ConditionCheckItem'], STU), ddb(['DeleteItem'], STU), new iam.PolicyStatement({ actions: ['lambda:InvokeFunction'], resources: [validatedGenArn] })],
     };
 
     const roles = {} as Record<RoleKey, iam.Role>;
@@ -203,7 +211,9 @@ export class GameStack extends Stack {
       for (const st of policies[key]) roles[key].addToPolicy(st);
     }
 
-    const extra = { USER_POOL_ID: userPoolId, WEB_ORIGIN: webOrigin, SCANS_BUCKET: scansBucket, FIGURES_BUCKET: figuresBucket, COPIE_STATE_MACHINE_ARN: copieMachineArn, EXO_GEN_FUNCTION: fn(envName, EXO_FUNCTIONS.gen),
+    const extra = { USER_POOL_ID: userPoolId, WEB_ORIGIN: webOrigin, SCANS_BUCKET: scansBucket, FIGURES_BUCKET: figuresBucket, COPIE_STATE_MACHINE_ARN: copieMachineArn, EXO_GEN_FUNCTION: fn(envName, EXO_FUNCTIONS.gen), VALIDATED_GEN_FUNCTION: fn(envName, EXO_FUNCTIONS.validated),
+      // V1: FERME par defaut en dev et en prod, y compris pour le site. Ouvrir = `cdk deploy -c validationEnabled=true` (PR dediee, avec la hausse de POLICY_VERSION).
+      VALIDATION_ENABLED: this.node.tryGetContext('validationEnabled') === 'true' ? 'true' : 'false',
       // S1: FERME par defaut en dev et en prod. Ouvrir = `cdk deploy -c sharePublicEnabled=true` (deploiement actif, a decider par le proprietaire apres la validation des couts et des textes legaux).
       SHARE_PUBLIC_ENABLED: this.node.tryGetContext('sharePublicEnabled') === 'true' ? 'true' : 'false',
       // Support: FERME par defaut. Ouvrir = `cdk deploy -c bugReportEnabled=true`, ensemble avec VITE_BUGREPORT_ENABLED et la nouvelle version de la politique.

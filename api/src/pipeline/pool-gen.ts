@@ -29,7 +29,7 @@ export const asPool = {
 };
 
 /** Sortie du modele: JSON complet, sinon (sortie coupee par la limite de jetons) les objets entiers deja ecrits. */
-function readVariants(raw: string): z.infer<typeof VarOut> {
+export function readVariants(raw: string): z.infer<typeof VarOut> {
   try {
     return parseModelJson(raw, VarOut);
   } catch (e) {

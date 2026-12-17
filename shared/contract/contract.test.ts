@@ -41,6 +41,8 @@ const EXPECTED = [
   // contract-v1.12 (S1 #34)
   'GET /docs/{docId}/shareable', 'POST /me/shares', 'GET /me/shares', 'DELETE /me/shares/{shareId}', 'GET /students/{sid}/shares', 'DELETE /students/{sid}/shares',
   'DELETE /students/{sid}/shares/{shareId}', 'POST /shares/open', 'POST /shares/report', 'POST /me/bug-reports', 'GET /admin/bug-reports',
+  // contract-v1.15 (V1)
+  'PUT /docs/{docId}/claims/validation', 'DELETE /docs/{docId}/claims/validation', 'POST /docs/{docId}/validated-questions',
 ];
 const ops = Object.entries(spec.paths as Record<string, Record<string, { operationId: string; responses: Record<string, unknown> }>>).flatMap(([path, item]) =>
   Object.entries(item).map(([method, op]) => ({ key: `${method.toUpperCase()} ${path}`, op })),
@@ -80,7 +82,7 @@ describe('contrat OpenAPI', () => {
     expect(() => zodSchemas.StudentCreateRequestSchema.parse({ pseudo: 'Lila', schoolLevel: 'seconde', under15: false, parentalAuthority: false })).toThrow();
   });
   it('aucune question de session ne porte de cle de reponse', () => {
-    expect(Object.keys(spec.components.schemas.Question.properties).sort()).toEqual(['choices', 'docId', 'docTitle', 'kind', 'prompt', 'questionId']);
+    expect(Object.keys(spec.components.schemas.Question.properties).sort()).toEqual(['choices', 'docId', 'docTitle', 'kind', 'prompt', 'questionId', 'validated']);
   });
   it('Q1: PracticeSession sans cle ni mot attendu, 10 fiches au plus, exemple valide, reservee a l\'eleve', () => {
     expect(JSON.stringify(spec.components.schemas.PracticeSession)).not.toMatch(/"(cle|attendu|correctAnswer)"/);
@@ -101,7 +103,7 @@ describe('contrat OpenAPI', () => {
     expect(spec.components.schemas.ScanCreateRequest.properties.contentType.description).toMatch(/application\/pdf est refuse/);
   });
   it('contrat 1.3 additif: un client 1.2 reste valide, les nouveautes sont presentes', () => {
-    expect(spec.info.version).toBe('1.14.0');
+    expect(spec.info.version).toBe('1.15.0');
     // Requetes 1.2 inchangees
     expect(zodSchemas.ScanCreateRequestSchema.safeParse({ pages: 1, contentType: 'image/jpeg' }).success).toBe(true);
     expect(zodSchemas.ConfirmRequestSchema.safeParse({ corrections: [] }).success).toBe(true);

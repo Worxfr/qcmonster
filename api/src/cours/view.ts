@@ -7,6 +7,7 @@ import type { Block, FigureMeta } from '../pipeline/blocks.js';
 import { FIGURE_URL_TTL_S, figureKey } from '../pipeline/figures.js';
 import type { Item } from '../pipeline/ports.js';
 import { claimStatus } from '../pipeline/steps-doc.js';
+import { claimHash } from '../validate/hash.js';
 
 type Rec = Record<string, unknown>;
 export const MAX_MARKS = 500;
@@ -68,25 +69,30 @@ export function figuresOfSection(head: Rec, order: Map<string, number>, blocks: 
  * Marques de verification par phrase: statut le plus severe (erreur > non_verifiable > verifiee) parmi les affirmations de la phrase.
  * Seules les fiches de l'en-tete du cours qui existent chez CET eleve sont lues (un `docId` etranger n'est jamais lu). Plafond de 500.
  */
-export async function coursMarks(ctx: Ctx, sid: string, head: Rec): Promise<{ sentenceId: string; status: 'verifiee' | 'erreur' | 'non_verifiable'; docId: string; claimId: string }[]> {
+export async function coursMarks(ctx: Ctx, sid: string, head: Rec): Promise<{ sentenceId: string; status: 'verifiee' | 'erreur' | 'non_verifiable'; docId: string; claimId: string; validated?: true }[]> {
   const sections = Array.isArray(head.sections) ? (head.sections as { docId?: unknown }[]) : [];
   const ids = [...new Set(sections.map((s) => s.docId).filter((d): d is string => typeof d === 'string' && ID_RE.test(d)))];
   const rank = { erreur: 0, non_verifiable: 1, verifiee: 2 } as const;
-  const best = new Map<string, { sentenceId: string; status: keyof typeof rank; docId: string; claimId: string }>();
+  const best = new Map<string, { sentenceId: string; status: keyof typeof rank; docId: string; claimId: string; validated?: true; r: number }>();
   for (const docId of ids) {
     const fiche = await ctx.db.get(keys.doc(sid, docId));
     if (!fiche) continue;
     const gone = retiredClaims(fiche);
     const part = (await ctx.db.query(`DOC#${docId}`)).filter((x) => !(x.SK.startsWith('CLAIM#') && gone.has(Number(x.SK.slice('CLAIM#'.length)))));
+    // V1: une affirmation non verifiee et validee reste `non_verifiable` (marque a part), un peu moins severe qu'une non validee.
+    const valids = new Map((await ctx.db.query(`STUDENT#${sid}`, `VALID#${docId}:`)).map((v) => [v.SK.slice(-2), v]));
     const verdicts = new Map(part.filter((x) => x.SK.startsWith('VERDICT#')).map((x) => [x.SK.slice('VERDICT#'.length), x]));
     for (const c of part.filter((x) => x.SK.startsWith('CLAIM#'))) {
       const nn = c.SK.slice('CLAIM#'.length);
       const st = claimStatus(c, verdicts.get(nn));
       const sentenceId = (c.origine as { phraseId?: string } | undefined)?.phraseId;
       if (st === 'non_factuelle' || !sentenceId) continue;
+      const vl = valids.get(nn);
+      const validated = st === 'non_verifiable' && vl !== undefined && vl.texteHash === claimHash(String(c.texte));
+      const r = rank[st] + (validated ? 0.5 : 0);
       const cur = best.get(sentenceId);
-      if (!cur || rank[st] < rank[cur.status]) best.set(sentenceId, { sentenceId, status: st, docId, claimId: nn });
+      if (!cur || r < cur.r) best.set(sentenceId, { sentenceId, status: st, docId, claimId: nn, r, ...(validated ? { validated: true as const } : {}) });
     }
   }
-  return [...best.values()].sort((a, b) => rank[a.status] - rank[b.status]).slice(0, MAX_MARKS);
+  return [...best.values()].sort((a, b) => a.r - b.r).slice(0, MAX_MARKS).map(({ r: _r, ...m }) => m);
 }

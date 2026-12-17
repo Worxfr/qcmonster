@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../app-context';
 import { FolderSelect, useFolders } from '../components/FolderSelect';
@@ -8,11 +8,13 @@ import { subjectLabel } from '../labels';
 import { Card, ErrorBox, Loading } from '../components/ui';
 import { errMsg, useLoad } from '../hooks';
 import { go } from '../router';
+import type { Doc as DocT } from '../types';
 import { folderError } from './Folders';
 import { SizePicker } from './Practice';
 import { Rich } from '../components/Math';
 import { hasExercices } from '../exo';
-import { SHARE_ENABLED } from '../env';
+import { SHARE_ENABLED, VALIDATION_ENABLED } from '../env';
+import { ValidatePanel } from '../components/ValidatePanel';
 import { FicheText } from './FicheText';
 import { FigureView } from './confirm/FigureCard';
 import './confirm/confirm.css';
@@ -21,6 +23,10 @@ const RECALL = { date: 'Date', formule: 'Formule', definition: 'Définition', no
 
 export function DocView({ id, claimId }: { id: string; claimId?: string }) {
   const d = useLoad(() => api.doc(id), [id]);
+  const [fresh, setFresh] = useState<DocT | null>(null); // V1: la fiche relue par le panneau « À valider » (sans recharger toute la page)
+  useEffect(() => {
+    if (claimId === 'valider' && d.data) document.getElementById('a-valider')?.scrollIntoView?.({ block: 'start' });
+  }, [claimId, d.data]);
   const { setProgress, addBadges } = useApp();
   const [error, setError] = useState<string | null>(null);
   const [read, setRead] = useState<{ xp: number } | null>(null);
@@ -28,7 +34,7 @@ export function DocView({ id, claimId }: { id: string; claimId?: string }) {
   const [size, setSize] = useState(10); // taille du test (Q1)
   if (d.loading) return <Loading />;
   if (!d.data) return <ErrorBox message={d.error} full onRetry={d.reload} />;
-  const doc = d.data;
+  const doc = fresh?.docId === id ? fresh : d.data;
 
   async function remove() {
     if (!window.confirm('Supprimer cette fiche et ses questions ?')) return;
@@ -66,7 +72,7 @@ export function DocView({ id, claimId }: { id: string; claimId?: string }) {
       </header>
       <div className="doc-grid">
         <section className="card paper"><h2 className="sr-only">Le cours</h2>
-          <FicheText doc={doc} docId={id} focusClaimId={claimId} />
+          <FicheText doc={doc} docId={id} focusClaimId={claimId === 'valider' ? undefined : claimId} />
           {doc.figures?.map((f) => <FigureView key={f.figureId} figure={f} />)}
           {doc.recall?.length ? (
             <section className="recall" aria-labelledby="recall-h">
@@ -76,12 +82,13 @@ export function DocView({ id, claimId }: { id: string; claimId?: string }) {
                   <li key={`${r.claimId}-${r.kind}`}>
                     <span className="recall-kind">{RECALL[r.kind]}</span>
                     <span><Rich text={r.text} formula={false} /></span>
-                    {!r.verified && <span className="recall-nv">non vérifié</span>}
+                    {!r.verified && <span className={r.validated ? 'recall-nv recall-valid' : 'recall-nv'}>{r.validated ? 'validé, non vérifié' : 'non vérifié'}</span>}
                   </li>
                 ))}
               </ul>
             </section>
           ) : null}
+          {VALIDATION_ENABLED && <ValidatePanel docId={id} doc={doc} onDoc={setFresh} />}
         </section>
         <aside className="doc-side">
           <section className="card train" aria-label="S'entraîner">

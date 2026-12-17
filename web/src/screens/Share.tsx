@@ -22,6 +22,7 @@ const WHY: Record<NonNullable<ShareableQuestion['reason']>, string> = {
   a_jouer: 'Réussis-la d’abord en t’entraînant',
   donnee_personnelle: 'Elle contient une donnée personnelle',
   retiree: 'Elle a été retirée après une correction du cours',
+  validee: 'Elle porte sur un contenu validé, pas vérifié dans des sources',
 };
 
 /** Message d'un refus du partage: `403` = le parent n'a pas active le partage (ou le compte est suspendu). */

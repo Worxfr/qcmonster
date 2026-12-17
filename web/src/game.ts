@@ -21,6 +21,9 @@ export const STAGES = [
 
 export const stageName = (stage: number) => STAGES[Math.min(5, Math.max(1, stage)) - 1].name;
 
+/** V1: statut d'affichage `validee` (non vérifiable + validation), distinct de « Vérifié ». */
+export const VALIDATED_PILL: { text: string; icon: IconName; cls: string } = { text: 'Validé, non vérifié', icon: 'user', cls: 'pill-valid' };
+
 export const CLAIM_LABEL: Record<Claim['status'], { text: string; icon: IconName; cls: string } | null> = {
   verifiee: { text: 'Vérifié', icon: 'check', cls: 'pill-ok' },
   erreur: { text: 'Erreur', icon: 'cross', cls: 'pill-bad' },

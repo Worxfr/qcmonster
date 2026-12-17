@@ -32,7 +32,7 @@ describe.each(['dev', 'prod'] as Env[])('GameStack (%s)', (env) => {
     const names = fns.map((f) => f.Properties.FunctionName as string).sort();
     expect(names).toEqual(GAME_HANDLERS.map((h) => `qcm-${env}-${h.name}`).sort());
     // Les handlers du lot sont exactement ceux que la table ROUTES attribue a L3 et a E1 (les fonctions `exo-gen`, `copie-correct` et `copie-fail` sont dans la stack Exo).
-    const l3 = [...new Set(ROUTES.map((r) => r.handler).filter((h) => HANDLER_LOT[h] === 'L3' || HANDLER_LOT[h] === 'E1' || HANDLER_LOT[h] === 'S1' || HANDLER_LOT[h] === 'BR'))].sort();
+    const l3 = [...new Set(ROUTES.map((r) => r.handler).filter((h) => HANDLER_LOT[h] === 'L3' || HANDLER_LOT[h] === 'E1' || HANDLER_LOT[h] === 'S1' || HANDLER_LOT[h] === 'BR' || HANDLER_LOT[h] === 'V1'))].sort();
     expect(GAME_HANDLERS.map((h) => h.name).sort()).toEqual(l3);
     for (const f of fns) {
       expect(f.Properties).toMatchObject({ Runtime: 'nodejs22.x', Architectures: ['arm64'] });
@@ -58,6 +58,31 @@ describe.each(['dev', 'prod'] as Env[])('GameStack (%s)', (env) => {
     };
     expect(vars({ sharePublicEnabled: 'true' })).toEqual(Array(8).fill('true'));
     for (const v of ['false', 'TRUE', '1', '']) expect(vars({ sharePublicEnabled: v }), v).toEqual(Array(8).fill('false'));
+  });
+
+  it('V1: les trois fonctions de validation sont FERMEES par defaut (VALIDATION_ENABLED=false), dev comme prod; seule la valeur exacte `true` ouvre', () => {
+    const vars = (ctx?: Record<string, string>) => {
+      const x = Template.fromStack(buildApp(env, 'test@example.invalid', ctx).node.findChild(stackName(env, 'game')) as never);
+      return (Object.values(x.findResources('AWS::Lambda::Function')) as { Properties: { FunctionName: string; Environment: { Variables: Record<string, unknown> } } }[])
+        .filter((f) => f.Properties.FunctionName.startsWith(`qcm-${env}-validation-`)).map((f) => f.Properties.Environment.Variables.VALIDATION_ENABLED);
+    };
+    expect(vars()).toEqual(Array(3).fill('false'));
+    expect(vars({ validationEnabled: 'true' })).toEqual(Array(3).fill('true'));
+    for (const v of ['false', 'TRUE', '1', '']) expect(vars({ validationEnabled: v }), v).toEqual(Array(3).fill('false'));
+    for (const f of fns) if (!String(f.Properties.FunctionName).includes('-validation-')) expect((f.Properties.Environment as { Variables: Record<string, unknown> }).Variables, String(f.Properties.FunctionName)).not.toHaveProperty('VALIDATION_ENABLED');
+  });
+
+  it('V1: le role `validate` n\'ecrit ni DOC# ni FAMILY#, n\'a aucun droit Bedrock ni S3, et ne lance que validated-gen', () => {
+    const st = statementsByRole(t)[`qcm-${env}-game-validate-role`];
+    const writes = st.filter((s) => actions(s).some((a) => /PutItem|UpdateItem|DeleteItem/.test(a)));
+    for (const w of writes) {
+      expect(JSON.stringify(w)).toMatch(/STUDENT#\*/);
+      expect(JSON.stringify(w)).not.toMatch(/DOC#|FAMILY#/);
+    }
+    const inv = st.filter((s) => actions(s).includes('lambda:InvokeFunction'));
+    expect(inv).toHaveLength(1);
+    expect(JSON.stringify(inv[0].Resource)).toContain('validated-gen');
+    expect(st.flatMap(actions).some((a) => /^(bedrock|s3):/.test(a))).toBe(false);
   });
 
   it('S1-A, obligation 4: chaque variable d\'environnement que le code du partage lit est posee sur CHAQUE fonction du partage (sinon 500 en prod que les tests simules ne voient pas)', () => {
@@ -92,7 +117,7 @@ describe.each(['dev', 'prod'] as Env[])('GameStack (%s)', (env) => {
 
   it('moindre privilege: ressources nommees, jamais de joker, rien sur Bedrock, roles distincts du traitement', () => {
     const byRole = statementsByRole(t);
-    expect(Object.keys(byRole).sort()).toEqual(['account', 'activation', 'admin', 'archive', 'copieDelete', 'copieStart', 'invite', 'loginId', 'manage', 'play', 'progress', 'read', 'readDocs', 'shareMake', 'shareManage', 'sharePublic', 'shareRead', 'shareView', 'bugReport', 'bugReportAdmin'].map((k) => `qcm-${env}-game-${k}-role`).sort());
+    expect(Object.keys(byRole).sort()).toEqual(['account', 'activation', 'admin', 'archive', 'bugReport', 'bugReportAdmin', 'copieDelete', 'copieStart', 'invite', 'loginId', 'manage', 'play', 'progress', 'read', 'readDocs', 'shareMake', 'shareManage', 'sharePublic', 'shareRead', 'shareView', 'validate'].map((k) => `qcm-${env}-game-${k}-role`).sort());
     for (const [role, stmts] of Object.entries(byRole)) {
       expect(processingRoleNames(env)).not.toContain(role);
       for (const s of stmts) {

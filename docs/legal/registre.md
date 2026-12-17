@@ -18,6 +18,14 @@
 
 | T3b | Correction ou retrait d'une phrase après un signalement (**#169, version de travail, fonction fermée par `REPORTFIX_ENABLED` jusqu'à la hausse de la politique**) | Corriger une erreur signalée dans un cours | Élèves, dont mineurs ; parents | **Une phrase du cours**, le commentaire de l'élève (500 caractères), la phrase proposée, l'ancien texte, le compte du parent, la date | Intérêt légitime (qualité du contenu) ; le parent décide | Amazon Bedrock (Paris/UE, déjà listé) | Avec la fiche : effacé à sa suppression | Le parent voit une seule phrase, l'IA ne reçoit que la phrase et le commentaire, rien n'est appliqué sans aperçu et accord du parent, annulation sans IA, trace |
 
+## V1: contenu non vérifié mais validé (conception du 2026-12-16, fonction fermée par défaut)
+
+| Réf. | Traitement | Finalité | Personnes | Données | Durée |
+|---|---|---|---|---|---|
+| V1 | Validation d'affirmations non vérifiées par l'élève (réservée à l'élève : le parent ne lit pas le texte des cours), et création de questions dessus | Permettre de s'entraîner sur un contenu que les sources n'ont pas pu vérifier, en le disant | Élèves | Trace de validation : date, empreinte du texte ; le parent ne voit que le nombre de phrases validées ; texte des affirmations choisies envoyé à Amazon Bedrock (Paris/UE, mêmes conditions que T3) pour créer les questions | Avec la fiche (supprimée avec elle, l'élève ou la famille) ; incluse dans l'archive de l'élève |
+
+Aucun nouveau sous-traitant. La fonction reste fermée (`VALIDATION_ENABLED`) tant que la politique de confidentialité n'est pas mise à jour (hausse de version dans une PR dédiée) ; le texte proposé est dans `docs/legal/VALIDATED-politique-propositions.md`.
+
 ## Transferts hors UE
 
 Aucun transfert hors UE prévu. Stockage à Paris. Les profils d'inférence de l'UE peuvent faire traiter la requête dans une autre région de l'UE que Paris. **À faire (lot 1, avant l'AIPD) : relever la liste réelle des régions de destination du profil.** À revérifier à chaque changement de modèle.

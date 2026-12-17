@@ -95,13 +95,14 @@ export function questionClean(q: { prompt: string; choices?: readonly string[]; 
   return [q.prompt, ...(q.choices ?? []), ...(q.expected !== undefined ? [q.expected] : [])].every((t) => personalData(t, ctx) === null);
 }
 
-export type ShareableReason = 'a_jouer' | 'retiree';
+export type ShareableReason = 'a_jouer' | 'retiree' | 'validee';
 /**
  * Partageable: non retiree (M1) ET (ligne `ATT#<questionId>#` `rewarded`, OU fiche deja a 50 points payes). Evite de lire la cle avant d'avoir joue (S1-P5).
  * `donnee_personnelle` est decidee a part (`questionClean`).
  */
-export function shareableReason(q: { retiree?: boolean }, rewarded: boolean, docFull: boolean): ShareableReason | null {
+export function shareableReason(q: { retiree?: boolean; viaValidation?: boolean }, rewarded: boolean, docFull: boolean): ShareableReason | null {
   if (q.retiree === true) return 'retiree';
+  if (q.viaValidation === true) return 'validee'; // V1: un lien public ne diffuse pas un contenu que personne n'a verifie
   return rewarded || docFull ? null : 'a_jouer';
 }
 

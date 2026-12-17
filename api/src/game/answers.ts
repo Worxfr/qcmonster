@@ -48,13 +48,16 @@ export async function postAnswer(deps: Deps, ctx: StudentCtx, body: { questionId
   if (!parsed.success) throw notFound();
   const expected = 'cle' in parsed.data ? parsed.data.choix[parsed.data.cle] : parsed.data.attendu;
   const claimId = parsed.data.claimId;
-  const retired = parsed.data.retiree === true;
+  const via = parsed.data.viaValidation === true;
+  // V1: une question nee d'une validation annulee est traitee comme retiree (corrigee, aucun point, la serie n'avance pas).
+  const stillValid = !via || (Number.isInteger(Number(parsed.data.claimId)) && (await deps.store.get(keys.valid(ctx.studentId, q.docId, Number(parsed.data.claimId)))) !== undefined);
+  const retired = parsed.data.retiree === true || !stillValid;
   const correct = q.kind === 'qcm' ? body.choice === expected : normalizeGap(body.choice) === normalizeGap(expected);
 
   // Une affirmation sans verdict « verifiee » (ou « non_factuelle ») empeche le bonus de serie parfaite (anti-triche 5).
   const claimNo = /^[0-9]{1,3}$/.test(claimId) ? Number(claimId) : NaN;
   const verdict = Number.isNaN(claimNo) ? undefined : await deps.store.get(keys.verdict(q.docId, claimNo));
-  const risky = !(verdict && (verdict.statut === 'verifiee' || verdict.statut === 'non_factuelle'));
+  const risky = via || !(verdict && (verdict.statut === 'verifiee' || verdict.statut === 'non_factuelle')); // V1: une question validee n'est jamais « sure »: pas de serie parfaite
   const subject = String(fiche.matiere ?? 'autre');
 
   const { st, result } = await mutate(
@@ -127,7 +130,7 @@ export async function postAnswer(deps: Deps, ctx: StudentCtx, body: { questionId
           p.recent = [];
         }
       }
-      const c = credit(s, amount, subject);
+      const c = credit(s, amount, subject, { noWeek: via });
       const newBadges = awardBadges(s);
       const testWrite = await recordTest(deps, s, { docId: q.docId, questionId: body.questionId, kind: q.kind, fiche, correct, choice: body.choice, gained: c.gained, cur: gate.cur });
       return {

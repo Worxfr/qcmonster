@@ -89,6 +89,8 @@ export const QcmItemSchema = z.object({
   retiree: z.boolean().optional(),
   /** #169: cause du retrait quand elle est connue (`fix:<reportId>`); une reactivation ne touche que ses propres retraits. Absent = cause M1 d'avant. */
   retireePar: z.string().max(80).optional(),
+  /** V1: question nee d'une affirmation validee (non verifiee). Tirable seulement tant que `VALID#` existe; jamais partageable, hors classement. */
+  viaValidation: z.boolean().optional(),
 });
 
 /** Trou (ecrit par L2a). La comparaison normalise casse, accents et espaces. */
@@ -103,6 +105,8 @@ export const GapItemSchema = z.object({
   retiree: z.boolean().optional(),
   /** #169: voir `QcmItemSchema.retireePar`. */
   retireePar: z.string().max(80).optional(),
+  /** V1: voir `QcmItemSchema.viaValidation`. */
+  viaValidation: z.boolean().optional(),
 });
 
 /** Affirmation (ecrite par L2a aux etapes 5 et 6; jamais modifiee ensuite). */

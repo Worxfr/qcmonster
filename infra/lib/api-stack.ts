@@ -131,10 +131,14 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
   // contract-v1.13 (support): signalement d'un probleme (compte connecte) et liste du jour (groupe `admin`, verifie par le handler). Fermes par BUGREPORT_ENABLED.
   { route: 'POST /me/bug-reports', handler: 'bugreport-post', owner: 'game', throttle: { rate: 1, burst: 3 } },
   { route: 'GET /admin/bug-reports', handler: 'bugreport-list', owner: 'game', throttle: { rate: 2, burst: 5 } },
+  // contract-v1.15 (V1, docs/VALIDATED-design.md): valider le contenu non verifie. Fermees par VALIDATION_ENABLED (toutes repondent 404 tant qu'il est ferme).
+  { route: 'PUT /docs/{docId}/claims/validation', handler: 'validation-put', owner: 'game', throttle: { rate: 2, burst: 5 } },
+  { route: 'DELETE /docs/{docId}/claims/validation', handler: 'validation-delete', owner: 'game', throttle: { rate: 2, burst: 5 } },
+  { route: 'POST /docs/{docId}/validated-questions', handler: 'validation-questions-post', owner: 'game', throttle: { rate: 1, burst: 3 } },
 ];
 
 /** Lot qui fournira chaque handler (information; `owner` reste `skeleton` tant que le lot n'a pas fusionne). */
-export const HANDLER_LOT: Record<string, 'L2a' | 'L3' | 'FEAT-A' | 'R1-A' | 'E1' | 'M1' | 'S1' | 'BR'> = {
+export const HANDLER_LOT: Record<string, 'L2a' | 'L3' | 'FEAT-A' | 'R1-A' | 'E1' | 'M1' | 'S1' | 'BR' | 'V1'> = {
   'scans-create': 'L2a', 'jobs-get': 'L2a', 'jobs-transcription': 'L2a', 'jobs-confirm': 'L2a', 'jobs-cancel': 'L2a',
   'docs-read': 'L2a', 'docs-delete': 'L2a', 'docs-report': 'L2a',
   'session-get': 'L3', 'answers-post': 'L3', 'practice-post': 'L3', 'me-get': 'L3', 'students-create': 'L3', 'students-link': 'L3', 'students-update': 'L3', 'students-login-id-post': 'L3',
@@ -145,6 +149,7 @@ export const HANDLER_LOT: Record<string, 'L2a' | 'L3' | 'FEAT-A' | 'R1-A' | 'E1'
   'revise-create': 'M1', 'revise-get': 'M1', 'revise-cancel': 'M1', 'family-reports': 'M1', 'reports-get': 'M1', 'reports-proposal': 'M1', 'reports-apply': 'M1', 'reports-undo': 'M1',
   'shares-shareable': 'S1', 'shares-create': 'S1', 'shares-list': 'S1', 'shares-delete': 'S1', 'shares-parent-list': 'S1', 'shares-parent-delete': 'S1', 'shares-open': 'S1', 'shares-report': 'S1',
   'bugreport-post': 'BR', 'bugreport-list': 'BR',
+  'validation-put': 'V1', 'validation-delete': 'V1', 'validation-questions-post': 'V1',
 };
 
 /** Limite par defaut (par route) pour une route sans limite propre. Pas de plafond global ni par utilisateur: le quota de pages s'en charge (design 4.8). */

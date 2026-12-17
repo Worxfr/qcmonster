@@ -24,7 +24,7 @@ export const COPIES_PREFIX = 'copies/';
 /** Machine d'etats `copie`: une execution par copie, nommee par `copieId`. Entree sans aucun contenu. */
 export const copieStateMachineName = (env: Env) => `qcm-${env}-copie`;
 /** Fonctions E1 (hors handlers `game`): generation, correction et nettoyage apres echec. */
-export const EXO_FUNCTIONS = { gen: 'exo-gen', correct: 'copie-correct', fail: 'copie-fail' } as const;
+export const EXO_FUNCTIONS = { gen: 'exo-gen', correct: 'copie-correct', fail: 'copie-fail', validated: 'validated-gen' } as const; // `validated-gen`: V1, role exo-role
 /** Plafonds de cout (design E1 section 9): par correction et par generation, en euros. */
 export const COPIE_COST_CAP_EUR = 0.08;
 export const EXO_GEN_COST_CAP_EUR = 0.02;
@@ -87,6 +87,8 @@ export const revisionCapEur = (): number => capOrUnlimited(REVISION_COST_CAP_EUR
 /** Plafonds E1 effectifs (correction de copie, generation d'exercice). */
 export const copieCapEur = (): number => capOrUnlimited(COPIE_COST_CAP_EUR);
 export const exoGenCapEur = (): number => capOrUnlimited(EXO_GEN_COST_CAP_EUR);
+/** V1: plafond de cout d'un lot de questions sur des affirmations validees (meme valeur que la generation d'un exercice). */
+export const validatedGenCapEur = (): number => capOrUnlimited(EXO_GEN_COST_CAP_EUR);
 /** Machine d'etats `revise` (une execution par modification, nommee par `revisionId`) et fonctions de la modification. */
 export const reviseStateMachineName = (env: Env) => `qcm-${env}-revise`;
 /** Roles: `revise-start` (routes, sans Bedrock) et `revise` (etapes de validation, sans Bedrock ni S3). */

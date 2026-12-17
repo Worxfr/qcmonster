@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { signOut } from '../auth';
 import { describedOf, shortRequestId } from '../errors';
-import { CLAIM_LABEL } from '../game';
+import { CLAIM_LABEL, VALIDATED_PILL } from '../game';
 import { ReportProblem } from './ReportProblem';
 import { Icon, type IconName } from './Icon';
 import type { Claim } from '../types';
 
-export function Pill({ status }: { status: Claim['status'] }) {
-  const l = CLAIM_LABEL[status];
+export function Pill({ status, validated }: { status: Claim['status']; validated?: boolean }) {
+  const l = validated && status === 'non_verifiable' ? VALIDATED_PILL : CLAIM_LABEL[status];
   if (!l) return null;
   return (
     <span className={`pill ${l.cls}`}>

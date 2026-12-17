@@ -103,6 +103,9 @@ export class ExoStack extends Stack {
     exoGen.configureAsyncInvoke({ retryAttempts: 0 });
     const correct = mk(EXO_FUNCTIONS.correct, copieRole, { memoryMb: 1024, env: sonnetEnv, layers: [sharpLayer], external: ['sharp'] });
     const fail = mk(EXO_FUNCTIONS.fail, copieRole, { memoryMb: 256, env: sonnetEnv });
+    // V1: questions des affirmations validees (role exo-role: Haiku seulement). Asynchrone, sans reprise (un appel de modele rejoue couterait deux fois). Ferme par defaut (VALIDATION_ENABLED).
+    const validatedGen = mk(EXO_FUNCTIONS.validated, exoRole, { memoryMb: 512, env: { VALIDATION_ENABLED: this.node.tryGetContext('validationEnabled') === 'true' ? 'true' : 'false' } });
+    validatedGen.configureAsyncInvoke({ retryAttempts: 0 });
 
     // --- Machine d'etats Standard `copie` (design 5.3). Entree {copieId, sid, fid, exoRef, pages}: identifiants et nombre de pages, JAMAIS de contenu.
     // Les charges ne reprennent que ces quatre champs; l'erreur n'est pas gardee dans l'etat (resultPath DISCARD): l'historique Step Functions n'a aucun texte d'eleve.
