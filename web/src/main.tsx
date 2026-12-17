@@ -1,7 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { UpdateBanner } from './components/UpdateBanner';
 import { SHARE_ENABLED } from './env';
 import { dropShareFragment, isSharePath } from './share';
 import '@fontsource/nunito/latin-600.css';
@@ -27,9 +26,11 @@ async function start() {
   }
   dropShareFragment();
   const { App } = await import('./App');
+  const { NewVersionNotice, UpdateBanner } = await import('./components/UpdateBanner'); // hors page publique du partage: elle ne charge ni notes ni bandeau
   root.render(
     <StrictMode>
       <UpdateBanner />
+      <NewVersionNotice />
       <ErrorBoundary><App /></ErrorBoundary>
     </StrictMode>,
   );

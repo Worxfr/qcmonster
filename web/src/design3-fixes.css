@@ -133,3 +133,11 @@
 .bug-list { list-style: none; padding: 0; margin: .8rem 0 0; display: flex; flex-direction: column; gap: .7rem; }
 .bug-list li { overflow-wrap: anywhere; }
 .bug-comment { margin: .3rem 0 0; background: #f3f0ff; border-radius: 10px; padding: .5rem .7rem; }
+
+/* Page « Nouveautes » (notes de version) */
+.release { display: grid; gap: .3rem; margin-block: .8rem; }
+.release h2 { font-size: 1.2rem; display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: baseline; }
+.release h3 { font-size: 1rem; margin-top: .4rem; }
+.release ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .25rem; }
+.update-banner { flex-wrap: wrap; padding-bottom: calc(.6rem + env(safe-area-inset-bottom)); }
+.update-banner span { text-align: center; }

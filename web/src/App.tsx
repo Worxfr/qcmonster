@@ -26,6 +26,7 @@ import { Suivi, SuiviTest } from './screens/Suivi';
 import { Signalement, Signalements } from './screens/Signalements';
 import { Tests, TestDetailView } from './screens/Tests';
 import { Policy } from './screens/Policy';
+import { Nouveautes } from './screens/Nouveautes';
 import { Signup } from './screens/Signup';
 import { JobView } from './screens/Job';
 import { Scan } from './screens/Scan';
@@ -47,6 +48,7 @@ export function App() {
   useEffect(() => onSignedOut(() => setSigned(false)), []);
   const route = useRoute();
   if (route === '/politique') return <Policy />; // lisible sans connexion
+  if (route === '/nouveautes') return <Nouveautes />; // notes de version, lisibles sans connexion
   if (activating) return <Activate onDone={() => setActivating(false)} />;
   if (!signed && SIGNUP_ENABLED && route === '/inscription') return <Signup onDone={() => setSigned(true)} />;
   if (!signed && SIGNUP_ENABLED && route === '/mot-de-passe-oublie') return <ForgotPassword />;

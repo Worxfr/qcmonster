@@ -209,3 +209,63 @@ describe('workflows: actions epinglees par SHA, npm ci sans scripts, pas de pull
     for (const name of files) expect(readFileSync(join(dir, name), 'utf8'), name).not.toMatch(/^\s*pull_request_target\b/m);
   });
 });
+
+describe('notes de version (web/src/release-notes.json)', () => {
+  type Entry = { version: string; date: string; eleves: string[]; parents: string[]; release?: boolean };
+  const notes = JSON.parse(readFileSync(join(ROOT, 'web/src/release-notes.json'), 'utf8')) as { releases: Entry[] };
+  const num = (v: string) => v.split('.').map(Number);
+  it('versions semver strictement decroissantes, dates valides, au moins un point par rubrique', () => {
+    expect(notes.releases.length).toBeGreaterThan(0);
+    notes.releases.forEach((r, i) => {
+      expect(r.version).toMatch(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+      expect(Number.isNaN(Date.parse(r.date))).toBe(false);
+      expect(r.eleves.length).toBeGreaterThan(0);
+      expect(r.parents.length).toBeGreaterThan(0);
+      if (i > 0) {
+        const [a, b] = [num(notes.releases[i - 1].version), num(r.version)];
+        const k = a.findIndex((x, j) => x !== b[j]);
+        expect(k >= 0 && a[k] > b[k], `${r.version} doit etre plus ancienne que ${notes.releases[i - 1].version}`).toBe(true);
+      }
+    });
+  });
+  it('phrases courtes (140 caracteres), aucune URL ni adresse e-mail', () => {
+    for (const r of notes.releases) for (const t of [...r.eleves, ...r.parents]) {
+      expect(t.length, t).toBeLessThanOrEqual(140);
+      expect(t, t).not.toMatch(/https?:|www\.|@/i);
+    }
+  });
+});
+
+describe('notes de version: aucune fonction fermee n\'est annoncee', () => {
+  // Une note ne decrit que ce qui est reellement ouvert, en dev ET en prod. Un interrupteur du site (web/src/env.ts) absent des deux jobs de
+  // deploy.yml est ferme: ses mots-cles sont interdits dans les notes. Ouvrir la fonction (VITE_..._ENABLED: 'true' dans les deux jobs) la permet.
+  const CLOSABLE: Record<string, RegExp> = {
+    VITE_BUGREPORT_ENABLED: /signal|probl[eè]me|bug/i,
+    VITE_REPORTFIX_ENABLED: /signal|valid|corrig|retir|phrase/i,
+    VITE_SHARE_ENABLED: /partag/i,
+    VITE_REVISE_ENABLED: /modifi/i,
+  };
+  const deploy = readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
+  const jobs = [deploy.split('  deploy-dev:')[1].split('  deploy-prod:')[0], deploy.split('  deploy-prod:')[1]];
+  const open = (flag: string) => jobs.every((j) => new RegExp(`^\\s*${flag}: 'true'\\s*$`, 'm').test(j));
+  const notes = JSON.parse(readFileSync(join(ROOT, 'web/src/release-notes.json'), 'utf8')) as { releases: { version: string; eleves: string[]; parents: string[] }[] };
+  const closed = Object.entries(CLOSABLE).filter(([flag]) => !open(flag));
+
+  it('les interrupteurs connus sont bien lus dans deploy.yml (partage et modification ouverts, signalement et correction fermes)', () => {
+    expect(open('VITE_SHARE_ENABLED')).toBe(true);
+    expect(open('VITE_REVISE_ENABLED')).toBe(true);
+    expect(open('VITE_BUGREPORT_ENABLED')).toBe(false);
+    expect(open('VITE_REPORTFIX_ENABLED')).toBe(false);
+  });
+  it('aucune note ne cite une fonction fermee', () => {
+    const bad: string[] = [];
+    for (const r of notes.releases) for (const t of [...r.eleves, ...r.parents]) {
+      for (const [flag, words] of closed) if (words.test(t)) bad.push(`${r.version}: « ${t} » cite une fonction fermee (${flag})`);
+    }
+    expect(bad).toEqual([]);
+  });
+  it('le detecteur attrape bien une note qui annonce le signalement', () => {
+    expect(CLOSABLE.VITE_BUGREPORT_ENABLED.test('Dans ton profil, « Signaler un problème » nous prévient.')).toBe(true);
+    expect(CLOSABLE.VITE_REPORTFIX_ENABLED.test('Un signalement validé corrige la phrase.')).toBe(true);
+  });
+});

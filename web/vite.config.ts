@@ -3,6 +3,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 // Version de l'application jointe a un signalement: SHA court du commit (ou VITE_APP_VERSION), jamais autre chose.
 function appVersion(): string {
@@ -13,6 +14,24 @@ function appVersion(): string {
   } catch {
     return 'inconnue';
   }
+}
+
+// Notes de version: un seul fichier source (src/release-notes.json), embarque dans l'application ET publie tel quel a /release-notes.json
+// (hors precache du service worker), pour que le bandeau « Nouvelle version » lise les notes de la version qui arrive.
+function releaseNotes(): Plugin {
+  const file = new URL('./src/release-notes.json', import.meta.url);
+  return {
+    name: 'qcm-release-notes',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'release-notes.json', source: readFileSync(file, 'utf8') });
+    },
+    configureServer(server) {
+      server.middlewares.use('/release-notes.json', (_req, res) => {
+        res.setHeader('content-type', 'application/json');
+        res.end(readFileSync(file, 'utf8'));
+      });
+    },
+  };
 }
 
 // CSP posee en <meta> au build (le HTML de dev a besoin de scripts inline pour le rechargement a chaud).
@@ -47,6 +66,7 @@ export default defineConfig(({ mode }) => ({
   define: { global: 'globalThis', __APP_VERSION__: JSON.stringify(appVersion()) }, // amazon-cognito-identity-js attend `global` dans le navigateur
   plugins: [
     react(),
+    releaseNotes(),
     csp(loadEnv(mode, process.cwd(), 'VITE_')),
     VitePWA({
       registerType: 'prompt', // bandeau « Nouvelle version » (components/UpdateBanner.tsx): pas de rechargement force en plein envoi de photo
@@ -70,6 +90,7 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/release-notes\.json$/], // jamais servi par le service worker: lu en direct (components/UpdateBanner.tsx)
         // Aucun cache d'appel d'API ni de photo: seules les ressources de l'application sont precachees.
       },
     }),
